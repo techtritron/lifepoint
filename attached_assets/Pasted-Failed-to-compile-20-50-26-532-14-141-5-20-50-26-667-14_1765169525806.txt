@@ -1,0 +1,41 @@
+Failed to compile.
+20:50:26.532#14 141.5 
+20:50:26.667#14 141.5 ./src/lib/permissions.ts:172:5
+20:50:26.667#14 141.5 Type error: Type '"nursing_report:read"' is not assignable to type 'ResourceAction'.
+20:50:26.667#14 141.5 
+20:50:26.667#14 141.5   170 |   ],
+20:50:26.667#14 141.5   171 |   [ModulePermission.NURSING_REPORTS]: [
+20:50:26.667#14 141.5 > 172 |     'nursing_report:read',
+20:50:26.667#14 141.5       |     ^
+20:50:26.667#14 141.5   173 |     'nursing_report:create',
+20:50:26.667#14 141.5   174 |     'nursing_report:update',
+20:50:26.667#14 141.5   175 |     'nursing_report:delete',
+20:50:26.667#14 141.6 Next.js build worker exited with code: 1 and signal: null
+20:50:26.916#14 ERROR: process "/bin/sh -c chmod +x /app/build_cmd_mnzUOGlHGtC74V7AMFkg.sh && \t cd /app && \t sh -eux build_cmd_mnzUOGlHGtC74V7AMFkg.sh" did not complete successfully: exit code: 1
+20:50:26.963------
+20:50:26.963 > [stage-0  6/10] RUN chmod +x /app/build_cmd_mnzUOGlHGtC74V7AMFkg.sh && 	 cd /app && 	 sh -eux build_cmd_mnzUOGlHGtC74V7AMFkg.sh:
+20:50:26.963141.5 Type error: Type '"nursing_report:read"' is not assignable to type 'ResourceAction'.
+20:50:26.963141.5 
+20:50:26.963141.5   170 |   ],
+20:50:26.963141.5   171 |   [ModulePermission.NURSING_REPORTS]: [
+20:50:26.963141.5 > 172 |     'nursing_report:read',
+20:50:26.963141.5       |     ^
+20:50:26.963141.5   173 |     'nursing_report:create',
+20:50:26.963141.5   174 |     'nursing_report:update',
+20:50:26.963141.5   175 |     'nursing_report:delete',
+20:50:26.963141.6 Next.js build worker exited with code: 1 and signal: null
+20:50:26.963------
+20:50:26.973--------------------
+20:50:26.973 103 |     
+20:50:26.973 104 | >>> RUN chmod +x /app/build_cmd_mnzUOGlHGtC74V7AMFkg.sh && \
+20:50:26.973 105 | >>> 	 cd /app && \
+20:50:26.973 106 | >>> 	 sh -eux build_cmd_mnzUOGlHGtC74V7AMFkg.sh
+20:50:26.974 107 |     
+20:50:26.974--------------------
+20:50:26.974ERROR: failed to build: failed to solve: process "/bin/sh -c chmod +x /app/build_cmd_mnzUOGlHGtC74V7AMFkg.sh && \t cd /app && \t sh -eux build_cmd_mnzUOGlHGtC74V7AMFkg.sh" did not complete successfully: exit code: 1
+20:50:26.994❌ Failed to build the image. Please check the build logs for details.
+20:50:26.994🛠️ Tip: Review the output logs carefully to identify any potential issues. Logs often have valuable hints! 📋
+20:50:26.994📚 Need more help? Visit our docs or join our Discord community. We're here to assist you! 💬
+20:50:26.994
+20:50:26.994Something went wrong. Please try again.
+20:50:26.994❌ Failed to build the image. Please check the build logs for details: exit status 1

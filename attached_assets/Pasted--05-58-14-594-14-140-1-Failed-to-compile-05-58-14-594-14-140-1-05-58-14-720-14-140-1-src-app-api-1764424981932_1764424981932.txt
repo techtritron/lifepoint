@@ -1,0 +1,43 @@
+
+05:58:14.594#14 140.1 Failed to compile.
+05:58:14.594#14 140.1 
+05:58:14.720#14 140.1 ./src/app/api/insurance/patient-data/[visitId]/route.ts:69:27
+05:58:14.720#14 140.1 Type error: Property 'patient' does not exist on type '(FlattenMaps<any> & Required<{ _id: unknown; }> & { __v: number; })[] | (FlattenMaps<any> & Required<{ _id: unknown; }> & { __v: number; })'.
+05:58:14.720#14 140.1   Property 'patient' does not exist on type '(FlattenMaps<any> & Required<{ _id: unknown; }> & { __v: number; })[]'.
+05:58:14.720#14 140.1 
+05:58:14.721#14 140.1   67 |     }
+05:58:14.721#14 140.1   68 |
+05:58:14.721#14 140.1 > 69 |     const patient = visit.patient as any;
+05:58:14.721#14 140.1      |                           ^
+05:58:14.721#14 140.1   70 |
+05:58:14.721#14 140.1   71 |     let insuranceDetails = null;
+05:58:14.721#14 140.1   72 |     if (patient?.insurance?.insuranceId) {
+05:58:14.721#14 140.2 Next.js build worker exited with code: 1 and signal: null
+05:58:14.948#14 ERROR: process "/bin/sh -c chmod +x /app/build_cmd_GPopOJqUSrwFMr0au0DX.sh && \t cd /app && \t sh -eux build_cmd_GPopOJqUSrwFMr0au0DX.sh" did not complete successfully: exit code: 1
+05:58:15.056------
+05:58:15.056 > [stage-0  6/10] RUN chmod +x /app/build_cmd_GPopOJqUSrwFMr0au0DX.sh && 	 cd /app && 	 sh -eux build_cmd_GPopOJqUSrwFMr0au0DX.sh:
+05:58:15.056140.1   Property 'patient' does not exist on type '(FlattenMaps<any> & Required<{ _id: unknown; }> & { __v: number; })[]'.
+05:58:15.056140.1 
+05:58:15.056140.1   67 |     }
+05:58:15.056140.1   68 |
+05:58:15.056140.1 > 69 |     const patient = visit.patient as any;
+05:58:15.056140.1      |                           ^
+05:58:15.056140.1   70 |
+05:58:15.056140.1   71 |     let insuranceDetails = null;
+05:58:15.056140.1   72 |     if (patient?.insurance?.insuranceId) {
+05:58:15.056140.2 Next.js build worker exited with code: 1 and signal: null
+05:58:15.056------
+05:58:15.057--------------------
+05:58:15.057 103 |     
+05:58:15.057 104 | >>> RUN chmod +x /app/build_cmd_GPopOJqUSrwFMr0au0DX.sh && \
+05:58:15.057 105 | >>> 	 cd /app && \
+05:58:15.057 106 | >>> 	 sh -eux build_cmd_GPopOJqUSrwFMr0au0DX.sh
+05:58:15.057 107 |     
+05:58:15.057--------------------
+05:58:15.057ERROR: failed to build: failed to solve: process "/bin/sh -c chmod +x /app/build_cmd_GPopOJqUSrwFMr0au0DX.sh && \t cd /app && \t sh -eux build_cmd_GPopOJqUSrwFMr0au0DX.sh" did not complete successfully: exit code: 1
+05:58:15.091❌ Failed to build the image. Please check the build logs for details.
+05:58:15.091🛠️ Tip: Review the output logs carefully to identify any potential issues. Logs often have valuable hints! 📋
+05:58:15.091📚 Need more help? Visit our docs or join our Discord community. We're here to assist you! 💬
+05:58:15.091
+05:58:15.091Something went wrong. Please try again.
+05:58:15.091❌ Failed to build the image. Please check the build logs for details: exit status 1

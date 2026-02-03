@@ -1,0 +1,17 @@
+TypeError: can't access property "total", stats.patientsToday is undefined
+
+NurseDashboard@https://8d6d2af4-c3c1-499a-a33f-e5aee9e176a5-00-hcqmo24ome82.janeway.replit.dev/_next/static/chunks/src_7d55dc6f._.js:1661:34
+RoleDashboardRouter@https://8d6d2af4-c3c1-499a-a33f-e5aee9e176a5-00-hcqmo24ome82.janeway.replit.dev/_next/static/chunks/src_7d55dc6f._.js:11349:203
+Dashboard [Server]@unknown:0:0
+SegmentViewNode@https://8d6d2af4-c3c1-499a-a33f-e5aee9e176a5-00-hcqmo24ome82.janeway.replit.dev/_next/static/chunks/node_modules_next_dist_b0daae9a._.js:2546:40
+InnerLayoutRouter@https://8d6d2af4-c3c1-499a-a33f-e5aee9e176a5-00-hcqmo24ome82.janeway.replit.dev/_next/static/chunks/node_modules_1cfd6c87._.js:13544:49
+RedirectErrorBoundary@https://8d6d2af4-c3c1-499a-a33f-e5aee9e176a5-00-hcqmo24ome82.janeway.replit.dev/_next/static/chunks/node_modules_next_dist_client_cf1d9188._.js:4617:9
+RedirectBoundary@https://8d6d2af4-c3c1-499a-a33f-e5aee9e176a5-00-hcqmo24ome82.janeway.replit.dev/_next/static/chunks/node_modules_next_dist_client_cf1d9188._.js:4625:24
+HTTPAccessFallbackBoundary@https://8d6d2af4-c3c1-499a-a33f-e5aee9e176a5-00-hcqmo24ome82.janeway.replit.dev/_next/static/chunks/node_modules_next_dist_client_cf1d9188._.js:5488:59
+LoadingBoundary@https://8d6d2af4-c3c1-499a-a33f-e5aee9e176a5-00-hcqmo24ome82.janeway.replit.dev/_next/static/chunks/node_modules_1cfd6c87._.js:13625:33
+ErrorBoundary@https://8d6d2af4-c3c1-499a-a33f-e5aee9e176a5-00-hcqmo24ome82.janeway.replit.dev/_next/static/chunks/node_modules_next_dist_client_cf1d9188._.js:996:67
+InnerScrollAndFocusHandler@https://8d6d2af4-c3c1-499a-a33f-e5aee9e176a5-00-hcqmo24ome82.janeway.replit.dev/_next/static/chunks/node_modules_1cfd6c87._.js:13441:9
+ScrollAndFocusHandler@https://8d6d2af4-c3c1-499a-a33f-e5aee9e176a5-00-hcqmo24ome82.janeway.replit.dev/_next/static/chunks/node_modules_1cfd6c87._.js:13526:37
+RenderFromTemplateContext@https://8d6d2af4-c3c1-499a-a33f-e5aee9e176a5-00-hcqmo24ome82.janeway.replit.dev/_next/static/chunks/node_modules_1cfd6c87._.js:13843:44
+SegmentStateProvider@https://8d6d2af4-c3c1-499a-a33f-e5aee9e176a5-00-hcqmo24ome82.janeway.replit.dev/_next/static/chunks/node_modules_next_dist_b0daae9a._.js:2563:24
+OuterLayoutRouter@https://8d6d2af4-c3c1-499a-a33f-e5aee9e176a5-00-hcqmo24ome82.janeway.replit.dev/_next/static/chunks/node_modules_1cfd6c87._.js:13661:168

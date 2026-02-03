@@ -1,0 +1,42 @@
+#14 131.2 Failed to compile.
+06:16:24.899#14 131.2 
+06:16:25.015#14 131.2 ./src/app/api/insurance/patient-data/[visitId]/route.ts:193:35
+06:16:25.015#14 131.2 Type error: Property 'totalAmount' does not exist on type '(FlattenMaps<any> & Required<{ _id: unknown; }> & { __v: number; })[] | (FlattenMaps<any> & Required<{ _id: unknown; }> & { __v: number; })'.
+06:16:25.015#14 131.2   Property 'totalAmount' does not exist on type '(FlattenMaps<any> & Required<{ _id: unknown; }> & { __v: number; })[]'.
+06:16:25.015#14 131.2 
+06:16:25.015#14 131.2   191 |     
+06:16:25.015#14 131.2   192 |     const calculatedTotal = labTestsTotal + prescriptionsTotal;
+06:16:25.015#14 131.2 > 193 |     const billingTotal = billing?.totalAmount || billing?.grandTotal || calculatedTotal || 0;
+06:16:25.015#14 131.2       |                                   ^
+06:16:25.015#14 131.2   194 |
+06:16:25.015#14 131.2   195 |     const coveragePercentage = insuranceDetails?.coveragePercentage || 0;
+06:16:25.015#14 131.2   196 |     const insuranceCoverage = Math.round((billingTotal * coveragePercentage) / 100);
+06:16:25.015#14 131.3 Next.js build worker exited with code: 1 and signal: null
+06:16:25.254#14 ERROR: process "/bin/sh -c chmod +x /app/build_cmd_UJc7ghNKIijcG9nm2ZNf.sh && \t cd /app && \t sh -eux build_cmd_UJc7ghNKIijcG9nm2ZNf.sh" did not complete successfully: exit code: 1
+06:16:25.374------
+06:16:25.374 > [stage-0  6/10] RUN chmod +x /app/build_cmd_UJc7ghNKIijcG9nm2ZNf.sh && 	 cd /app && 	 sh -eux build_cmd_UJc7ghNKIijcG9nm2ZNf.sh:
+06:16:25.374131.2   Property 'totalAmount' does not exist on type '(FlattenMaps<any> & Required<{ _id: unknown; }> & { __v: number; })[]'.
+06:16:25.374131.2 
+06:16:25.374131.2   191 |     
+06:16:25.374131.2   192 |     const calculatedTotal = labTestsTotal + prescriptionsTotal;
+06:16:25.374131.2 > 193 |     const billingTotal = billing?.totalAmount || billing?.grandTotal || calculatedTotal || 0;
+06:16:25.374131.2       |                                   ^
+06:16:25.374131.2   194 |
+06:16:25.374131.2   195 |     const coveragePercentage = insuranceDetails?.coveragePercentage || 0;
+06:16:25.374131.2   196 |     const insuranceCoverage = Math.round((billingTotal * coveragePercentage) / 100);
+06:16:25.374131.3 Next.js build worker exited with code: 1 and signal: null
+06:16:25.374------
+06:16:25.380--------------------
+06:16:25.380 103 |     
+06:16:25.380 104 | >>> RUN chmod +x /app/build_cmd_UJc7ghNKIijcG9nm2ZNf.sh && \
+06:16:25.380 105 | >>> 	 cd /app && \
+06:16:25.380 106 | >>> 	 sh -eux build_cmd_UJc7ghNKIijcG9nm2ZNf.sh
+06:16:25.380 107 |     
+06:16:25.381--------------------
+06:16:25.381ERROR: failed to build: failed to solve: process "/bin/sh -c chmod +x /app/build_cmd_UJc7ghNKIijcG9nm2ZNf.sh && \t cd /app && \t sh -eux build_cmd_UJc7ghNKIijcG9nm2ZNf.sh" did not complete successfully: exit code: 1
+06:16:25.410❌ Failed to build the image. Please check the build logs for details.
+06:16:25.410🛠️ Tip: Review the output logs carefully to identify any potential issues. Logs often have valuable hints! 📋
+06:16:25.410📚 Need more help? Visit our docs or join our Discord community. We're here to assist you! 💬
+06:16:25.410
+06:16:25.410Something went wrong. Please try again.
+06:16:25.410❌ Failed to build the image. Please check the build logs for details: exit status 1

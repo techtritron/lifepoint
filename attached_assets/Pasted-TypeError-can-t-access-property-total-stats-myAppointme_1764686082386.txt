@@ -1,0 +1,21 @@
+TypeError: can't access property "total", stats.myAppointmentsToday is undefined
+
+DoctorDashboard@https://7d280b56-345a-499b-be3a-c57b0b782eb2-00-1li6wc8ioblp2.janeway.replit.dev/_next/static/chunks/src_7d55dc6f._.js:440:195
+RoleDashboardRouter@https://7d280b56-345a-499b-be3a-c57b0b782eb2-00-1li6wc8ioblp2.janeway.replit.dev/_next/static/chunks/src_7d55dc6f._.js:11211:203
+Dashboard [Server]@unknown:0:0
+SegmentViewNode@https://7d280b56-345a-499b-be3a-c57b0b782eb2-00-1li6wc8ioblp2.janeway.replit.dev/_next/static/chunks/node_modules_next_dist_b0daae9a._.js:2546:40
+InnerLayoutRouter@https://7d280b56-345a-499b-be3a-c57b0b782eb2-00-1li6wc8ioblp2.janeway.replit.dev/_next/static/chunks/node_modules_1cfd6c87._.js:13544:49
+RedirectErrorBoundary@https://7d280b56-345a-499b-be3a-c57b0b782eb2-00-1li6wc8ioblp2.janeway.replit.dev/_next/static/chunks/node_modules_next_dist_client_cf1d9188._.js:4617:9
+RedirectBoundary@https://7d280b56-345a-499b-be3a-c57b0b782eb2-00-1li6wc8ioblp2.janeway.replit.dev/_next/static/chunks/node_modules_next_dist_client_cf1d9188._.js:4625:24
+HTTPAccessFallbackBoundary@https://7d280b56-345a-499b-be3a-c57b0b782eb2-00-1li6wc8ioblp2.janeway.replit.dev/_next/static/chunks/node_modules_next_dist_client_cf1d9188._.js:5488:59
+LoadingBoundary@https://7d280b56-345a-499b-be3a-c57b0b782eb2-00-1li6wc8ioblp2.janeway.replit.dev/_next/static/chunks/node_modules_1cfd6c87._.js:13625:33
+ErrorBoundary@https://7d280b56-345a-499b-be3a-c57b0b782eb2-00-1li6wc8ioblp2.janeway.replit.dev/_next/static/chunks/node_modules_next_dist_client_cf1d9188._.js:996:67
+InnerScrollAndFocusHandler@https://7d280b56-345a-499b-be3a-c57b0b782eb2-00-1li6wc8ioblp2.janeway.replit.dev/_next/static/chunks/node_modules_1cfd6c87._.js:13441:9
+ScrollAndFocusHandler@https://7d280b56-345a-499b-be3a-c57b0b782eb2-00-1li6wc8ioblp2.janeway.replit.dev/_next/static/chunks/node_modules_1cfd6c87._.js:13526:37
+RenderFromTemplateContext@https://7d280b56-345a-499b-be3a-c57b0b782eb2-00-1li6wc8ioblp2.janeway.replit.dev/_next/static/chunks/node_modules_1cfd6c87._.js:13843:44
+SegmentStateProvider@https://7d280b56-345a-499b-be3a-c57b0b782eb2-00-1li6wc8ioblp2.janeway.replit.dev/_next/static/chunks/node_modules_next_dist_b0daae9a._.js:2563:24
+OuterLayoutRouter@https://7d280b56-345a-499b-be3a-c57b0b782eb2-00-1li6wc8ioblp2.janeway.replit.dev/_next/static/chunks/node_modules_1cfd6c87._.js:13661:168
+InnerLayoutRouter@https://7d280b56-345a-499b-be3a-c57b0b782eb2-00-1li6wc8ioblp2.janeway.replit.dev/_next/static/chunks/node_modules_1cfd6c87._.js:13544:49
+RedirectErrorBoundary@https://7d280b56-345a-499b-be3a-c57b0b782eb2-00-1li6wc8ioblp2.janeway.replit.dev/_next/static/chunks/node_modules_next_dist_client_cf1d9188._.js:4617:9
+RedirectBoundary@https://7d280b56-345a-499b-be3a-c57b0b782eb2-00-1li6wc8ioblp2.janeway.replit.dev/_next/static/chunks/node_modules_next_dist_client_cf1d9188._.js:4625:24
+HTTPAccessFallbackBoundary@https://7d280b56-345a-499b-be3a-c57b0b782eb2-00-1li6wc8ioblp2.janeway.replit.dev/_next/static/chunks/node_modules_next_dist_client_cf1d9188.
