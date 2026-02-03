@@ -40,7 +40,7 @@ const DischargeModal = ({ admissionId, patientName, onSuccess }: DischargeModalP
     try {
       const response = await apiClient.get(`/api/admissions/${admissionId}`, {
         showErrorToast: false
-      });
+      }) as { admission: any };
       const admission = response.admission;
       
       console.log('Fetched admission data:', {
@@ -63,7 +63,7 @@ const DischargeModal = ({ admissionId, patientName, onSuccess }: DischargeModalP
               const visitResponse = await apiClient.get(
                 `/api/visits?admission=${admissionId}&limit=10`,
                 { showErrorToast: false }
-              );
+              ) as { visits?: any[] };
               
               console.log('Visit search by admissionId result:', visitResponse);
               
@@ -90,7 +90,7 @@ const DischargeModal = ({ admissionId, patientName, onSuccess }: DischargeModalP
               const patientVisitResponse = await apiClient.get(
                 `/api/visits?patient=${patientId}&limit=10`,
                 { showErrorToast: false }
-              );
+              ) as { visits?: any[] };
               
               console.log('Visit search by patientId result:', patientVisitResponse);
               
@@ -241,7 +241,7 @@ const DischargeModal = ({ admissionId, patientName, onSuccess }: DischargeModalP
               const admissionVisitResponse = await apiClient.get(
                 `/api/visits?admission=${admissionId}&limit=10`,
                 { showErrorToast: false }
-              );
+              ) as { visits?: any[] };
               
               if (admissionVisitResponse.visits && admissionVisitResponse.visits.length > 0) {
                 // Prefer in_progress visits, but accept any visit linked to this admission
@@ -257,7 +257,7 @@ const DischargeModal = ({ admissionId, patientName, onSuccess }: DischargeModalP
                 const patientVisitResponse = await apiClient.get(
                   `/api/visits?patient=${patientId}&limit=10`,
                   { showErrorToast: false }
-                );
+                ) as { visits?: any[] };
                 
                 if (patientVisitResponse.visits && patientVisitResponse.visits.length > 0) {
                   // Prefer in_progress visits, but accept any visit for this patient
@@ -277,7 +277,7 @@ const DischargeModal = ({ admissionId, patientName, onSuccess }: DischargeModalP
             if (!visit) {
               const visitResponse = await apiClient.get(`/api/visits/${visitId}`, {
                 showErrorToast: false
-              });
+              }) as { visit?: any };
               visit = visitResponse.visit;
             }
             
