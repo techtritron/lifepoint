@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { labTestService, CreateLabTestData, UpdateLabTestData } from "@/lib/services/labTestService";
 import { toast } from "react-toastify";
 import { format } from "date-fns";
+import { apiClient } from "@/lib/services/api-client";
 
 interface LabResultsModalProps {
   selectedLabTest: any | null;
@@ -50,6 +51,7 @@ const LabResultsModal = ({
     findings: "",
     normalRange: "",
     remarks: "",
+    sendToDoctor: false, // Option to send results directly to doctor
   });
 
   const [formErrors, setFormErrors] = useState<any>({});
@@ -65,6 +67,7 @@ const LabResultsModal = ({
         findings: selectedLabTest.result?.findings || "",
         normalRange: selectedLabTest.result?.normalRange || "",
         remarks: selectedLabTest.result?.remarks || "",
+        sendToDoctor: false,
       });
     }
   }, [selectedLabTest, isEditing]);
@@ -199,6 +202,44 @@ const LabResultsModal = ({
 
       await labTestService.update(selectedLabTest._id, updateData);
       toast.success("Lab test updated successfully");
+      
+      // If "Send to Doctor" is checked and test is completed, handoff visit to doctor
+      if (editFormData.sendToDoctor && editFormData.status === 'completed' && selectedLabTest.visit) {
+        try {
+          const visitId = typeof selectedLabTest.visit === 'object' 
+            ? selectedLabTest.visit._id || selectedLabTest.visit 
+            : selectedLabTest.visit;
+          
+          // Get visit to check current stage
+          const visitResponse = await apiClient.get(`/api/visits/${visitId}`, {
+            showErrorToast: false
+          }) as { visit?: any };
+          
+          const visit = visitResponse.visit;
+          
+          // Only handoff if visit is at lab stage
+          if (visit && visit.currentStage === 'lab' && visit.status === 'in_progress') {
+            await apiClient.post(
+              '/api/clocking/handoff',
+              {
+                visitId: visitId,
+                targetStage: 'doctor',
+                notes: `Lab test ${selectedLabTest.testNumber} completed - results sent to doctor for review`,
+              },
+              {
+                successMessage: 'Lab results sent to doctor successfully',
+                showErrorToast: true,
+              }
+            );
+            toast.success('Patient transferred to doctor queue');
+          } else if (visit && visit.currentStage !== 'lab') {
+            toast.info(`Patient is already at ${visit.currentStage} stage`);
+          }
+        } catch (error: any) {
+          console.error('Failed to handoff to doctor:', error);
+          toast.warn('Lab test updated, but failed to send to doctor. Please use handoff button.');
+        }
+      }
       
       setIsEditing(false);
       onLabTestUpdated();
@@ -631,6 +672,37 @@ const LabResultsModal = ({
                         placeholder="Additional remarks"
                       />
                     </div>
+
+                    {/* Option to send results directly to doctor - only show if status is completed */}
+                    {editFormData.status === 'completed' && selectedLabTest.visit && (
+                      <div className="col-12">
+                        <div className="p-3 bg-light border rounded">
+                          <div className="form-check">
+                            <input
+                              className="form-check-input"
+                              type="checkbox"
+                              id="sendToDoctorLabTest"
+                              checked={editFormData.sendToDoctor}
+                              onChange={(e) =>
+                                setEditFormData({ ...editFormData, sendToDoctor: e.target.checked })
+                              }
+                              disabled={loading}
+                              style={{ width: '18px', height: '18px', marginTop: '4px' }}
+                            />
+                            <label className="form-check-label ms-2" htmlFor="sendToDoctorLabTest" style={{ cursor: 'pointer' }}>
+                              <strong className="text-primary">
+                                <i className="ti ti-send me-2"></i>
+                                Send results directly to doctor
+                              </strong>
+                              <br />
+                              <small className="text-muted">
+                                When checked, patient will be automatically transferred to doctor queue after saving
+                              </small>
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="modal-footer mt-4 px-0 pb-0">
@@ -642,14 +714,27 @@ const LabResultsModal = ({
                     >
                       Cancel
                     </button>
-                    <button type="submit" className="btn btn-primary" disabled={loading}>
+                    <button 
+                      type="submit" 
+                      className={`btn ${editFormData.sendToDoctor && editFormData.status === 'completed' ? 'btn-success' : 'btn-primary'}`} 
+                      disabled={loading}
+                    >
                       {loading ? (
                         <>
                           <span className="spinner-border spinner-border-sm me-2" />
-                          Saving...
+                          {editFormData.sendToDoctor && editFormData.status === 'completed' ? 'Sending to Doctor...' : 'Saving...'}
                         </>
                       ) : (
-                        "Save Changes"
+                        <>
+                          {editFormData.sendToDoctor && editFormData.status === 'completed' ? (
+                            <>
+                              <i className="ti ti-send me-2"></i>
+                              Save & Send to Doctor
+                            </>
+                          ) : (
+                            "Save Changes"
+                          )}
+                        </>
                       )}
                     </button>
                   </div>

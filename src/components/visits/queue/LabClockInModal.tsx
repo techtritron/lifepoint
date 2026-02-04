@@ -5,6 +5,7 @@ import { toast } from 'react-toastify';
 import { apiClient } from '@/lib/services/api-client';
 import { PatientVisit } from '@/types/emr';
 import { emitClockInEvent } from '@/lib/utils/queue-events';
+import { useHandoff } from './useHandoff';
 
 interface LabClockInModalProps {
   visit: PatientVisit;
@@ -45,11 +46,13 @@ export default function LabClockInModal({
   const [labTestsLoading, setLabTestsLoading] = useState(false);
   const [formData, setFormData] = useState({
     notes: '',
+    sendToDoctor: false, // New option to send results directly to doctor
   });
   const [labResults, setLabResults] = useState<LabResult[]>([
     { labTestId: '', testName: '', result: '', normalRange: '', remarks: '' }
   ]);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const { handoff } = useHandoff();
 
   // Fetch pending lab tests when modal opens
   useEffect(() => {
@@ -147,6 +150,30 @@ export default function LabClockInModal({
       );
 
       emitClockInEvent(visit._id!, 'lab');
+
+      // If "Send to Doctor" is checked, automatically handoff to doctor
+      if (formData.sendToDoctor) {
+        try {
+          await handoff({
+            visitId: visit._id!,
+            currentStage: 'lab',
+            targetStage: 'doctor',
+            notes: 'Lab results completed - sent directly to doctor for review',
+            onSuccess: () => {
+              toast.success('Lab results sent to doctor successfully');
+            },
+            onError: (error: any) => {
+              console.error('Failed to handoff to doctor:', error);
+              toast.warn('Lab results recorded, but failed to send to doctor. Please use handoff button.');
+            }
+          });
+        } catch (error: any) {
+          console.error('Handoff error:', error);
+          // Don't fail the whole operation if handoff fails
+          toast.warn('Lab results recorded, but failed to send to doctor. Please use handoff button.');
+        }
+      }
+
       handleClose();
       onSuccess();
     } catch (error: any) {
@@ -160,6 +187,7 @@ export default function LabClockInModal({
   const handleClose = () => {
     setFormData({
       notes: '',
+      sendToDoctor: false,
     });
     setLabResults([
       { labTestId: '', testName: '', result: '', normalRange: '', remarks: '' }
@@ -169,7 +197,7 @@ export default function LabClockInModal({
     onHide();
   };
 
-  const handleInputChange = (field: string, value: string) => {
+  const handleInputChange = (field: string, value: string | boolean) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) {
       setErrors((prev) => {
@@ -554,33 +582,79 @@ export default function LabClockInModal({
               disabled={loading}
             />
           </div>
+
+          {/* Option to send results directly to doctor */}
+          <div className="mb-3 p-3 bg-light border rounded">
+            <div className="form-check">
+              <input
+                className="form-check-input"
+                type="checkbox"
+                id="sendToDoctor"
+                checked={formData.sendToDoctor}
+                onChange={(e) => {
+                  setFormData((prev) => ({ ...prev, sendToDoctor: e.target.checked }));
+                }}
+                disabled={loading}
+                style={{ width: '18px', height: '18px', marginTop: '4px' }}
+              />
+              <label className="form-check-label ms-2" htmlFor="sendToDoctor" style={{ cursor: 'pointer' }}>
+                <strong className="text-primary">
+                  <i className="ti ti-send me-2"></i>
+                  Send results directly to doctor
+                </strong>
+                <br />
+                <small className="text-muted">
+                  When checked, patient will be automatically transferred to doctor queue after recording results
+                </small>
+              </label>
+            </div>
+          </div>
         </Modal.Body>
-        <Modal.Footer className="gap-2">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={handleClose}
-            disabled={loading}
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={loading}
-          >
-            {loading ? (
-              <>
-                <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                Clocking In...
-              </>
-            ) : (
-              <>
-                <i className="ti ti-check me-2"></i>
-                Clock In & Save Results
-              </>
-            )}
-          </button>
+        <Modal.Footer className="gap-2 d-flex flex-column flex-md-row">
+          <div className="w-100 w-md-auto mb-2 mb-md-0">
+            <div className="form-check">
+              <input
+                className="form-check-input"
+                type="checkbox"
+                id="sendToDoctorFooter"
+                checked={formData.sendToDoctor}
+                onChange={(e) => {
+                  setFormData((prev) => ({ ...prev, sendToDoctor: e.target.checked }));
+                }}
+                disabled={loading}
+              />
+              <label className="form-check-label ms-2" htmlFor="sendToDoctorFooter" style={{ cursor: 'pointer' }}>
+                <strong>Send to Doctor</strong>
+              </label>
+            </div>
+          </div>
+          <div className="d-flex gap-2 ms-md-auto">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={handleClose}
+              disabled={loading}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className={`btn ${formData.sendToDoctor ? 'btn-success' : 'btn-primary'}`}
+              disabled={loading}
+            >
+              {loading ? (
+                <>
+                  <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                  {formData.sendToDoctor ? 'Sending to Doctor...' : 'Clocking In...'}
+                </>
+              ) : (
+                <>
+                  <i className={`ti ${formData.sendToDoctor ? 'ti-send' : 'ti-check'} me-2`}></i>
+                  {formData.sendToDoctor ? 'Save & Send to Doctor' : 'Clock In & Save Results'}
+                </>
+              )}
+            </button>
+          </div>
         </Modal.Footer>
       </form>
     </Modal>

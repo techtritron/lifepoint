@@ -126,10 +126,16 @@ export async function POST(req: NextRequest) {
       }
 
       // Special authorization: Only doctors can callback patients from pharmacy or lab
+      // BUT: Lab staff can send completed results directly to doctor
       if ((currentStage === 'pharmacy' || currentStage === 'lab') && nextStage === 'doctor') {
-        if (userRole !== UserRole.DOCTOR && userRole !== UserRole.ADMIN) {
+        // Allow lab staff to handoff to doctor if they've clocked in (completed their work)
+        const canLabSendToDoctor = currentStage === 'lab' && 
+          userRole === UserRole.LAB && 
+          visit.stages?.lab?.clockedInAt;
+        
+        if (userRole !== UserRole.DOCTOR && userRole !== UserRole.ADMIN && !canLabSendToDoctor) {
           return NextResponse.json(
-            { error: `Only doctors can callback patients from ${currentStage}` },
+            { error: `Only doctors can callback patients from ${currentStage}, or lab staff can send completed results to doctor` },
             { status: 403 }
           );
         }
