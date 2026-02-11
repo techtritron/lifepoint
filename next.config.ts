@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
+const nextConfig = {
   output: 'standalone',
   allowedDevOrigins: [
     '*.replit.dev',
@@ -15,13 +15,14 @@ const nextConfig: NextConfig = {
   },
   eslint: {
     ignoreDuringBuilds: true,
-    dirs: ['src/app', 'src/components', 'src/lib', 'src/hooks'],
   },
   serverExternalPackages: ['mongoose', 'bcryptjs'],
   productionBrowserSourceMaps: false,
   devIndicators: {
     position: 'bottom-right',
   },
+  // Explicitly configure Turbopack: use webpack for production builds, turbopack for dev
+  ...(process.env.NODE_ENV === 'production' ? {} : { turbopack: {} }),
   experimental: {
     serverActions: {
       allowedOrigins: process.env.NODE_ENV === 'development' ? ['*'] : [],
@@ -31,7 +32,7 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ['antd', '@ant-design/icons', 'date-fns', 'react-bootstrap'],
     webpackBuildWorker: true,
   },
-  webpack: (config, { isServer }) => {
+  webpack: (config: any, { isServer }: { isServer: boolean }) => {
     if (!isServer) {
       config.resolve.fallback = {
         ...config.resolve.fallback,

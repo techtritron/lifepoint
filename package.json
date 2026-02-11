@@ -4,9 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack -p 3002",
-    "prebuild": "rm -rf .next",
-    "build": "NODE_OPTIONS=--max-old-space-size=4096 NEXT_PRIVATE_WORKER_THREADS=1 next build",
-    "build:prod": "NODE_ENV=production NODE_OPTIONS=--max-old-space-size=4096 NEXT_PRIVATE_WORKER_THREADS=1 next build",
+    "prebuild": "rm -rf .next && rm -rf node_modules/.cache",
+    "build": "NODE_ENV=production NODE_OPTIONS=--max-old-space-size=4096 NEXT_PRIVATE_WORKER_THREADS=1 next build --webpack",
+    "build:prod": "NODE_ENV=production NODE_OPTIONS=--max-old-space-size=4096 NEXT_PRIVATE_WORKER_THREADS=1 next build --webpack",
     "start": "next start",
     "lint": "eslint",
     "type-check": "NODE_OPTIONS='--max-old-space-size=4096' tsc --noEmit"
@@ -38,7 +38,7 @@
     "jspdf": "^3.0.3",
     "jspdf-autotable": "^5.0.2",
     "mongoose": "^8.18.3",
-    "next": "15.5.9",
+    "next": "^16.1.6",
     "next-auth": "^4.24.11",
     "overlayscrollbars": "^2.12.0",
     "overlayscrollbars-react": "^0.5.6",

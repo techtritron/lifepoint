@@ -90,6 +90,8 @@ export default function DoctorConsultationModal({
   const [labOrders, setLabOrders] = useState<LabOrder[]>([
     { testName: '', serviceChargeId: '' }
   ]);
+  const [completedLabTests, setCompletedLabTests] = useState<any[]>([]);
+  const [loadingCompletedLabTests, setLoadingCompletedLabTests] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const vitalSigns = visit.stages?.nurse?.vitalSigns;
@@ -99,6 +101,7 @@ export default function DoctorConsultationModal({
     if (show) {
       fetchMedicines();
       fetchLabTests();
+      fetchCompletedLabTests();
       loadExistingData();
     }
   }, [show, visit]);
@@ -240,6 +243,24 @@ export default function DoctorConsultationModal({
       setLabTests([]);
     } finally {
       setLabTestsLoading(false);
+    }
+  };
+
+  const fetchCompletedLabTests = async () => {
+    if (!visit._id) return;
+    
+    setLoadingCompletedLabTests(true);
+    try {
+      const response = await apiClient.get<{ labTests: any[] }>(
+        `/api/lab-tests?visit=${visit._id}&status=completed`,
+        { showErrorToast: false }
+      );
+      setCompletedLabTests(response.labTests || []);
+    } catch (error) {
+      console.error('Failed to fetch completed lab tests:', error);
+      setCompletedLabTests([]);
+    } finally {
+      setLoadingCompletedLabTests(false);
     }
   };
 
@@ -652,9 +673,74 @@ export default function DoctorConsultationModal({
             ))}
           </div>
 
+          {/* Completed Lab Results Section */}
+          {completedLabTests.length > 0 && (
+            <div className="mb-4">
+              <div className="d-flex justify-content-between align-items-center mb-3">
+                <h6 className="mb-0 text-primary">
+                  <i className="ti ti-test-pipe-2 me-2"></i>
+                  Completed Lab Results
+                </h6>
+                {loadingCompletedLabTests && (
+                  <span className="spinner-border spinner-border-sm" role="status"></span>
+                )}
+              </div>
+              <div className="card bg-light">
+                <div className="card-body">
+                  {completedLabTests.map((test) => (
+                    <div key={test._id} className="border-bottom pb-3 mb-3 last:border-0 last:pb-0 last:mb-0">
+                      <div className="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                          <strong className="text-dark">{test.testName}</strong>
+                          <div className="text-muted small">Test #{test.testNumber}</div>
+                        </div>
+                        <span className="badge bg-success">Completed</span>
+                      </div>
+                      {test.result && (
+                        <div className="mt-2 ps-2 border-start border-success border-3">
+                          <div className="mb-1">
+                            <strong className="text-success">Result:</strong>{' '}
+                            <span className="text-dark">{test.result.findings || 'N/A'}</span>
+                          </div>
+                          {test.result.normalRange && (
+                            <div className="text-muted small mb-1">
+                              <i className="ti ti-chart-line me-1"></i>
+                              Normal Range: {test.result.normalRange}
+                            </div>
+                          )}
+                          {test.result.remarks && (
+                            <div className="mb-1">
+                              <strong>Interpretation:</strong>{' '}
+                              <span className="text-dark">{test.result.remarks}</span>
+                            </div>
+                          )}
+                          {test.result.performedBy && typeof test.result.performedBy === 'object' && (
+                            <div className="text-muted small mt-1">
+                              Performed by: {test.result.performedBy.firstName} {test.result.performedBy.lastName}
+                            </div>
+                          )}
+                          {test.result.completedAt && (
+                            <div className="text-muted small">
+                              Completed: {new Date(test.result.completedAt).toLocaleString()}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="mb-3">
             <div className="d-flex justify-content-between align-items-center mb-2">
-              <label className="form-label mb-0">Lab Orders</label>
+              <label className="form-label mb-0">
+                Lab Orders
+                {completedLabTests.length > 0 && (
+                  <small className="text-muted ms-2">(Add more tests below)</small>
+                )}
+              </label>
               <button
                 type="button"
                 className="btn btn-sm btn-outline-primary"
