@@ -275,3 +275,32 @@
 		background-color: rgba($dark-rgb, .1)
 	}
 }
+
+/* Futuristic neon-glass buttons */
+.btn {
+	border-radius: 10px;
+	border: 1px solid rgba($white-rgb, 0.18);
+	transition: all 0.24s ease;
+}
+
+.btn:is(:hover, :focus-visible) {
+	transform: translateY(-1px);
+	box-shadow: 0 0 0 3px rgba($primary-rgb, 0.16), 0 10px 20px rgba($black-rgb, 0.35);
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-info,
+.btn-success {
+	color: #021222;
+	text-shadow: none;
+}
+
+.btn-outline-primary,
+.btn-outline-secondary,
+.btn-outline-info,
+.btn-outline-light,
+.btn-white {
+	background-color: rgba($white-rgb, 0.24);
+	backdrop-filter: blur(8px);
+}

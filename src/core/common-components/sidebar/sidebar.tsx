@@ -82,15 +82,11 @@ const Sidebar = () => {
     console.log('[Sidebar] userRole:', userRole);
     console.log('[Sidebar] sessionModules:', sessionModules);
     
-    if (sessionModules && sessionModules.length > 0) {
-      console.log('[Sidebar] Using session modules:', sessionModules);
-      return sessionModules;
-    }
-    
     if (userRole) {
       const defaultModules = getDefaultModulesForRole(userRole);
-      console.log('[Sidebar] Using default modules for role:', defaultModules);
-      return defaultModules;
+      const mergedModules = Array.from(new Set([...(defaultModules || []), ...(sessionModules || [])]));
+      console.log('[Sidebar] Using merged modules (default + session):', mergedModules);
+      return mergedModules;
     }
     
     console.log('[Sidebar] No modules available');

@@ -52,7 +52,11 @@ export const authOptions: NextAuthOptions = {
           throw new Error('Please enter email and password');
         }
 
-        await dbConnect();
+        try {
+          await dbConnect();
+        } catch (error: any) {
+          throw new Error('Database connection failed');
+        }
 
         const user = await User.findOne({ email: credentials.email })
           .populate('branchId')

@@ -674,7 +674,7 @@ $theme-colors: (
     "teal": #00796B,
 );
 
-$font-family-base: 'Inter', sans-serif;
+$font-family-base: var(--font-space-grotesk), "Space Grotesk", system-ui, sans-serif;
 $font-weight-bold: 700;
 $font-weight-semibold: 600;
 $font-weight-medium: 500;
@@ -685,5 +685,117 @@ $font-size-base: 14px;
 $border-radius-pill: 50%;
 $border-radius: 5px;
 
-// Font
-@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+// Font: Space Grotesk is loaded via next/font in src/app/layout.tsx (--font-space-grotesk).
+
+/* Futuristic neon-glass token overrides */
+:root,
+:root[data-bs-theme="light"],
+:root[data-bs-theme="dark"] {
+    /* Align Bootstrap typography with app font (next/font sets --font-space-grotesk on <html>) */
+    --bs-font-sans-serif: var(--font-space-grotesk), "Space Grotesk", system-ui, sans-serif;
+    --bs-body-font-family: var(--bs-font-sans-serif);
+
+    --primary: #31e8ff;
+    --secondary: #9b6dff;
+    --success: #34f5c5;
+    --info: #57b6ff;
+    --warning: #ffd166;
+    --danger: #ff6b9e;
+    --indigo: #6d7bff;
+    --purple: #b37bff;
+    --pink: #ff73d9;
+    --teal: #2be4cf;
+    --orange: #ff9f5a;
+    --cyan: #33d7ff;
+
+    --dark: #070b14;
+    --light: #111a2a;
+    --white: #0d1624;
+    --black: #000000;
+
+    --gray-100: #0f1625;
+    --gray-200: #162033;
+    --gray-300: #1d2a3f;
+    --gray-400: #516481;
+    --gray-500: #7083a1;
+    --gray-600: #95a8c3;
+    --gray-700: #b2c4dd;
+    --gray-800: #cad9ef;
+    --gray-900: #e3eeff;
+
+    --heading-color: #e9f2ff;
+    --body-color: #9fb1ca;
+    --border-color: rgba(108, 149, 214, 0.28);
+
+    --primary-rgb: 49, 232, 255;
+    --secondary-rgb: 155, 109, 255;
+    --success-rgb: 52, 245, 197;
+    --info-rgb: 87, 182, 255;
+    --warning-rgb: 255, 209, 102;
+    --danger-rgb: 255, 107, 158;
+    --dark-rgb: 7, 11, 20;
+    --light-rgb: 17, 26, 42;
+    --white-rgb: 13, 22, 36;
+    --black-rgb: 0, 0, 0;
+    --body-color-rgb: 159, 177, 202;
+
+    --primary-hover: #63efff;
+    --secondary-hover: #af87ff;
+    --success-hover: #5af7d2;
+    --info-hover: #7ac4ff;
+    --warning-hover: #ffd982;
+    --danger-hover: #ff89b3;
+    --indigo-hover: #8893ff;
+    --purple-hover: #c499ff;
+    --pink-hover: #ff8be0;
+    --orange-hover: #ffb276;
+    --teal-hover: #48e9d7;
+    --cyan-hover: #58e0ff;
+    --dark-hover: #0f1625;
+
+    --primary-transparent: rgba(49, 232, 255, 0.14);
+    --secondary-transparent: rgba(155, 109, 255, 0.14);
+    --success-transparent: rgba(52, 245, 197, 0.14);
+    --info-transparent: rgba(87, 182, 255, 0.14);
+    --warning-transparent: rgba(255, 209, 102, 0.14);
+    --danger-transparent: rgba(255, 107, 158, 0.14);
+    --indigo-transparent: rgba(109, 123, 255, 0.14);
+    --purple-transparent: rgba(179, 123, 255, 0.14);
+    --pink-transparent: rgba(255, 115, 217, 0.14);
+    --orange-transparent: rgba(255, 159, 90, 0.14);
+    --teal-transparent: rgba(43, 228, 207, 0.14);
+    --cyan-transparent: rgba(51, 215, 255, 0.14);
+    --gray-transparent: rgba(108, 149, 214, 0.14);
+    --dark-transparent: rgba(7, 11, 20, 0.6);
+    --light-transparent: rgba(17, 26, 42, 0.8);
+
+    --menu-bg: linear-gradient(180deg, #091324 0%, #070b14 100%);
+    --menu-item-border: rgba(108, 149, 214, 0.22);
+    --menu-item-color: #9db0cb;
+    --menu-item-heading: #d8e8ff;
+    --menu-item-active-color: #f3fbff;
+    --menu-item-active-bg: rgba(49, 232, 255, 0.2);
+    --menu-active-color: rgba(49, 232, 255, 0.2);
+    --menu-subdrop-active: #f3fbff;
+    --menu-title-color: #79a2dd;
+    --menu-toggle: #c8ddff;
+    --menu-toggle-bg: #12243b;
+    --menu-toggle-color: #dff1ff;
+    --submenu-active-color: #72eeff;
+
+    --topbar-bg: rgba(10, 16, 29, 0.86);
+    --topbar-item-border: rgba(108, 149, 214, 0.24);
+    --topbar-item-color: #c7daef;
+    --topbar-item-hover-color: #f3fbff;
+    --topbar-item-hover-bg: rgba(49, 232, 255, 0.12);
+    --topbar-icon-bg: rgba(49, 232, 255, 0.2);
+    --topbar-icon-color: #e9f8ff;
+    --topbar-menu-btn: #c5dbff;
+    --topbar-menu-btn-hover: #7cedff;
+
+    --box-shadow-sm: 0 6px 20px rgba(5, 10, 20, 0.42);
+    --box-shadow: 0 12px 34px rgba(2, 7, 16, 0.5);
+    --box-shadow-lg: 0 18px 46px rgba(2, 7, 16, 0.62);
+    --login-gradient: linear-gradient(120deg, #10233d 0%, #1f2b57 50%, #0f5a6f 100%);
+    --login-gradient-hover: linear-gradient(120deg, #173153 0%, #2c3971 55%, #157491 100%);
+}

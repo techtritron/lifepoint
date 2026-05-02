@@ -49,6 +49,7 @@ export enum ModulePermission {
   QUEUE_MONITORING = 'QUEUE_MONITORING',
   NOTIFICATIONS = 'NOTIFICATIONS',
   SETTINGS = 'SETTINGS'
+  ,IVF = 'IVF'
 }
 
 export interface User {
@@ -245,6 +246,7 @@ export interface PatientVisit {
   admissionId?: string;
   currentStage: 'front_desk' | 'nurse' | 'doctor' | 'lab' | 'pharmacy' | 'billing' | 'returned_to_front_desk' | 'completed';
   status: 'in_progress' | 'completed' | 'cancelled';
+  encounterStatus?: 'open' | 'submitted' | 'completed_locked';
   stages: {
     frontDesk?: {
       clockedInBy?: string | any;
@@ -252,6 +254,13 @@ export interface PatientVisit {
       clockedOutBy?: string | any;
       clockedOutAt?: Date;
       notes?: string;
+      addendums?: Array<{
+        addedBy?: string | any;
+        addedAt?: Date;
+        symptomsUpdate?: string;
+        diagnosisUpdate?: string;
+        note?: string;
+      }>;
       nextAction?: string;
     };
     nurse?: {
@@ -390,4 +399,41 @@ export interface PaginationInfo {
   limit: number;
   hasNextPage: boolean;
   hasPreviousPage: boolean;
+}
+
+/** IVF registry record (separate from hospital `Patient`). */
+export interface IVFPatient {
+  _id?: string;
+  ivfPatientId: string;
+  firstName: string;
+  lastName: string;
+  middleName?: string;
+  dateOfBirth?: Date | string;
+  gender: 'Male' | 'Female' | 'Other';
+  phoneNumber: string;
+  email?: string;
+  address?: string;
+  partnerName?: string;
+  partnerPhone?: string;
+  infertilityDuration?: string;
+  primaryDiagnosis?: string;
+  notes?: string;
+  branchId?: string | Branch;
+  isActive?: boolean;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+export interface IVFCycle {
+  _id?: string;
+  patientId: string | Patient | IVFPatient;
+  encounterId?: string;
+  branchId: string | Branch;
+  doctorId?: string | User;
+  startDate: Date | string;
+  protocolType: 'long' | 'antagonist' | 'short' | 'natural' | 'other';
+  status: 'ongoing' | 'completed' | 'cancelled';
+  notes?: string;
+  createdAt?: Date;
+  updatedAt?: Date;
 }

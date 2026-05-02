@@ -326,3 +326,16 @@
     -webkit-tap-highlight-color: transparent;
   }
 }
+
+/* Futuristic dropdown polish */
+.dropdown-menu {
+  border-color: rgba(var(--white-rgb), 0.18);
+  background: linear-gradient(150deg, rgba(var(--light-rgb), 0.95), rgba(var(--white-rgb), 0.88));
+  backdrop-filter: blur(14px);
+}
+
+.notification-item:hover,
+.profile-dropdown .dropdown-item:hover,
+.settings-link:hover {
+  background-color: rgba(var(--primary-rgb), 0.12) !important;
+}

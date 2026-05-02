@@ -31,3 +31,21 @@
         }
     }
 }
+
+.page-wrapper {
+    background-color: transparent;
+}
+
+.page-wrapper .content {
+    position: relative;
+}
+
+.page-wrapper .content::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border: 1px solid rgba($white-rgb, 0.08);
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba($white-rgb, 0.04), rgba($white-rgb, 0.01));
+}

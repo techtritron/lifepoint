@@ -34,6 +34,15 @@ export default function LoginPage() {
     }
   }, []);
 
+  useEffect(() => {
+    // Cleanup stale Bootstrap backdrops that can block clicks on login page.
+    const staleBackdrops = document.querySelectorAll('.modal-backdrop, .offcanvas-backdrop, .sidebar-overlay');
+    staleBackdrops.forEach((el) => el.remove());
+    document.body.classList.remove('modal-open', 'offcanvas-backdrop', 'menu-open', 'slide-nav');
+    document.body.style.overflow = '';
+    document.body.style.paddingRight = '';
+  }, []);
+
   if (status === 'loading') {
     return (
       <div className="min-vh-100 d-flex align-items-center justify-content-center bg-light">

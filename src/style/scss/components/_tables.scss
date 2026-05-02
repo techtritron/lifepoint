@@ -156,3 +156,26 @@ table.dataTable>thead .sorting:after, table.dataTable>thead .sorting_asc:after, 
 .table > :not(caption) > .table-light > * {
     color: $body-color;
 }
+
+/* Futuristic table styling */
+.table,
+.table > :not(caption) > * > * {
+    background-color: transparent;
+    border-color: rgba($white-rgb, 0.14);
+    color: $gray-700;
+}
+
+.table thead th,
+.table-light th {
+    background: rgba($white-rgb, 0.2) !important;
+    color: $gray-900;
+    backdrop-filter: blur(8px);
+}
+
+.table tbody tr {
+    transition: background-color 0.2s ease;
+}
+
+.table tbody tr:hover {
+    background-color: rgba($primary-rgb, 0.09);
+}

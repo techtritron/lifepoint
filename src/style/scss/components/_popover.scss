@@ -80,3 +80,16 @@ $value in $theme-colors {
         }
     }
 }
+
+.popover {
+    border-radius: 12px;
+    border-color: rgba($white-rgb, 0.2);
+    background: rgba($light-rgb, 0.96);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 16px 32px rgba($black-rgb, 0.42);
+}
+
+.popover-header {
+    background-color: rgba($white-rgb, 0.22);
+    border-color: rgba($white-rgb, 0.16);
+}

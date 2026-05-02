@@ -51,7 +51,7 @@
     background-clip: padding-box;
     border-radius: 0.375rem;
     transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
-    font-family: "Inter", sans-serif;
+    font-family: $font-family-base;
     &:hover {
       border-color: #e2e8f0;
     }
@@ -85,7 +85,7 @@
 }
 /* Remove hover and focus effects from Ant Design DatePicker */
 .ant-picker {
-  font-family: "Inter", sans-serif;
+  font-family: $font-family-base;
   height: 38.6px !important;
 }
 .ant-picker,
@@ -263,10 +263,10 @@
   }
 }
 .ant-table .ant-table-container .ant-table-content .ant-table-thead {
-  font-family: "Inter", sans-serif;
+  font-family: $font-family-base;
 }
 .ant-table .ant-table-container .ant-table-content .ant-table-tbody {
-  font-family: "Inter", sans-serif;
+  font-family: $font-family-base;
 }
 
 .filemanager-left-sidebar {
@@ -1037,7 +1037,7 @@ p{
     border-bottom: 6px solid #0b0d0e;
   }
   .daterangepicker {
-    font-family: "Inter", sans-serif;
+    font-family: $font-family-base;
     border: 1px solid var(--border-color);
     box-shadow: var(--box-shadow);
     background-color: var(--white);
@@ -1174,7 +1174,7 @@ p{
     background-color: #0b0d0e;
     border: 1px solid #0b0d0e;
     color: #9facbf;
-    font-family: "Inter", sans-serif;
+    font-family: $font-family-base;
     border: 1px solid $border-color;
   }
   .ant-select-dropdown {
@@ -1184,7 +1184,7 @@ p{
   }
   .ant-select-item {
     color: #9facbf;
-    font-family: "Inter", sans-serif;
+    font-family: $font-family-base;
   }
   .ant-select-multiple
     .ant-select-selection-overflow
@@ -1299,5 +1299,81 @@ p{
 .card {
   max-width: 400px;
 }
+}
+
+/* ===== Futuristic UI global overrides ===== */
+html,
+body {
+  color-scheme: dark;
+}
+
+.bg-white,
+.bg-light,
+.card-bg,
+.content,
+.dropdown-menu,
+.ant-table-wrapper .ant-table,
+.ant-picker,
+.ant-select-selector {
+  background-color: transparent !important;
+}
+
+.text-muted {
+  color: var(--gray-500) !important;
+}
+
+.modal-content,
+.dropdown-menu,
+.ant-picker-dropdown,
+.ant-select-dropdown,
+.choices__list--dropdown {
+  border: 1px solid rgba(var(--white-rgb), 0.18) !important;
+  border-radius: 12px !important;
+  background: linear-gradient(155deg, rgba(var(--light-rgb), 0.94), rgba(var(--white-rgb), 0.9)) !important;
+  backdrop-filter: blur(14px);
+}
+
+.Toastify__toast {
+  border: 1px solid rgba(var(--white-rgb), 0.2);
+  border-radius: 12px;
+  background: linear-gradient(150deg, rgba(var(--light-rgb), 0.95), rgba(var(--white-rgb), 0.88));
+  color: var(--gray-800);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.42);
+}
+
+.Toastify__progress-bar {
+  background: linear-gradient(90deg, rgba(var(--primary-rgb), 0.95), rgba(var(--secondary-rgb), 0.95));
+}
+
+.ant-table-wrapper .ant-table-thead > tr > th {
+  background: rgba(var(--white-rgb), 0.22) !important;
+  color: var(--gray-900) !important;
+}
+
+.ant-table-wrapper .ant-table-tbody > tr > td {
+  border-bottom: 1px solid rgba(var(--white-rgb), 0.14) !important;
+}
+
+.ant-table-wrapper .ant-table-tbody > tr:hover > td {
+  background: rgba(var(--primary-rgb), 0.09) !important;
+}
+
+.calendar-accordion,
+.calendar-external-event {
+  background: rgba(var(--white-rgb), 0.2) !important;
+  border-color: rgba(var(--white-rgb), 0.18) !important;
+  color: var(--gray-800) !important;
+}
+
+.fc .fc-button-primary,
+.fc .fc-button-active {
+  border-color: rgba(var(--primary-rgb), 0.5) !important;
+  background: rgba(var(--primary-rgb), 0.22) !important;
+  color: var(--gray-900) !important;
+}
+
+.fc .fc-daygrid-day.fc-day-today,
+.fc .fc-timegrid-col.fc-day-today {
+  background-color: rgba(var(--primary-rgb), 0.1) !important;
 }
 

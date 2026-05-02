@@ -99,3 +99,20 @@
     }
 }
 
+/* Futuristic auth look */
+.login-backgrounds.login-covers {
+    background: radial-gradient(circle at 20% 12%, rgba($primary-rgb, 0.24), transparent 35%),
+                radial-gradient(circle at 80% 18%, rgba($secondary-rgb, 0.2), transparent 34%),
+                linear-gradient(170deg, #0b1628 0%, #070b14 100%) !important;
+}
+
+.login-form-section {
+    background: rgba($dark-rgb, 0.56) !important;
+    backdrop-filter: blur(16px);
+}
+
+.login-form-container .alert-danger {
+    background: rgba($danger-rgb, 0.14);
+    border-color: rgba($danger-rgb, 0.38);
+}
+

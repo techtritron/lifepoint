@@ -103,3 +103,25 @@
 .card-h-100 {
     height: calc(100% - 1.25rem);
 }
+
+/* Futuristic card surfaces */
+.card {
+    border: 1px solid rgba($white-rgb, 0.12);
+    border-radius: 14px;
+    background: linear-gradient(145deg, rgba($light-rgb, 0.86), rgba($white-rgb, 0.8));
+    backdrop-filter: blur(14px);
+    box-shadow: 0 16px 34px rgba($black-rgb, 0.44);
+    overflow: hidden;
+}
+
+.card .card-header,
+.card .card-footer {
+    background: rgba($white-rgb, 0.28);
+    border-color: rgba($white-rgb, 0.12);
+}
+
+.card .card-title,
+.card .header-title {
+    letter-spacing: 0.01em;
+    color: $heading-color;
+}

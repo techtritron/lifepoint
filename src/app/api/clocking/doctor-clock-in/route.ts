@@ -13,6 +13,7 @@ export async function POST(req: NextRequest) {
       await dbConnect();
 
       const body = await req.json();
+      const isAddendumOnly = body.mode === 'addendum';
 
       if (!body.visitId) {
         return NextResponse.json(
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      if (!body.diagnosis || !body.diagnosis.trim()) {
+      if (!isAddendumOnly && (!body.diagnosis || !body.diagnosis.trim())) {
         return NextResponse.json(
           { error: 'Diagnosis is required' },
           { status: 400 }
@@ -66,6 +67,9 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const encounterStatus = visit.encounterStatus || 'open';
+      const isLockedEncounter = encounterStatus !== 'open' || visit.status === 'completed';
+
       // Allow re-clock in if doctor has already clocked out (patient was sent back)
       // Only prevent if doctor is currently clocked in (hasn't clocked out yet)
       if (visit.stages.doctor?.clockedInAt && !visit.stages.doctor?.clockedOutAt) {
@@ -78,46 +82,91 @@ export async function POST(req: NextRequest) {
       const updateData: any = {
         'stages.doctor.clockedInBy': session.user.id,
         'stages.doctor.clockedInAt': new Date(),
-        'stages.doctor.diagnosis': body.diagnosis.trim(),
         // Update assignedDoctor to the doctor who is actually clocking in
         assignedDoctor: session.user.id
       };
 
-      if (body.chiefComplaint && body.chiefComplaint.trim()) {
+      if (isLockedEncounter && !isAddendumOnly) {
+        return NextResponse.json(
+          {
+            error: 'Encounter is locked after submission. Use addendum mode for updates.',
+            encounterStatus
+          },
+          { status: 409 }
+        );
+      }
+
+      if (!isAddendumOnly) {
+        updateData['stages.doctor.diagnosis'] = body.diagnosis.trim();
+      }
+
+      if (!isAddendumOnly && body.chiefComplaint && body.chiefComplaint.trim()) {
         updateData['stages.doctor.chiefComplaint'] = body.chiefComplaint.trim();
       }
 
-      if (body.historyOfPresentIllness && body.historyOfPresentIllness.trim()) {
+      if (!isAddendumOnly && body.historyOfPresentIllness && body.historyOfPresentIllness.trim()) {
         updateData['stages.doctor.historyOfPresentIllness'] = body.historyOfPresentIllness.trim();
       }
 
-      if (body.physicalExamination && body.physicalExamination.trim()) {
+      if (!isAddendumOnly && body.physicalExamination && body.physicalExamination.trim()) {
         updateData['stages.doctor.physicalExamination'] = body.physicalExamination.trim();
       }
 
-      if (body.treatmentPlan && body.treatmentPlan.trim()) {
+      if (!isAddendumOnly && body.treatmentPlan && body.treatmentPlan.trim()) {
         updateData['stages.doctor.treatmentPlan'] = body.treatmentPlan.trim();
       }
 
-      if (body.prescriptions && Array.isArray(body.prescriptions) && body.prescriptions.length > 0) {
+      if (!isAddendumOnly && body.prescriptions && Array.isArray(body.prescriptions) && body.prescriptions.length > 0) {
         updateData['stages.doctor.prescriptions'] = body.prescriptions;
       }
 
-      if (body.labOrders && Array.isArray(body.labOrders) && body.labOrders.length > 0) {
+      if (!isAddendumOnly && body.labOrders && Array.isArray(body.labOrders) && body.labOrders.length > 0) {
         updateData['stages.doctor.labOrders'] = body.labOrders;
       }
 
-      if (body.followUpInstructions && body.followUpInstructions.trim()) {
+      if (!isAddendumOnly && body.followUpInstructions && body.followUpInstructions.trim()) {
         updateData['stages.doctor.followUpInstructions'] = body.followUpInstructions.trim();
       }
 
-      if (body.notes && body.notes.trim()) {
+      if (!isAddendumOnly && body.notes && body.notes.trim()) {
         updateData['stages.doctor.notes'] = body.notes.trim();
+      }
+
+      if (isAddendumOnly) {
+        const hasAddendumContent = Boolean(
+          body.symptomsUpdate?.trim() ||
+          body.diagnosisUpdate?.trim() ||
+          body.addendumNote?.trim()
+        );
+        if (!hasAddendumContent) {
+          return NextResponse.json(
+            { error: 'Addendum requires symptoms update, diagnosis update, or note.' },
+            { status: 400 }
+          );
+        }
+        updateData.$push = {
+          'stages.doctor.addendums': {
+            addedBy: session.user.id,
+            addedAt: new Date(),
+            symptomsUpdate: body.symptomsUpdate?.trim() || undefined,
+            diagnosisUpdate: body.diagnosisUpdate?.trim() || undefined,
+            note: body.addendumNote?.trim() || undefined
+          }
+        };
+      }
+
+      const pushPayload = updateData.$push;
+      if (pushPayload) {
+        delete updateData.$push;
+      }
+      const updateOps: any = { $set: updateData };
+      if (pushPayload) {
+        updateOps.$push = pushPayload;
       }
 
       const updatedVisit = await PatientVisit.findByIdAndUpdate(
         body.visitId,
-        updateData,
+        updateOps,
         { new: true }
       )
         .populate('patient', 'patientId firstName lastName phoneNumber email dateOfBirth gender')
@@ -140,7 +189,7 @@ export async function POST(req: NextRequest) {
         .populate('stages.returnedToFrontDesk.clockedOutBy', 'firstName lastName email role');
 
       // Handle prescriptions - update existing or create new
-      if (body.prescriptions && Array.isArray(body.prescriptions) && body.prescriptions.length > 0) {
+      if (!isAddendumOnly && body.prescriptions && Array.isArray(body.prescriptions) && body.prescriptions.length > 0) {
         // Map prescription data to match the Prescription model
         const medications = body.prescriptions.map((rx: any) => ({
           name: rx.medicineName,
@@ -199,7 +248,7 @@ export async function POST(req: NextRequest) {
       }
 
       // Handle lab orders - update existing or create new
-      if (body.labOrders && Array.isArray(body.labOrders) && body.labOrders.length > 0) {
+      if (!isAddendumOnly && body.labOrders && Array.isArray(body.labOrders) && body.labOrders.length > 0) {
         // Check if lab tests already exist for this visit (callback scenario)
         const existingLabTests = await LabTest.find({
           visit: body.visitId,
@@ -290,7 +339,9 @@ export async function POST(req: NextRequest) {
 
       return NextResponse.json(
         {
-          message: 'Consultation recorded and clocked in successfully',
+          message: isAddendumOnly
+            ? 'Encounter addendum recorded successfully'
+            : 'Consultation recorded and clocked in successfully',
           visit: updatedVisit
         },
         { status: 200 }

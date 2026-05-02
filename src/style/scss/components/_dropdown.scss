@@ -111,6 +111,24 @@ $dropdown-menu-md-width: 250px;
 		position: relative;
 	}
 }
+
+/* Futuristic dropdown surfaces */
+.dropdown-menu {
+    border-radius: 12px;
+    border-color: rgba($white-rgb, 0.18);
+    background-color: rgba($white-rgb, 0.26);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 16px 36px rgba($black-rgb, 0.45);
+}
+
+.dropdown-menu .dropdown-item {
+    color: $gray-800;
+}
+
+.dropdown-menu .dropdown-item:is(:hover, :focus, :active, .active) {
+    background-color: rgba($primary-rgb, 0.14);
+    color: $gray-900;
+}
 .dropdown-toggle-split {
     &:before {
         content: "";

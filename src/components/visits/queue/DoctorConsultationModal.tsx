@@ -93,8 +93,14 @@ export default function DoctorConsultationModal({
   const [completedLabTests, setCompletedLabTests] = useState<any[]>([]);
   const [loadingCompletedLabTests, setLoadingCompletedLabTests] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [addendumData, setAddendumData] = useState({
+    symptomsUpdate: '',
+    diagnosisUpdate: '',
+    addendumNote: '',
+  });
 
   const vitalSigns = visit.stages?.nurse?.vitalSigns;
+  const isEncounterLocked = (visit.encounterStatus && visit.encounterStatus !== 'open') || visit.status === 'completed';
 
   // Fetch pharmacy inventory and lab tests when modal opens
   useEffect(() => {
@@ -267,11 +273,21 @@ export default function DoctorConsultationModal({
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
 
-    if (!formData.diagnosis.trim()) {
+    if (!isEncounterLocked && !formData.diagnosis.trim()) {
       newErrors.diagnosis = 'Diagnosis is required';
     }
 
-    prescriptions.forEach((prescription, index) => {
+    if (
+      isEncounterLocked &&
+      !addendumData.symptomsUpdate.trim() &&
+      !addendumData.diagnosisUpdate.trim() &&
+      !addendumData.addendumNote.trim()
+    ) {
+      newErrors.addendum = 'Add at least one addendum entry (symptoms, diagnosis update, or note).';
+    }
+
+    if (!isEncounterLocked) {
+      prescriptions.forEach((prescription, index) => {
       if (prescription.medicineName || prescription.dosage || prescription.frequency || prescription.duration) {
         if (!prescription.medicineName.trim()) {
           newErrors[`prescription_${index}_medicineName`] = 'Medicine name is required';
@@ -286,7 +302,8 @@ export default function DoctorConsultationModal({
           newErrors[`prescription_${index}_duration`] = 'Duration is required';
         }
       }
-    });
+      });
+    }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -316,6 +333,7 @@ export default function DoctorConsultationModal({
       await apiClient.post(
         '/api/clocking/doctor-clock-in',
         {
+          mode: isEncounterLocked ? 'addendum' : 'full',
           visitId: visit._id,
           chiefComplaint: formData.chiefComplaint || undefined,
           historyOfPresentIllness: formData.historyOfPresentIllness || undefined,
@@ -326,8 +344,15 @@ export default function DoctorConsultationModal({
           labOrders: labOrdersArray.length > 0 ? labOrdersArray : undefined,
           followUpInstructions: formData.followUpInstructions || undefined,
           notes: formData.notes || undefined,
+          symptomsUpdate: addendumData.symptomsUpdate || undefined,
+          diagnosisUpdate: addendumData.diagnosisUpdate || undefined,
+          addendumNote: addendumData.addendumNote || undefined,
         },
-        { successMessage: 'Consultation recorded and clocked in successfully' }
+        {
+          successMessage: isEncounterLocked
+            ? 'Encounter addendum recorded successfully'
+            : 'Consultation recorded and clocked in successfully'
+        }
       );
 
       handleClose();
@@ -357,6 +382,11 @@ export default function DoctorConsultationModal({
       { testName: '', serviceChargeId: '' }
     ]);
     setErrors({});
+    setAddendumData({
+      symptomsUpdate: '',
+      diagnosisUpdate: '',
+      addendumNote: '',
+    });
     onHide();
   };
 
@@ -428,7 +458,9 @@ export default function DoctorConsultationModal({
   return (
     <Modal show={show} onHide={handleClose} centered size="xl" dialogClassName="modal-fullscreen-sm-down">
       <Modal.Header closeButton>
-        <Modal.Title>Clock In & Start Consultation</Modal.Title>
+        <Modal.Title>
+          {isEncounterLocked ? 'Add Encounter Addendum' : 'Clock In & Start Consultation'}
+        </Modal.Title>
       </Modal.Header>
       <form onSubmit={handleSubmit}>
         <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
@@ -438,6 +470,12 @@ export default function DoctorConsultationModal({
             </h6>
             <p className="text-muted mb-0">ID: {patientInfo.patientId}</p>
           </div>
+
+          {isEncounterLocked && (
+            <div className="alert alert-info">
+              Encounter is locked after submission. You can only add an addendum (no overwrite).
+            </div>
+          )}
 
           {vitalSigns && (
             <>
@@ -500,6 +538,7 @@ export default function DoctorConsultationModal({
 
           <hr />
 
+          {!isEncounterLocked && (
           <div className="mb-3">
             <label className="form-label">Chief Complaint</label>
             <textarea
@@ -511,7 +550,9 @@ export default function DoctorConsultationModal({
               disabled={loading}
             />
           </div>
+          )}
 
+          {!isEncounterLocked && (
           <div className="mb-3">
             <label className="form-label">History of Present Illness</label>
             <textarea
@@ -523,7 +564,9 @@ export default function DoctorConsultationModal({
               disabled={loading}
             />
           </div>
+          )}
 
+          {!isEncounterLocked && (
           <div className="mb-3">
             <label className="form-label">Physical Examination</label>
             <textarea
@@ -535,7 +578,9 @@ export default function DoctorConsultationModal({
               disabled={loading}
             />
           </div>
+          )}
 
+          {!isEncounterLocked && (
           <div className="mb-3">
             <label className="form-label">
               Diagnosis <span className="text-danger">*</span>
@@ -552,7 +597,9 @@ export default function DoctorConsultationModal({
               <div className="invalid-feedback">{errors.diagnosis}</div>
             )}
           </div>
+          )}
 
+          {!isEncounterLocked && (
           <div className="mb-3">
             <label className="form-label">Treatment Plan</label>
             <textarea
@@ -564,7 +611,9 @@ export default function DoctorConsultationModal({
               disabled={loading}
             />
           </div>
+          )}
 
+          {!isEncounterLocked && (
           <div className="mb-3">
             <div className="d-flex justify-content-between align-items-center mb-2">
               <label className="form-label mb-0">Prescriptions</label>
@@ -672,6 +721,7 @@ export default function DoctorConsultationModal({
               </div>
             ))}
           </div>
+          )}
 
           {/* Completed Lab Results Section */}
           {completedLabTests.length > 0 && (
@@ -733,6 +783,7 @@ export default function DoctorConsultationModal({
             </div>
           )}
 
+          {!isEncounterLocked && (
           <div className="mb-3">
             <div className="d-flex justify-content-between align-items-center mb-2">
               <label className="form-label mb-0">
@@ -786,7 +837,9 @@ export default function DoctorConsultationModal({
               </div>
             ))}
           </div>
+          )}
 
+          {!isEncounterLocked && (
           <div className="mb-3">
             <label className="form-label">Follow-up Instructions</label>
             <textarea
@@ -798,6 +851,46 @@ export default function DoctorConsultationModal({
               disabled={loading}
             />
           </div>
+          )}
+
+          {isEncounterLocked && (
+            <>
+              <div className="mb-3">
+                <label className="form-label">Symptom Update</label>
+                <textarea
+                  className="form-control"
+                  rows={2}
+                  placeholder="Add newly reported symptoms..."
+                  value={addendumData.symptomsUpdate}
+                  onChange={(e) => setAddendumData((prev) => ({ ...prev, symptomsUpdate: e.target.value }))}
+                  disabled={loading}
+                />
+              </div>
+              <div className="mb-3">
+                <label className="form-label">Diagnosis Update</label>
+                <textarea
+                  className="form-control"
+                  rows={2}
+                  placeholder="Add diagnosis refinement without overwriting original..."
+                  value={addendumData.diagnosisUpdate}
+                  onChange={(e) => setAddendumData((prev) => ({ ...prev, diagnosisUpdate: e.target.value }))}
+                  disabled={loading}
+                />
+              </div>
+              <div className="mb-3">
+                <label className="form-label">Addendum Note</label>
+                <textarea
+                  className={`form-control ${errors.addendum ? 'is-invalid' : ''}`}
+                  rows={3}
+                  placeholder="Add clinical addendum note..."
+                  value={addendumData.addendumNote}
+                  onChange={(e) => setAddendumData((prev) => ({ ...prev, addendumNote: e.target.value }))}
+                  disabled={loading}
+                />
+                {errors.addendum && <div className="invalid-feedback">{errors.addendum}</div>}
+              </div>
+            </>
+          )}
 
           <div className="mb-3">
             <label className="form-label">Doctor Notes</label>
@@ -833,7 +926,7 @@ export default function DoctorConsultationModal({
             ) : (
               <>
                 <i className="ti ti-check me-2"></i>
-                Clock In & Save
+                {isEncounterLocked ? 'Save Addendum' : 'Clock In & Save'}
               </>
             )}
           </button>

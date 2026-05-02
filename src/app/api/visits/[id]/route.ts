@@ -157,6 +157,17 @@ export async function PUT(
         }
 
         if (body.stages) {
+          const encounterStatus = existingVisit.encounterStatus || 'open';
+          const hasDoctorStageUpdate = Boolean(body.stages?.doctor);
+          if (hasDoctorStageUpdate && (encounterStatus !== 'open' || existingVisit.status === 'completed')) {
+            return NextResponse.json(
+              {
+                error: 'Doctor encounter is locked. Use addendum workflow instead of overwrite.',
+                encounterStatus
+              },
+              { status: 409 }
+            );
+          }
           updateData.stages = {
             ...existingVisit.stages,
             ...body.stages

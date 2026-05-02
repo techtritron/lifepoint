@@ -36,6 +36,7 @@ export async function POST(
         // Update visit status to completed (if not already)
         visit.status = 'completed';
         visit.currentStage = 'completed';
+        visit.encounterStatus = 'completed_locked';
 
         // Add final checkout information
         visit.finalClockOut = {

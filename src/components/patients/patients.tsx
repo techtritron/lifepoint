@@ -123,6 +123,66 @@ const PatientsComponent = () => {
     });
   };
 
+  const getPatientAge = (date: Date | string | undefined) => {
+    if (!date) return null;
+    const dob = new Date(date);
+    if (Number.isNaN(dob.getTime())) return null;
+    const diffMs = Date.now() - dob.getTime();
+    const age = new Date(diffMs).getUTCFullYear() - 1970;
+    return age >= 0 ? age : null;
+  };
+
+  const getPatientAvatarMeta = (patient: Patient) => {
+    const age = getPatientAge(patient.dateOfBirth);
+    const normalizedGender = (patient.gender || "").toLowerCase();
+    const isFemale =
+      normalizedGender.includes("female") || normalizedGender === "f";
+    const isMale =
+      normalizedGender.includes("male") || normalizedGender === "m";
+    const isKid = age !== null ? age < 13 : false;
+
+    if (isKid) {
+      if (isFemale) {
+        return {
+          iconClass: "ti-gender-female",
+          variant: "avatar-kid avatar-kid-female",
+          label: "Child (girl)",
+        };
+      }
+      if (isMale) {
+        return {
+          iconClass: "ti-gender-male",
+          variant: "avatar-kid avatar-kid-male",
+          label: "Child (boy)",
+        };
+      }
+      return {
+        iconClass: "ti-baby-carriage",
+        variant: "avatar-kid",
+        label: "Child",
+      };
+    }
+    if (isFemale) {
+      return {
+        iconClass: "ti-gender-female",
+        variant: "avatar-female",
+        label: "Adult female",
+      };
+    }
+    if (isMale) {
+      return {
+        iconClass: "ti-gender-male",
+        variant: "avatar-male",
+        label: "Adult male",
+      };
+    }
+    return {
+      iconClass: "ti-user",
+      variant: "avatar-unknown",
+      label: "Patient",
+    };
+  };
+
   const isAdmin = session?.user?.role === "ADMIN";
 
   const getInsuranceLabel = (patient: Patient) => {
@@ -181,10 +241,14 @@ const PatientsComponent = () => {
 
   return (
     <>
-      <div className="page-wrapper">
-        <div className="content">
-          <div className="d-flex align-items-center justify-content-between gap-2 mb-4 flex-wrap">
+      <div className="page-wrapper patients-redesign-page">
+        <div className="content patients-redesign-content">
+          <div className="patients-hero d-flex align-items-center justify-content-between gap-2 mb-4 flex-wrap">
             <div className="breadcrumb-arrow">
+              <div className="d-flex align-items-center gap-2 mb-2">
+                <span className="badge badge-soft-primary">Patient Intelligence</span>
+                <span className="badge badge-soft-success">{pagination.totalCount} Records</span>
+              </div>
               <h4 className="mb-1">Patients</h4>
               <div className="text-end">
                 <ol className="breadcrumb m-0 py-0">
@@ -195,10 +259,10 @@ const PatientsComponent = () => {
                 </ol>
               </div>
             </div>
-            <div className="gap-2 d-flex align-items-center flex-wrap">
+            <div className="gap-2 d-flex align-items-center flex-wrap patients-hero-actions">
               <Link
                 href={all_routes.patients}
-                className="btn btn-icon btn-white active"
+                className="btn btn-icon btn-white active patients-view-btn"
                 data-bs-toggle="tooltip"
                 data-bs-placement="top"
                 aria-label="Grid"
@@ -208,7 +272,7 @@ const PatientsComponent = () => {
               </Link>
               <Link
                 href={all_routes.allPatientsList}
-                className="btn btn-icon btn-white"
+                className="btn btn-icon btn-white patients-view-btn"
                 data-bs-toggle="tooltip"
                 data-bs-placement="top"
                 aria-label="List"
@@ -218,7 +282,7 @@ const PatientsComponent = () => {
               </Link>
               <button
                 onClick={fetchPatients}
-                className="btn btn-icon btn-white"
+                className="btn btn-icon btn-white patients-view-btn"
                 data-bs-toggle="tooltip"
                 data-bs-placement="top"
                 aria-label="Refresh"
@@ -235,18 +299,21 @@ const PatientsComponent = () => {
             </div>
           </div>
 
-          <div className="card mb-4">
+          <div className="card patients-toolbar-card mb-4">
             <div className="card-body">
               <form onSubmit={handleSearch}>
                 <div className="row align-items-center">
                   <div className="col-md-6">
                     <h5 className="d-inline-flex align-items-center mb-0">
                       Total Patients
-                      <span className="badge bg-danger ms-2">{pagination.totalCount}</span>
+                      <span className="badge patients-count-badge ms-2">{pagination.totalCount}</span>
                     </h5>
+                    <p className="mb-0 fs-13 text-muted mt-1">
+                      Monitor demographics, insurance profile, and quick queue actions.
+                    </p>
                   </div>
                   <div className="col-md-6">
-                    <div className="input-group">
+                    <div className="input-group patients-search-group">
                       <input
                         type="text"
                         className="form-control"
@@ -254,7 +321,7 @@ const PatientsComponent = () => {
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                       />
-                      <button type="submit" className="btn btn-primary">
+                      <button type="submit" className="btn btn-primary patients-search-btn">
                         <i className="ti ti-search" />
                       </button>
                     </div>
@@ -280,10 +347,12 @@ const PatientsComponent = () => {
             ) : (
               patients.map((patient) => {
                 const insuranceInfo = getInsuranceLabel(patient);
+                const avatarMeta = getPatientAvatarMeta(patient);
+                const hasProfileImage = Boolean(patient.profileImage && patient.profileImage.trim());
                 return (
                 <div key={patient._id} className="col-xl-4 col-md-6 d-flex">
-                  <div className="card shadow flex-fill w-100">
-                    <div className="card-body">
+                  <div className="card shadow flex-fill w-100 patient-profile-card">
+                    <div className="card-body patient-profile-card-body">
                       <div className="d-flex align-items-center justify-content-between mb-3">
                         <div className="d-flex gap-2 align-items-center flex-wrap">
                           <span className="badge badge-soft-primary">
@@ -293,10 +362,10 @@ const PatientsComponent = () => {
                             {insuranceInfo.hasInsurance ? insuranceInfo.name : 'Private'}
                           </span>
                         </div>
-                        <div className="d-flex gap-2">
+                        <div className="d-flex gap-2 patient-card-actions">
                           <Link
                             href={`${all_routes.patientDetails}?id=${patient._id}`}
-                            className="btn btn-sm btn-icon btn-light"
+                            className="btn btn-sm btn-icon btn-light patient-action-btn"
                             data-bs-toggle="tooltip"
                             title="View Details"
                           >
@@ -305,7 +374,7 @@ const PatientsComponent = () => {
                           {can('patient:update') && (
                             <Link
                               href={`${all_routes.editPatient}?id=${patient._id}`}
-                              className="btn btn-sm btn-icon btn-light"
+                              className="btn btn-sm btn-icon btn-light patient-action-btn"
                               data-bs-toggle="tooltip"
                               title="Edit"
                             >
@@ -315,7 +384,7 @@ const PatientsComponent = () => {
                           {can('patient:delete') && (
                             <button
                               onClick={() => setDeleteConfirmId(patient._id || null)}
-                              className="btn btn-sm btn-icon btn-light"
+                              className="btn btn-sm btn-icon btn-light patient-action-btn"
                               data-bs-toggle="modal"
                               data-bs-target="#delete_modal"
                               title="Delete"
@@ -331,10 +400,24 @@ const PatientsComponent = () => {
                             href={`${all_routes.patientDetails}?id=${patient._id}`}
                             className="d-inline-block"
                           >
-                            <ImageWithBasePath
-                              src={patient.profileImage || "assets/img/users/user-01.jpg"}
-                              alt="patient"
-                            />
+                            {hasProfileImage ? (
+                              <ImageWithBasePath
+                                src={patient.profileImage as string}
+                                alt="patient"
+                              />
+                            ) : (
+                              <span
+                                className={`patient-avatar-fallback ${avatarMeta.variant}`}
+                                role="img"
+                                aria-label={avatarMeta.label}
+                                title={avatarMeta.label}
+                              >
+                                <i
+                                  className={`ti ${avatarMeta.iconClass} patient-avatar-icon`}
+                                  aria-hidden="true"
+                                />
+                              </span>
+                            )}
                           </Link>
                         </span>
                         <Link
@@ -349,7 +432,7 @@ const PatientsComponent = () => {
                           </Link>
                         </h6>
                       </div>
-                      <div className="border p-1 rounded mb-3">
+                      <div className="border p-1 rounded mb-3 patient-info-strip">
                         <div className="row g-0">
                           <div className="col-4 text-center border-end p-1">
                             <h6 className="fw-semibold fs-14 text-truncate mb-1">
@@ -373,7 +456,7 @@ const PatientsComponent = () => {
                       </div>
                       <button
                         onClick={() => patient._id && handleClockIn(patient._id)}
-                        className="btn btn-dark w-100"
+                        className="btn btn-dark w-100 patient-clockin-btn"
                         disabled={clockingInPatient === patient._id || !patient._id}
                       >
                         {clockingInPatient === patient._id ? (

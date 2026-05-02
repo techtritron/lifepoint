@@ -592,7 +592,7 @@ select.form-control-sm {
     .select2-search--inline {
       .select2-search__field {
         margin-top: 7px;
-        font-family: "Inter", sans-serif;
+        font-family: $font-family-base;
       }
     }
   
@@ -781,4 +781,38 @@ select.form-control-sm {
     border-color: $border-color;
     outline: 0;
     box-shadow: none;
+}
+
+/* Futuristic inputs and selects */
+.form-control,
+.form-select,
+.input-group-text {
+    border-radius: 10px;
+    border-color: rgba($white-rgb, 0.18) !important;
+    background-color: rgba($white-rgb, 0.2);
+    color: $gray-800;
+    backdrop-filter: blur(8px);
+}
+
+.form-control::placeholder {
+    color: $gray-500;
+}
+
+.form-control:focus,
+.form-select:focus,
+.input-group:focus-within .input-group-text {
+    border-color: rgba($primary-rgb, 0.75) !important;
+    box-shadow: 0 0 0 3px rgba($primary-rgb, 0.16) !important;
+    background-color: rgba($white-rgb, 0.28);
+}
+
+.form-label,
+.col-form-label {
+    color: $gray-800;
+    letter-spacing: 0.01em;
+}
+
+.form-check-input {
+    background-color: rgba($white-rgb, 0.2);
+    border-color: rgba($white-rgb, 0.26) !important;
 }

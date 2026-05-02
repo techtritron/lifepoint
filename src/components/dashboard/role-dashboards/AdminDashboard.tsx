@@ -11,6 +11,8 @@ import ChartTwo from "../chart/chart2";
 import ChartThree from "../chart/chart3";
 import ChartFour from "../chart/chart4";
 import ChartFive from "../chart/chart5";
+import PatientsVisitsChart from "../chart/patientsVisitsChart";
+import SemiDonutChart from "../chart/semiDonutChart";
 import Link from "next/link";
 import { all_routes } from "@/router/all_routes";
 import ImageWithBasePath from "@/core/common-components/image-with-base-path";
@@ -187,12 +189,17 @@ const AdminDashboard = ({ departmentSwitcher }: AdminDashboardProps) => {
     }
   };
 
+  const formatCurrency = (value: unknown) => {
+    const numericValue = typeof value === "number" ? value : Number(value);
+    return Number.isFinite(numericValue) ? `₦${numericValue.toFixed(2)}` : "₦0.00";
+  };
+
   const userName = session?.user?.name || 'Admin';
 
   return (
-    <div className="page-wrapper" id="main-content">
-      <div className="content">
-        <div className="d-flex align-items-center justify-content-between gap-2 mb-4 flex-wrap">
+    <div className="page-wrapper admin-dashboard" id="main-content">
+      <div className="content admin-dashboard-content">
+        <div className="dashboard-hero d-flex align-items-center justify-content-between gap-2 mb-4 flex-wrap">
           <div className="breadcrumb-arrow">
             <div className="d-flex align-items-center gap-2 mb-2">
               {departmentSwitcher && (
@@ -244,9 +251,9 @@ const AdminDashboard = ({ departmentSwitcher }: AdminDashboardProps) => {
           </div>
         )}
 
-        <div className="row">
+        <div className="row g-3">
           <div className="col-xl-3 col-md-6 d-flex">
-            <div className="card pb-2 flex-fill">
+            <div className="card metric-card pb-2 flex-fill">
               <div className="d-flex align-items-center justify-content-between gap-1 card-body pb-0 mb-1">
                 <div className="d-flex align-items-center overflow-hidden">
                   <span className="avatar rounded-circle flex-shrink-0" style={{ backgroundColor: '#003366' }}>
@@ -272,7 +279,7 @@ const AdminDashboard = ({ departmentSwitcher }: AdminDashboardProps) => {
           </div>
 
           <div className="col-xl-3 col-md-6 d-flex">
-            <div className="card pb-2 flex-fill">
+            <div className="card metric-card pb-2 flex-fill">
               <div className="d-flex align-items-center justify-content-between gap-1 card-body pb-0 mb-1">
                 <div className="d-flex align-items-center overflow-hidden">
                   <span className="avatar bg-orange rounded-circle flex-shrink-0">
@@ -298,7 +305,7 @@ const AdminDashboard = ({ departmentSwitcher }: AdminDashboardProps) => {
           </div>
 
           <div className="col-xl-3 col-md-6 d-flex">
-            <div className="card pb-2 flex-fill">
+            <div className="card metric-card pb-2 flex-fill">
               <div className="d-flex align-items-center justify-content-between gap-1 card-body pb-0 mb-1">
                 <div className="d-flex align-items-center overflow-hidden">
                   <span className="avatar bg-purple rounded-circle flex-shrink-0">
@@ -326,7 +333,7 @@ const AdminDashboard = ({ departmentSwitcher }: AdminDashboardProps) => {
           </div>
 
           <div className="col-xl-3 col-md-6 d-flex">
-            <div className="card pb-2 flex-fill">
+            <div className="card metric-card pb-2 flex-fill">
               <div className="d-flex align-items-center justify-content-between gap-1 card-body pb-0 mb-1">
                 <div className="d-flex align-items-center overflow-hidden">
                   <span className="avatar bg-pink rounded-circle flex-shrink-0">
@@ -335,7 +342,7 @@ const AdminDashboard = ({ departmentSwitcher }: AdminDashboardProps) => {
                   <div className="ms-2 overflow-hidden">
                     <p className="mb-1 text-truncate">Transactions</p>
                     <h5 className="mb-0">
-                      {loading ? '...' : `₦${stats?.transactions?.total?.toFixed(2) || '0.00'}`}
+                      {loading ? '...' : formatCurrency(stats?.transactions?.total)}
                     </h5>
                   </div>
                 </div>
@@ -354,7 +361,164 @@ const AdminDashboard = ({ departmentSwitcher }: AdminDashboardProps) => {
           </div>
         </div>
 
-        <div className="row">
+        <div className="row g-3">
+          <div className="col-xl-8 d-flex">
+            <div className="card analytics-spotlight-card flex-fill w-100">
+              <div className="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div>
+                  <h5 className="fw-bold mb-1">System Pulse</h5>
+                  <p className="mb-0 text-muted fs-13">Live utilization and engagement trend</p>
+                </div>
+                <span className="badge badge-soft-info">Realtime View</span>
+              </div>
+              <div className="card-body">
+                <Suspense fallback={<div />}>
+                  <PatientsVisitsChart />
+                </Suspense>
+              </div>
+            </div>
+          </div>
+
+          <div className="col-xl-4 d-flex">
+            <div className="card analytics-insight-card flex-fill w-100">
+              <div className="card-header d-flex align-items-center justify-content-between">
+                <h5 className="fw-bold mb-0">Capacity Mix</h5>
+                <span className="badge badge-soft-success">Healthy</span>
+              </div>
+              <div className="card-body pb-1">
+                <Suspense fallback={<div />}>
+                  <SemiDonutChart />
+                </Suspense>
+                <div className="dashboard-insight-list">
+                  <div className="insight-item">
+                    <span className="dot dot-primary" />
+                    <span className="label">Clinical Ops</span>
+                    <span className="value">69%</span>
+                  </div>
+                  <div className="insight-item">
+                    <span className="dot dot-secondary" />
+                    <span className="label">Support Services</span>
+                    <span className="value">31%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="row g-3">
+          <div className="col-xl-4 d-flex">
+            <div className="card mini-analytics-card flex-fill w-100">
+              <div className="card-header d-flex align-items-center justify-content-between">
+                <h6 className="mb-0 fw-bold">Patient Growth</h6>
+                <span className="badge badge-soft-primary">Monthly</span>
+              </div>
+              <div className="card-body pt-2">
+                <Suspense fallback={<div />}>
+                  <ChartOne />
+                </Suspense>
+              </div>
+            </div>
+          </div>
+
+          <div className="col-xl-4 d-flex">
+            <div className="card mini-analytics-card flex-fill w-100">
+              <div className="card-header d-flex align-items-center justify-content-between">
+                <h6 className="mb-0 fw-bold">Doctor Throughput</h6>
+                <span className="badge badge-soft-purple">Weekly</span>
+              </div>
+              <div className="card-body pt-2">
+                <Suspense fallback={<div />}>
+                  <ChartThree />
+                </Suspense>
+              </div>
+            </div>
+          </div>
+
+          <div className="col-xl-4 d-flex">
+            <div className="card mini-analytics-card flex-fill w-100">
+              <div className="card-header d-flex align-items-center justify-content-between">
+                <h6 className="mb-0 fw-bold">Revenue Velocity</h6>
+                <span className="badge badge-soft-success">Forecast</span>
+              </div>
+              <div className="card-body pt-2">
+                <Suspense fallback={<div />}>
+                  <ChartFour />
+                </Suspense>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="row g-3">
+          <div className="col-xl-8 d-flex">
+            <div className="card command-center-card flex-fill w-100">
+              <div className="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div>
+                  <h5 className="fw-bold mb-1">Operational Command Center</h5>
+                  <p className="mb-0 text-muted fs-13">Quick executive snapshot for today</p>
+                </div>
+                <span className="badge badge-soft-primary">Executive View</span>
+              </div>
+              <div className="card-body">
+                <div className="row g-3">
+                  <div className="col-md-4">
+                    <div className="kpi-tile">
+                      <p className="kpi-label mb-1">Patient Load</p>
+                      <h4 className="kpi-value mb-0">{loading ? '...' : stats?.patients.total || 0}</h4>
+                      <small className="kpi-meta text-success">Live census active</small>
+                    </div>
+                  </div>
+                  <div className="col-md-4">
+                    <div className="kpi-tile">
+                      <p className="kpi-label mb-1">Today Appointments</p>
+                      <h4 className="kpi-value mb-0">{loading ? '...' : stats?.appointments.total || 0}</h4>
+                      <small className="kpi-meta text-info">Throughput monitoring</small>
+                    </div>
+                  </div>
+                  <div className="col-md-4">
+                    <div className="kpi-tile">
+                      <p className="kpi-label mb-1">Revenue Pulse</p>
+                      <h4 className="kpi-value mb-0">{loading ? '...' : formatCurrency(stats?.transactions?.total)}</h4>
+                      <small className="kpi-meta text-warning">Financial activity</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="col-xl-4 d-flex">
+            <div className="card action-hub-card flex-fill w-100">
+              <div className="card-header d-flex align-items-center justify-content-between">
+                <h5 className="fw-bold mb-0">Action Hub</h5>
+                <span className="badge badge-soft-success">Priority</span>
+              </div>
+              <div className="card-body pt-2">
+                <div className="d-grid gap-2">
+                  <Link href={all_routes.appointments} className="btn btn-sm btn-outline-light w-100 justify-content-start">
+                    <i className="ti ti-calendar-event me-2" />
+                    Review Appointment Pipeline
+                  </Link>
+                  <Link href={all_routes.visits} className="btn btn-sm btn-outline-light w-100 justify-content-start">
+                    <i className="ti ti-activity-heartbeat me-2" />
+                    Monitor Active Visits
+                  </Link>
+                  <Link href={all_routes.manageInvoices} className="btn btn-sm btn-outline-light w-100 justify-content-start">
+                    <i className="ti ti-receipt-2 me-2" />
+                    Check Invoice Flow
+                  </Link>
+                  <Link href={all_routes.staff} className="btn btn-sm btn-outline-light w-100 justify-content-start">
+                    <i className="ti ti-users-group me-2" />
+                    Staff Performance View
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="row g-3">
           <div className="col-xl-6 d-flex">
             <div className="card flex-fill w-100">
               <div className="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
@@ -504,9 +668,9 @@ const AdminDashboard = ({ departmentSwitcher }: AdminDashboardProps) => {
           </div>
         </div>
 
-        <div className="row">
+        <div className="row g-3">
           <div className="col-xl-2 col-md-4 col-sm-6">
-            <Link href={all_routes.patients} className="card">
+            <Link href={all_routes.patients} className="card dashboard-shortcut-card">
               <div className="card-body text-center">
                 <span className="badge-soft-primary rounded w-100 d-flex p-3 justify-content-center fs-32 mb-2">
                   <i className="ti ti-users" />
@@ -518,7 +682,7 @@ const AdminDashboard = ({ departmentSwitcher }: AdminDashboardProps) => {
             </Link>
           </div>
           <div className="col-xl-2 col-md-4 col-sm-6">
-            <Link href={all_routes.allDoctorsList} className="card">
+            <Link href={all_routes.allDoctorsList} className="card dashboard-shortcut-card">
               <div className="card-body text-center">
                 <span className="badge-soft-success rounded w-100 d-flex p-3 justify-content-center fs-32 mb-2">
                   <i className="ti ti-topology-bus" />
@@ -530,7 +694,7 @@ const AdminDashboard = ({ departmentSwitcher }: AdminDashboardProps) => {
             </Link>
           </div>
           <div className="col-xl-2 col-md-4 col-sm-6">
-            <Link href={all_routes.labResults} className="card">
+            <Link href={all_routes.labResults} className="card dashboard-shortcut-card">
               <div className="card-body text-center">
                 <span className="badge-soft-warning rounded w-100 d-flex p-3 justify-content-center fs-32 mb-2">
                   <i className="ti ti-test-pipe-2" />
@@ -542,7 +706,7 @@ const AdminDashboard = ({ departmentSwitcher }: AdminDashboardProps) => {
             </Link>
           </div>
           <div className="col-xl-2 col-md-4 col-sm-6">
-            <Link href={all_routes.pharmacy} className="card">
+            <Link href={all_routes.pharmacy} className="card dashboard-shortcut-card">
               <div className="card-body text-center">
                 <span className="badge-soft-danger rounded w-100 d-flex p-3 justify-content-center fs-32 mb-2">
                   <i className="ti ti-prescription" />
@@ -554,7 +718,7 @@ const AdminDashboard = ({ departmentSwitcher }: AdminDashboardProps) => {
             </Link>
           </div>
           <div className="col-xl-2 col-md-4 col-sm-6">
-            <Link href={all_routes.visits} className="card">
+            <Link href={all_routes.visits} className="card dashboard-shortcut-card">
               <div className="card-body text-center">
                 <span className="badge-soft-purple rounded w-100 d-flex p-3 justify-content-center fs-32 mb-2">
                   <i className="ti ti-e-passport" />
@@ -566,7 +730,7 @@ const AdminDashboard = ({ departmentSwitcher }: AdminDashboardProps) => {
             </Link>
           </div>
           <div className="col-xl-2 col-md-4 col-sm-6">
-            <Link href={all_routes.medicalResults} className="card">
+            <Link href={all_routes.medicalResults} className="card dashboard-shortcut-card">
               <div className="card-body text-center">
                 <span className="badge-soft-teal rounded w-100 d-flex p-3 justify-content-center fs-32 mb-2">
                   <i className="ti ti-file-description" />

@@ -83,9 +83,8 @@ export async function GET(req: NextRequest) {
               { assignedNurse: { $exists: false } }
             ];
           } else if (userRole === UserRole.DOCTOR) {
-            // All doctors can see all patients in doctor queue and pharmacy queue (no assignment filter)
-            // Assignment is for tracking purposes only, not for visibility restriction
-            // Doctors can callback patients from pharmacy to make prescription changes
+            // Doctors can view all doctor-queue cases for awareness/collaboration.
+            // Edit/clock-in ownership is still enforced in doctor-clock-in API.
           } else if (userRole === UserRole.LAB) {
             query.$or = [
               { assignedLab: userId },

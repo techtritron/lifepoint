@@ -772,3 +772,15 @@
         }
     }
 }
+
+/* Futuristic theme drawer surfaces */
+.sidebar-themesettings {
+    border-left: 1px solid rgba($white-rgb, 0.18);
+    background: linear-gradient(160deg, rgba($light-rgb, 0.96), rgba($white-rgb, 0.92));
+    backdrop-filter: blur(14px);
+}
+
+.sidebar-themeoverlay {
+    background: rgba($black-rgb, 0.72);
+    backdrop-filter: blur(5px);
+}

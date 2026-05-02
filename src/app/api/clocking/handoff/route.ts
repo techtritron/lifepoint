@@ -174,6 +174,7 @@ export async function POST(req: NextRequest) {
       if (nextStage === 'completed') {
         updateData.currentStage = 'completed';
         updateData.status = 'completed';
+        updateData.encounterStatus = 'completed_locked';
       } else {
         updateData.currentStage = nextStage;
         // Ensure status remains 'in_progress' when transferring to billing or other stages
@@ -189,6 +190,10 @@ export async function POST(req: NextRequest) {
         updateData[`stages.${nextStageField}.clockedInBy`] = null;
         updateData[`stages.${nextStageField}.clockedOutAt`] = null;
         updateData[`stages.${nextStageField}.clockedOutBy`] = null;
+      }
+
+      if (currentStage === 'doctor' && nextStage !== 'doctor' && nextStage !== 'completed') {
+        updateData.encounterStatus = 'submitted';
       }
 
       if (body.notes) {
@@ -224,8 +229,18 @@ export async function POST(req: NextRequest) {
             isActive: true
           });
 
-          if (nextStaffMembers.length > 0) {
-            const notifications = nextStaffMembers.map(staff => ({
+          let targetStaffMembers = nextStaffMembers;
+          if (nextStage === 'doctor') {
+            const assignedDoctorId = visit.assignedDoctor?.toString();
+            if (assignedDoctorId) {
+              targetStaffMembers = nextStaffMembers.filter(
+                (staff) => staff._id.toString() === assignedDoctorId
+              );
+            }
+          }
+
+          if (targetStaffMembers.length > 0) {
+            const notifications = targetStaffMembers.map(staff => ({
               recipient: staff.email,
               subject: `New Patient Handoff - ${(visit.patient as any).firstName} ${(visit.patient as any).lastName}`,
               message: `A patient has been handed off to ${nextRole}.\n\nVisit Number: ${visit.visitNumber}\nPatient: ${(visit.patient as any).firstName} ${(visit.patient as any).lastName}\nStage: ${nextStage}\n\nPlease attend to the patient.`,
@@ -234,7 +249,7 @@ export async function POST(req: NextRequest) {
 
             await sendBulkNotifications(notifications);
 
-            for (const staff of nextStaffMembers) {
+            for (const staff of targetStaffMembers) {
               await createInAppNotification({
                 recipientId: staff._id.toString(),
                 branchId: visitBranchId,

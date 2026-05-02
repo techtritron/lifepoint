@@ -266,4 +266,17 @@ $value in $theme-colors {
       }
     }
   }
+
+.nav-tabs .nav-link,
+.nav-pills .nav-link {
+    border-radius: 10px;
+    border: 1px solid transparent;
+}
+
+.nav-tabs .nav-link:is(:hover, .active),
+.nav-pills .nav-link:is(:hover, .active) {
+    background: rgba($primary-rgb, 0.14);
+    border-color: rgba($primary-rgb, 0.34);
+    color: $gray-900;
+}
   

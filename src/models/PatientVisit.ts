@@ -15,6 +15,7 @@ export interface IPatientVisit extends Document {
   admissionId?: mongoose.Types.ObjectId;
   currentStage: 'front_desk' | 'nurse' | 'doctor' | 'lab' | 'pharmacy' | 'billing' | 'returned_to_front_desk' | 'completed';
   status: 'in_progress' | 'completed' | 'cancelled';
+  encounterStatus?: 'open' | 'submitted' | 'completed_locked';
   labOnly?: boolean;
   supervisingDoctor?: mongoose.Types.ObjectId;
   
@@ -65,6 +66,13 @@ export interface IPatientVisit extends Document {
       prescription?: mongoose.Types.ObjectId;
       labTests?: mongoose.Types.ObjectId[];
       notes?: string;
+      addendums?: Array<{
+        addedBy: mongoose.Types.ObjectId;
+        addedAt: Date;
+        symptomsUpdate?: string;
+        diagnosisUpdate?: string;
+        note?: string;
+      }>;
       nextAction?: string;
     };
     lab?: {
@@ -140,6 +148,11 @@ const PatientVisitSchema = new Schema<IPatientVisit>({
     enum: ['in_progress', 'completed', 'cancelled'],
     default: 'in_progress'
   },
+  encounterStatus: {
+    type: String,
+    enum: ['open', 'submitted', 'completed_locked'],
+    default: 'open'
+  },
   stages: {
     frontDesk: {
       clockedInBy: { type: Schema.Types.ObjectId, ref: 'User' },
@@ -187,6 +200,13 @@ const PatientVisitSchema = new Schema<IPatientVisit>({
       prescription: { type: Schema.Types.ObjectId, ref: 'Prescription' },
       labTests: [{ type: Schema.Types.ObjectId, ref: 'LabTest' }],
       notes: { type: String },
+      addendums: [{
+        addedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+        addedAt: { type: Date, default: Date.now },
+        symptomsUpdate: { type: String },
+        diagnosisUpdate: { type: String },
+        note: { type: String }
+      }],
       nextAction: { type: String }
     },
     lab: {
