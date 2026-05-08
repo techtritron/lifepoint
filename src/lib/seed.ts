@@ -784,53 +784,53 @@ export async function seedDatabase(force: boolean = false) {
     tomorrow.setDate(tomorrow.getDate() + 1);
     
     await Appointment.create({
-      appointmentId: 'APP-2024-001',
+      appointmentNumber: 'APP-2024-001',
       patientId: patient1._id,
       doctorId: doctor1._id,
       branchId: mainBranch._id,
       appointmentDate: now,
       appointmentTime: '10:00 AM',
       reasonForVisit: 'Follow-up consultation',
-      type: 'Follow-up',
+      type: 'FOLLOW_UP',
       status: 'CONFIRMED',
       createdBy: frontDesk._id,
     });
 
     await Appointment.create({
-      appointmentId: 'APP-2024-002',
+      appointmentNumber: 'APP-2024-002',
       patientId: patient2._id,
       doctorId: doctor2._id,
       branchId: mainBranch._id,
       appointmentDate: now,
       appointmentTime: '11:30 AM',
       reasonForVisit: 'Allergy consultation',
-      type: 'Consultation',
+      type: 'CONSULTATION',
       status: 'CONFIRMED',
       createdBy: frontDesk._id,
     });
 
     await Appointment.create({
-      appointmentId: 'APP-2024-003',
+      appointmentNumber: 'APP-2024-003',
       patientId: patient3._id,
       doctorId: doctor1._id,
       branchId: mainBranch._id,
       appointmentDate: tomorrow,
       appointmentTime: '09:00 AM',
       reasonForVisit: 'Hypertension follow-up',
-      type: 'Follow-up',
+      type: 'FOLLOW_UP',
       status: 'SCHEDULED',
       createdBy: frontDesk._id,
     });
 
     await Appointment.create({
-      appointmentId: 'APP-2024-004',
+      appointmentNumber: 'APP-2024-004',
       patientId: patient1._id,
       doctorId: doctor2._id,
       branchId: mainBranch._id,
       appointmentDate: tomorrow,
       appointmentTime: '02:00 PM',
       reasonForVisit: 'General checkup',
-      type: 'Checkup',
+      type: 'ROUTINE_CHECKUP',
       status: 'SCHEDULED',
       createdBy: frontDesk._id,
     });
