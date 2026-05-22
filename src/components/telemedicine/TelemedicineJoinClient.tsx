@@ -25,7 +25,7 @@ export default function TelemedicineJoinClient({ token }: { token: string }) {
   const [loading, setLoading] = useState(true);
   const [inMeeting, setInMeeting] = useState(false);
   const [displayName, setDisplayName] = useState('');
-  const rtc = useTelemedicinePatientRtc(token);
+  const rtc = useTelemedicinePatientRtc(token.trim().toLowerCase());
   const lobby = useTelemedicineLobbyPreview();
 
   useEffect(() => {

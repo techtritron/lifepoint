@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import mongoose from 'mongoose';
 import dbConnect from '@/lib/dbConnect';
 import TelemedicineRtcSignal from '@/models/TelemedicineRtcSignal';
 import { requireAuth } from '@/lib/middleware/auth';
@@ -45,8 +44,8 @@ export async function POST(req: NextRequest) {
         };
       }
 
-      await TelemedicineRtcSignal.create(doc);
-      return NextResponse.json({ ok: true });
+      const created = await TelemedicineRtcSignal.create(doc);
+      return NextResponse.json({ ok: true, signalId: String(created._id), roomId });
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Failed to send signal';
       return NextResponse.json({ error: msg }, { status: 500 });
@@ -65,7 +64,6 @@ export async function GET(req: NextRequest) {
 
       const { searchParams } = new URL(request.url);
       const bookingId = String(searchParams.get('bookingId') || '').trim();
-      const after = searchParams.get('after');
 
       if (!bookingId) {
         return NextResponse.json({ error: 'bookingId is required' }, { status: 400 });
@@ -81,11 +79,7 @@ export async function GET(req: NextRequest) {
         fromStaff: false,
       };
 
-      if (after && mongoose.Types.ObjectId.isValid(after)) {
-        filter._id = { $gt: new mongoose.Types.ObjectId(after) };
-      }
-
-      const signals = (await TelemedicineRtcSignal.find(filter).sort({ _id: 1 }).limit(200).lean()) as unknown as Array<{
+      const signals = (await TelemedicineRtcSignal.find(filter).sort({ _id: 1 }).limit(300).lean()) as unknown as Array<{
         _id: unknown;
         roomId: string;
         type: string;
@@ -101,7 +95,7 @@ export async function GET(req: NextRequest) {
         createdAt: s.createdAt,
       }));
 
-      return NextResponse.json({ signals: normalized });
+      return NextResponse.json({ signals: normalized, roomId });
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Failed to read signals';
       return NextResponse.json({ error: msg }, { status: 500 });
