@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from 'react';
 import { toIceCandidateInit, toSessionDescriptionInit } from '@/lib/telemedicine/rtcSignaling';
 
 const DEFAULT_STUN: RTCIceServer[] = [
@@ -107,7 +108,7 @@ export async function waitForIceGathering(pc: RTCPeerConnection, maxMs = 5000): 
 export function wirePeerConnection(opts: {
   pc: RTCPeerConnection;
   localStream: MediaStream;
-  setRemoteStream: (s: MediaStream | null) => void;
+  setRemoteStream: Dispatch<SetStateAction<MediaStream | null>>;
   onLive: () => void;
   onIceCandidate: (candidate: RTCIceCandidate) => void;
 }) {

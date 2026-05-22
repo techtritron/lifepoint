@@ -11,6 +11,8 @@ import Insurance from '@/models/Insurance';
 import { UserRole } from '@/types/emr';
 import { buildInsurancePatientFilter } from '@/lib/insurance/patientInsuranceQuery';
 
+type InsuranceSummary = { name: string; code: string; type: string };
+
 export async function GET(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
@@ -36,10 +38,13 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Insurance ID is required' }, { status: 400 });
     }
 
-    const insurance = await Insurance.findById(insuranceId).select('name code type coveragePercentage').lean();
-    if (!insurance) {
+    const insuranceRaw = await Insurance.findById(insuranceId)
+      .select('name code type coveragePercentage')
+      .lean();
+    if (!insuranceRaw || Array.isArray(insuranceRaw)) {
       return NextResponse.json({ error: 'Insurance not found' }, { status: 404 });
     }
+    const insurance = insuranceRaw as unknown as InsuranceSummary;
 
     const patientQuery = await buildInsurancePatientFilter(insuranceId, session.user, search);
     if (!patientQuery) {
@@ -97,7 +102,11 @@ export async function GET(req: NextRequest) {
 
     const visitIds = visits.map((v) => v._id);
 
-    const [billingRecords, prescriptions, labTests] = await Promise.all([
+    type BillingLean = { visit?: unknown; totalAmount?: number; grandTotal?: number };
+    type PrescriptionLean = { visit?: unknown; items?: unknown[] };
+    type LabTestLean = { visit?: unknown; testName?: string; price?: number };
+
+    const [billingRecords, prescriptions, labTests] = (await Promise.all([
       visitIds.length ? Billing.find({ visit: { $in: visitIds } }).lean() : [],
       visitIds.length
         ? Prescription.find({ visit: { $in: visitIds } })
@@ -109,15 +118,15 @@ export async function GET(req: NextRequest) {
             .select('visit testName category status results price')
             .lean()
         : [],
-    ]);
+    ])) as [BillingLean[], PrescriptionLean[], LabTestLean[]];
 
-    const billingMap = new Map<string, (typeof billingRecords)[0]>();
+    const billingMap = new Map<string, BillingLean>();
     billingRecords.forEach((billing) => {
       const visitId = billing.visit?.toString();
       if (visitId) billingMap.set(visitId, billing);
     });
 
-    const prescriptionMap = new Map<string, typeof prescriptions>();
+    const prescriptionMap = new Map<string, PrescriptionLean[]>();
     prescriptions.forEach((prescription) => {
       const visitId = prescription.visit?.toString();
       if (!visitId) return;
@@ -125,7 +134,7 @@ export async function GET(req: NextRequest) {
       prescriptionMap.get(visitId)!.push(prescription);
     });
 
-    const labTestMap = new Map<string, typeof labTests>();
+    const labTestMap = new Map<string, LabTestLean[]>();
     labTests.forEach((test) => {
       const visitId = test.visit?.toString();
       if (!visitId) return;

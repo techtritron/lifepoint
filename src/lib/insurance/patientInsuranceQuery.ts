@@ -17,10 +17,11 @@ export async function buildInsurancePatientFilter(
     return null;
   }
 
-  const insurance = await Insurance.findById(insuranceId).select('name code branchId').lean();
-  if (!insurance) {
+  const insuranceRaw = await Insurance.findById(insuranceId).select('name code branchId').lean();
+  if (!insuranceRaw || Array.isArray(insuranceRaw)) {
     return null;
   }
+  const insurance = insuranceRaw as { name?: string; code?: string };
 
   const oid = new mongoose.Types.ObjectId(insuranceId);
   const insuranceMatch: Record<string, unknown>[] = [
