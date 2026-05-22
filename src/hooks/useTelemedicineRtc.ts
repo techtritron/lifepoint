@@ -10,17 +10,173 @@ const DEFAULT_STUN: RTCIceServer[] = [
   { urls: 'stun:stun1.l.google.com:19302' },
 ];
 
+/** Public TURN relay — helps when STUN-only fails (common on mobile / strict NAT). */
+const DEFAULT_TURN: RTCIceServer[] = [
+  {
+    urls: [
+      'turn:openrelay.metered.ca:80',
+      'turn:openrelay.metered.ca:443',
+      'turn:openrelay.metered.ca:443?transport=tcp',
+    ],
+    username: 'openrelayproject',
+    credential: 'openrelayproject',
+  },
+];
+
 function iceServersFromEnv(): RTCIceServer[] {
   try {
     const raw = process.env.NEXT_PUBLIC_WEBRTC_ICE_SERVERS;
     if (raw) {
       const parsed = JSON.parse(raw) as RTCIceServer[];
-      if (Array.isArray(parsed) && parsed.length > 0) return [...DEFAULT_STUN, ...parsed];
+      if (Array.isArray(parsed) && parsed.length > 0) return [...DEFAULT_STUN, ...DEFAULT_TURN, ...parsed];
     }
   } catch {
     /* ignore */
   }
-  return [...DEFAULT_STUN];
+  return [...DEFAULT_STUN, ...DEFAULT_TURN];
+}
+
+type TelemedPcHandlerCtx = {
+  pcRef: { current: RTCPeerConnection | null };
+  everLiveRef: { current: boolean };
+  iceRestartRef: { current: number };
+  failGraceRef: { current: ReturnType<typeof setTimeout> | null };
+  disconnectTimerRef: { current: ReturnType<typeof setTimeout> | null };
+  setRemoteStream: Dispatch<SetStateAction<MediaStream | null>>;
+  setError: Dispatch<SetStateAction<string | null>>;
+  setCallPhase: Dispatch<SetStateAction<'idle' | 'connecting' | 'live' | 'error'>>;
+  endCall: (notifyPeer: boolean) => Promise<void>;
+  clearDisconnectTimer: () => void;
+  postSig: (type: string, payload?: unknown) => Promise<void>;
+  waitingForPeerMessage: string;
+  onPeerConnected?: () => void;
+};
+
+function clearFailGraceTimer(ctx: TelemedPcHandlerCtx) {
+  if (ctx.failGraceRef.current) {
+    clearTimeout(ctx.failGraceRef.current);
+    ctx.failGraceRef.current = null;
+  }
+}
+
+function handlePeerConnected(ctx: TelemedPcHandlerCtx) {
+  clearFailGraceTimer(ctx);
+  ctx.iceRestartRef.current = 0;
+  ctx.everLiveRef.current = true;
+  ctx.setCallPhase('live');
+  ctx.setError(null);
+  ctx.onPeerConnected?.();
+}
+
+function scheduleConnectionFailure(ctx: TelemedPcHandlerCtx, pc: RTCPeerConnection, bound: RTCPeerConnection) {
+  if (ctx.failGraceRef.current || ctx.everLiveRef.current) return;
+  ctx.failGraceRef.current = setTimeout(() => {
+    ctx.failGraceRef.current = null;
+    if (bound !== ctx.pcRef.current) return;
+    const ok =
+      pc.connectionState === 'connected' ||
+      pc.iceConnectionState === 'connected' ||
+      pc.iceConnectionState === 'completed';
+    if (ok || ctx.everLiveRef.current) return;
+    ctx.setError(ctx.waitingForPeerMessage);
+    ctx.setCallPhase('error');
+    void ctx.endCall(true);
+  }, 22000);
+}
+
+function tryRecoverIce(ctx: TelemedPcHandlerCtx, pc: RTCPeerConnection, bound: RTCPeerConnection) {
+  if (bound !== ctx.pcRef.current) return false;
+  if (ctx.iceRestartRef.current < 2) {
+    ctx.iceRestartRef.current += 1;
+    try {
+      void pc.restartIce();
+    } catch {
+      /* ignore */
+    }
+    scheduleConnectionFailure(ctx, pc, bound);
+    return true;
+  }
+  return false;
+}
+
+function attachTelemedPcHandlers(pc: RTCPeerConnection, ctx: TelemedPcHandlerCtx) {
+  const bound = pc;
+  pc.ontrack = (ev) => {
+    if (bound !== ctx.pcRef.current) return;
+    const incoming = ev.streams[0];
+    const track = ev.track;
+    ctx.setRemoteStream((prev) => {
+      if (incoming?.getTracks().length) {
+        if (!prev || prev.id === incoming.id) return incoming;
+        incoming.getTracks().forEach((t) => {
+          if (!prev.getTracks().some((p) => p.id === t.id)) {
+            try {
+              prev.addTrack(t);
+            } catch {
+              /* ignore */
+            }
+          }
+        });
+        return prev;
+      }
+      if (track) {
+        if (!prev) return new MediaStream([track]);
+        if (!prev.getTracks().some((p) => p.id === track.id)) {
+          try {
+            prev.addTrack(track);
+          } catch {
+            /* ignore */
+          }
+        }
+        return prev;
+      }
+      return prev;
+    });
+  };
+  pc.oniceconnectionstatechange = () => {
+    if (bound !== ctx.pcRef.current) return;
+    if (pc.iceConnectionState === 'failed') {
+      if (!tryRecoverIce(ctx, pc, bound)) {
+        ctx.setError('Media connection failed. Both sides should join the room; try again.');
+        ctx.setCallPhase('error');
+        void ctx.endCall(true);
+      }
+      return;
+    }
+    if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+      ctx.clearDisconnectTimer();
+      handlePeerConnected(ctx);
+    }
+  };
+  pc.onicecandidate = (ev) => {
+    if (bound !== ctx.pcRef.current) return;
+    if (ev.candidate) void ctx.postSig('candidate', ev.candidate.toJSON()).catch(() => {});
+  };
+  pc.onconnectionstatechange = () => {
+    if (bound !== ctx.pcRef.current) return;
+    if (pc.connectionState === 'failed') {
+      if (!ctx.everLiveRef.current && tryRecoverIce(ctx, pc, bound)) return;
+      if (!ctx.everLiveRef.current) {
+        scheduleConnectionFailure(ctx, pc, bound);
+        return;
+      }
+      ctx.setError('Connection lost.');
+      ctx.setCallPhase('error');
+      void ctx.endCall(true);
+      return;
+    }
+    if (pc.connectionState === 'connecting') ctx.clearDisconnectTimer();
+    if (pc.connectionState === 'connected') {
+      ctx.clearDisconnectTimer();
+      handlePeerConnected(ctx);
+    }
+    if (pc.connectionState === 'disconnected') {
+      ctx.clearDisconnectTimer();
+      ctx.disconnectTimerRef.current = setTimeout(() => {
+        if (bound === ctx.pcRef.current && bound.connectionState === 'disconnected') void ctx.endCall(true);
+      }, 12000);
+    }
+  };
 }
 
 function rtcPeerConnectionConfig(): RTCConfiguration {
@@ -126,6 +282,8 @@ export function useTelemedicinePatientRtc(joinToken: string | undefined) {
   const tokenRef = useRef<string | null>(null);
   const pendingIceRef = useRef<RTCIceCandidateInit[]>([]);
   const disconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const failGraceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const iceRestartRef = useRef(0);
   const attendancePostedRef = useRef(false);
   const everLiveRef = useRef(false);
 
@@ -183,6 +341,21 @@ export function useTelemedicinePatientRtc(joinToken: string | undefined) {
       const token = tokenRef.current;
       const shouldConclude = !!(everLiveRef.current && token);
       clearDisconnectTimer();
+      clearFailGraceTimer({
+        pcRef,
+        everLiveRef,
+        iceRestartRef,
+        failGraceRef,
+        disconnectTimerRef,
+        setRemoteStream,
+        setError,
+        setCallPhase,
+        endCall,
+        clearDisconnectTimer,
+        postSig,
+        waitingForPeerMessage: '',
+      });
+      iceRestartRef.current = 0;
       stopPolling();
       if (notifyPeer && token) {
         try {
@@ -241,51 +414,21 @@ export function useTelemedicinePatientRtc(joinToken: string | undefined) {
 
   const attachPcHandlers = useCallback(
     (pc: RTCPeerConnection) => {
-      const bound = pc;
-      pc.ontrack = (ev) => {
-        if (bound !== pcRef.current) return;
-        const incoming = ev.streams[0];
-        const track = ev.track;
-        setRemoteStream((prev) => {
-          if (incoming?.getTracks().length) {
-            if (!prev || prev.id === incoming.id) return incoming;
-            incoming.getTracks().forEach((t) => {
-              if (!prev.getTracks().some((p) => p.id === t.id)) {
-                try {
-                  prev.addTrack(t);
-                } catch {
-                  /* ignore */
-                }
-              }
-            });
-            return prev;
-          }
-          if (track) {
-            if (!prev) return new MediaStream([track]);
-            if (!prev.getTracks().some((p) => p.id === track.id)) {
-              try {
-                prev.addTrack(track);
-              } catch {
-                /* ignore */
-              }
-            }
-            return prev;
-          }
-          return prev;
-        });
-      };
-      pc.oniceconnectionstatechange = () => {
-        if (bound !== pcRef.current) return;
-        if (pc.iceConnectionState === 'failed') {
-          setError('Media connection failed. Try again or check your network.');
-          setCallPhase('error');
-          void endCall(true);
-          return;
-        }
-        if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
-          clearDisconnectTimer();
-          everLiveRef.current = true;
-          setCallPhase('live');
+      attachTelemedPcHandlers(pc, {
+        pcRef,
+        everLiveRef,
+        iceRestartRef,
+        failGraceRef,
+        disconnectTimerRef,
+        setRemoteStream,
+        setError,
+        setCallPhase,
+        endCall,
+        clearDisconnectTimer,
+        postSig,
+        waitingForPeerMessage:
+          'Still connecting… Ask your clinician to open this visit from Telemedicine Queue, then try again.',
+        onPeerConnected: () => {
           const t = tokenRef.current;
           if (t && !attendancePostedRef.current) {
             attendancePostedRef.current = true;
@@ -293,40 +436,8 @@ export function useTelemedicinePatientRtc(joinToken: string | undefined) {
               () => {}
             );
           }
-        }
-      };
-      pc.onicecandidate = (ev) => {
-        if (bound !== pcRef.current) return;
-        if (ev.candidate) void postSig('candidate', ev.candidate.toJSON()).catch(() => {});
-      };
-      pc.onconnectionstatechange = () => {
-        if (bound !== pcRef.current) return;
-        if (pc.connectionState === 'failed') {
-          setError('Connection failed.');
-          setCallPhase('error');
-          void endCall(true);
-          return;
-        }
-        if (pc.connectionState === 'connecting') clearDisconnectTimer();
-        if (pc.connectionState === 'connected') {
-          clearDisconnectTimer();
-          everLiveRef.current = true;
-          setCallPhase('live');
-          const t = tokenRef.current;
-          if (t && !attendancePostedRef.current) {
-            attendancePostedRef.current = true;
-            void fetch(`/api/telemedicine/join/${encodeURIComponent(t)}/mark-attended`, { method: 'POST' }).catch(
-              () => {}
-            );
-          }
-        }
-        if (pc.connectionState === 'disconnected') {
-          clearDisconnectTimer();
-          disconnectTimerRef.current = setTimeout(() => {
-            if (bound === pcRef.current && bound.connectionState === 'disconnected') void endCall(true);
-          }, 12000);
-        }
-      };
+        },
+      });
     },
     [clearDisconnectTimer, endCall, postSig]
   );
@@ -376,28 +487,30 @@ export function useTelemedicinePatientRtc(joinToken: string | undefined) {
     [endCall, flushPendingIce, postSig]
   );
 
+  const runPollTick = useCallback(async () => {
+    try {
+      const signals = await fetchSig(afterSignalIdRef.current);
+      for (const s of signals) {
+        if (processedIds.current.has(s.id)) continue;
+        processedIds.current.add(s.id);
+        afterSignalIdRef.current = s.id;
+        await processInbound(s);
+      }
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : 'Signaling failed';
+      if (/403|401|forbidden|unauthorized|invalid visit|not confirmed|inactive visit/i.test(msg)) {
+        setError(msg);
+        setCallPhase('error');
+        await endCall(false);
+      }
+    }
+  }, [endCall, fetchSig, processInbound]);
+
   const startPolling = useCallback(() => {
     stopPolling();
-    const tick = async () => {
-      try {
-        const signals = await fetchSig(afterSignalIdRef.current);
-        for (const s of signals) {
-          if (processedIds.current.has(s.id)) continue;
-          processedIds.current.add(s.id);
-          afterSignalIdRef.current = s.id;
-          await processInbound(s);
-        }
-      } catch (e: unknown) {
-        const msg = e instanceof Error ? e.message : 'Signaling failed';
-        if (/403|401|forbidden|unauthorized|invalid visit|not confirmed|inactive visit/i.test(msg)) {
-          setError(msg);
-          setCallPhase('error');
-          await endCall(false);
-        }
-      }
-    };
-    pollRef.current = setInterval(() => void tick(), 280);
-  }, [endCall, fetchSig, processInbound, stopPolling]);
+    void runPollTick();
+    pollRef.current = setInterval(() => void runPollTick(), 320);
+  }, [runPollTick, stopPolling]);
 
   const startVisit = useCallback(
     async (media: TelemedCallMedia = 'video') => {
@@ -411,6 +524,21 @@ export function useTelemedicinePatientRtc(joinToken: string | undefined) {
       afterSignalIdRef.current = null;
       processedIds.current.clear();
       pendingIceRef.current = [];
+      iceRestartRef.current = 0;
+      clearFailGraceTimer({
+        pcRef,
+        everLiveRef,
+        iceRestartRef,
+        failGraceRef,
+        disconnectTimerRef,
+        setRemoteStream,
+        setError,
+        setCallPhase,
+        endCall,
+        clearDisconnectTimer,
+        postSig,
+        waitingForPeerMessage: '',
+      });
 
       try {
         const stream = await navigator.mediaDevices.getUserMedia(buildMediaConstraints(media));
@@ -422,14 +550,14 @@ export function useTelemedicinePatientRtc(joinToken: string | undefined) {
         pcRef.current = pc;
         stream.getTracks().forEach((t) => pc.addTrack(t, stream));
 
+        startPolling();
         await postSig('ring', { media }, media);
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
         const ld = pc.localDescription;
         if (!ld?.sdp) throw new Error('Could not create local offer (no SDP).');
         await postSig('offer', { type: ld.type, sdp: ld.sdp });
-
-        startPolling();
+        await runPollTick();
       } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : 'Could not start visit';
         setError(msg);
@@ -437,7 +565,7 @@ export function useTelemedicinePatientRtc(joinToken: string | undefined) {
         await endCall(false);
       }
     },
-    [attachPcHandlers, endCall, joinToken, postSig, startPolling]
+    [attachPcHandlers, endCall, joinToken, postSig, runPollTick, startPolling]
   );
 
   useEffect(() => {
@@ -515,6 +643,8 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
   const bookingRef = useRef<string | null>(null);
   const pendingIceRef = useRef<RTCIceCandidateInit[]>([]);
   const disconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const failGraceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const iceRestartRef = useRef(0);
   const everLiveRef = useRef(false);
 
   const stopPolling = useCallback(() => {
@@ -575,6 +705,11 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
       const booking = bookingRef.current;
       const shouldConclude = !!(everLiveRef.current && booking);
       clearDisconnectTimer();
+      if (failGraceRef.current) {
+        clearTimeout(failGraceRef.current);
+        failGraceRef.current = null;
+      }
+      iceRestartRef.current = 0;
       stopPolling();
       if (notifyPeer && booking) {
         try {
@@ -614,6 +749,25 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
     [clearDisconnectTimer, postSig, stopPolling]
   );
 
+  const staffPcCtx = useCallback(
+    (): TelemedPcHandlerCtx => ({
+      pcRef,
+      everLiveRef,
+      iceRestartRef,
+      failGraceRef,
+      disconnectTimerRef,
+      setRemoteStream,
+      setError,
+      setCallPhase,
+      endCall,
+      clearDisconnectTimer,
+      postSig,
+      waitingForPeerMessage:
+        'Still connecting… Ask the patient to open their join link and enter the meeting, then try again.',
+    }),
+    [clearDisconnectTimer, endCall, postSig]
+  );
+
   const sendChat = useCallback(
     async (senderName: string, text: string) => {
       const trimmed = text.trim();
@@ -633,80 +787,9 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
 
   const attachPcHandlers = useCallback(
     (pc: RTCPeerConnection) => {
-      const bound = pc;
-      pc.ontrack = (ev) => {
-        if (bound !== pcRef.current) return;
-        const incoming = ev.streams[0];
-        const track = ev.track;
-        setRemoteStream((prev) => {
-          if (incoming?.getTracks().length) {
-            if (!prev || prev.id === incoming.id) return incoming;
-            incoming.getTracks().forEach((t) => {
-              if (!prev.getTracks().some((p) => p.id === t.id)) {
-                try {
-                  prev.addTrack(t);
-                } catch {
-                  /* ignore */
-                }
-              }
-            });
-            return prev;
-          }
-          if (track) {
-            if (!prev) return new MediaStream([track]);
-            if (!prev.getTracks().some((p) => p.id === track.id)) {
-              try {
-                prev.addTrack(track);
-              } catch {
-                /* ignore */
-              }
-            }
-            return prev;
-          }
-          return prev;
-        });
-      };
-      pc.oniceconnectionstatechange = () => {
-        if (bound !== pcRef.current) return;
-        if (pc.iceConnectionState === 'failed') {
-          setError('Media connection failed.');
-          setCallPhase('error');
-          void endCall(true);
-          return;
-        }
-        if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
-          clearDisconnectTimer();
-          everLiveRef.current = true;
-          setCallPhase('live');
-        }
-      };
-      pc.onicecandidate = (ev) => {
-        if (bound !== pcRef.current) return;
-        if (ev.candidate) void postSig('candidate', ev.candidate.toJSON()).catch(() => {});
-      };
-      pc.onconnectionstatechange = () => {
-        if (bound !== pcRef.current) return;
-        if (pc.connectionState === 'failed') {
-          setError('Connection failed.');
-          setCallPhase('error');
-          void endCall(true);
-          return;
-        }
-        if (pc.connectionState === 'connecting') clearDisconnectTimer();
-        if (pc.connectionState === 'connected') {
-          clearDisconnectTimer();
-          everLiveRef.current = true;
-          setCallPhase('live');
-        }
-        if (pc.connectionState === 'disconnected') {
-          clearDisconnectTimer();
-          disconnectTimerRef.current = setTimeout(() => {
-            if (bound === pcRef.current && bound.connectionState === 'disconnected') void endCall(true);
-          }, 12000);
-        }
-      };
+      attachTelemedPcHandlers(pc, staffPcCtx());
     },
-    [clearDisconnectTimer, endCall, postSig]
+    [staffPcCtx]
   );
 
   const processInbound = useCallback(
@@ -727,7 +810,7 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
 
       if (sig.type === 'offer' && sig.payload) {
         try {
-          if (pc.signalingState === 'stable' && pc.remoteDescription) return;
+          if (pc.remoteDescription?.type === 'offer') return;
           await pc.setRemoteDescription(new RTCSessionDescription(sig.payload as RTCSessionDescriptionInit));
           await flushPendingIce(pc);
           const answer = await pc.createAnswer();
@@ -759,22 +842,25 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
     [endCall, flushPendingIce, postSig]
   );
 
+  const runPollTick = useCallback(async () => {
+    try {
+      const signals = await fetchSig(afterSignalIdRef.current);
+      for (const s of signals) {
+        if (processedIds.current.has(s.id)) continue;
+        processedIds.current.add(s.id);
+        afterSignalIdRef.current = s.id;
+        await processInbound(s);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [fetchSig, processInbound]);
+
   const startPolling = useCallback(() => {
     stopPolling();
-    pollRef.current = setInterval(async () => {
-      try {
-        const signals = await fetchSig(afterSignalIdRef.current);
-        for (const s of signals) {
-          if (processedIds.current.has(s.id)) continue;
-          processedIds.current.add(s.id);
-          afterSignalIdRef.current = s.id;
-          await processInbound(s);
-        }
-      } catch {
-        /* ignore */
-      }
-    }, 480);
-  }, [fetchSig, processInbound, stopPolling]);
+    void runPollTick();
+    pollRef.current = setInterval(() => void runPollTick(), 320);
+  }, [runPollTick, stopPolling]);
 
   const joinVisit = useCallback(
     async (media: TelemedCallMedia = 'video') => {
@@ -788,6 +874,8 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
       afterSignalIdRef.current = null;
       processedIds.current.clear();
       pendingIceRef.current = [];
+      iceRestartRef.current = 0;
+      clearFailGraceTimer(staffPcCtx());
 
       try {
         const stream = await navigator.mediaDevices.getUserMedia(buildMediaConstraints(media));
@@ -800,6 +888,7 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
         stream.getTracks().forEach((t) => pc.addTrack(t, stream));
 
         startPolling();
+        await runPollTick();
       } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : 'Could not join visit';
         setError(msg);
@@ -807,7 +896,7 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
         await endCall(false);
       }
     },
-    [attachPcHandlers, bookingId, endCall, startPolling]
+    [attachPcHandlers, bookingId, endCall, runPollTick, staffPcCtx, startPolling]
   );
 
   useEffect(() => {

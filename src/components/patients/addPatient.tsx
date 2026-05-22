@@ -42,6 +42,7 @@ interface NextPatientIdResponse {
 
 interface CreatePatientResponse {
   message?: string;
+  welcomeEmailSent?: boolean;
   patient: {
     _id: string;
     patientId: string;
@@ -88,6 +89,7 @@ const AddPatientComponent = () => {
     companyName: "",
     maritalStatus: "",
     phoneNumber: "",
+    email: "",
     emergencyNumber: "",
     guardianName: "",
     address: "",
@@ -217,6 +219,7 @@ const AddPatientComponent = () => {
         referredOn: formData.referredOn,
         department: formData.department,
         phoneNumber: formData.phoneNumber,
+        email: formData.email.trim() || undefined,
         address: formData.address,
         address2: formData.address2,
         city: formatLocationName(formData.lga) || formatLocationName(formData.city),
@@ -249,6 +252,13 @@ const AddPatientComponent = () => {
       const response = await apiClient.post("/api/patients", patientData) as CreatePatientResponse;
       const successMsg = `Patient added successfully! Patient ID: ${response.patient?.patientId || ''}`;
       toast.success(successMsg);
+      if (formData.email.trim()) {
+        if (response.welcomeEmailSent) {
+          toast.info(`Welcome email sent to ${formData.email.trim()}`);
+        } else {
+          toast.warning('Patient saved, but the welcome email could not be sent. Check SMTP settings.');
+        }
+      }
 
       if (fertilityRegistration && response.patient?._id) {
         try {
@@ -526,6 +536,25 @@ const AddPatientComponent = () => {
                               onChange={handleInputChange}
                               required
                             />
+                          </div>
+                        </div>
+                        <div className="col-xl-4 col-md-6">
+                          <div className="mb-3">
+                            <label className="form-label">
+                              Email address
+                            </label>
+                            <input
+                              className="form-control"
+                              name="email"
+                              type="email"
+                              autoComplete="email"
+                              value={formData.email}
+                              onChange={handleInputChange}
+                              placeholder="patient@example.com"
+                            />
+                            <div className="form-text">
+                              Optional. A welcome email with the patient ID is sent when provided.
+                            </div>
                           </div>
                         </div>
                         <div className="col-xl-4 col-md-6">

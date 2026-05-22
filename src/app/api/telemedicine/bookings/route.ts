@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import TelemedicineBooking from '@/models/TelemedicineBooking';
+import { createSmtpTransport } from '@/lib/email/nodemailerTransport';
+import {
+  getTelemedicineStaffNotifyEmails,
+  sendTelemedicineNewBookingStaffAlert,
+} from '@/lib/email/sendTelemedicineNewBookingStaffAlert';
 import {
   TELEMED_CONSULT_TYPES,
   TELEMED_WINDOW,
@@ -93,6 +98,26 @@ export async function POST(req: NextRequest) {
       notes: notes ? String(notes).slice(0, 2000) : undefined,
       status: 'pending_payment',
     });
+
+    const staffRecipients = getTelemedicineStaffNotifyEmails();
+    const transport = createSmtpTransport();
+    if (transport && staffRecipients.length) {
+      try {
+        await sendTelemedicineNewBookingStaffAlert(transport, staffRecipients, {
+          bookingRef: doc.bookingRef,
+          consultLabel: doc.consultLabel,
+          amountNgn: doc.amountNgn,
+          displayDate: doc.displayDate,
+          displayTime: doc.displayTime,
+          fullName: doc.fullName,
+          email: doc.email,
+          phone: doc.phone,
+          notes: doc.notes,
+        });
+      } catch (err) {
+        console.error('[telemedicine booking] staff notify email failed', err);
+      }
+    }
 
     return NextResponse.json({
       ok: true,

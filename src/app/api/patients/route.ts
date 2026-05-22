@@ -48,6 +48,11 @@ export async function POST(req: NextRequest) {
           );
         }
 
+        const emailRaw = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+        if (emailRaw && !/^[\w.-]+@([\w-]+\.)+[\w-]{2,}$/i.test(emailRaw)) {
+          return NextResponse.json({ error: 'Please enter a valid email address' }, { status: 400 });
+        }
+
         const patientId = await generatePatientId(body.branchId);
 
         let profileImageUrl = body.profileImage;
@@ -69,7 +74,7 @@ export async function POST(req: NextRequest) {
           gender: body.gender,
           bloodGroup: body.bloodGroup,
           phoneNumber: body.phoneNumber,
-          email: body.email,
+          email: emailRaw || undefined,
           address: body.address,
           city: body.city,
           state: body.state,
@@ -91,15 +96,21 @@ export async function POST(req: NextRequest) {
           .populate('branchId', 'name address city state')
           .populate('registeredBy', 'name email');
 
+        let welcomeEmailSent = false;
         if (patient.email) {
           try {
             const mail = createSmtpTransport();
             if (mail) {
+              const branchName =
+                (populatedPatient?.branchId as { name?: string } | null)?.name?.trim() || undefined;
               await sendPatientWelcomeEmail(mail, {
                 to: patient.email,
                 firstName: patient.firstName,
+                lastName: patient.lastName,
                 patientId: patient.patientId,
+                branchName,
               });
+              welcomeEmailSent = true;
             }
           } catch (welcomeErr) {
             console.error('[patient welcome email]', welcomeErr);
@@ -109,6 +120,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(
           { 
             message: 'Patient created successfully',
+            welcomeEmailSent,
             patient: populatedPatient 
           },
           { status: 201 }

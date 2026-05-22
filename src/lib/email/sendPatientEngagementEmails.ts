@@ -12,35 +12,53 @@ function monthName(m: number): string {
 
 export async function sendPatientWelcomeEmail(
   transport: nodemailer.Transporter,
-  p: { to: string; firstName: string; patientId: string }
+  p: {
+    to: string;
+    firstName: string;
+    lastName?: string;
+    patientId: string;
+    branchName?: string;
+  }
 ): Promise<void> {
   const from = getDefaultFromAddress();
   const subject = 'Welcome to Life Point Medical Centre';
   const portal = getPublicAppUrl();
+  const greetingName = [p.firstName, p.lastName].filter(Boolean).join(' ').trim() || p.firstName;
+  const branchLine = p.branchName
+    ? `<p style="margin:0 0 16px;">You are registered at <strong>${escapeHtml(p.branchName)}</strong>.</p>`
+    : '';
+
   const inner = `
-    <p style="margin:0 0 16px;">Dear ${escapeHtml(p.firstName)},</p>
-    <p style="margin:0 0 16px;">Thank you for choosing <strong>Life Point Medical Centre</strong>. Your record has been created successfully.</p>
-    <p style="margin:0 0 8px;"><strong>Your patient ID</strong> (please quote this on visits and calls):</p>
+    <p style="margin:0 0 16px;">Dear ${escapeHtml(greetingName)},</p>
+    <p style="margin:0 0 16px;">Welcome to <strong>Life Point Medical Centre</strong>. We are glad to have you with us — your patient record has been created and our care team is ready to support you.</p>
+    ${branchLine}
+    <p style="margin:0 0 8px;"><strong>Your patient ID</strong> (please quote this on visits, calls, and telemedicine):</p>
     <p style="margin:0 0 20px;padding:14px 18px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;font-size:20px;font-weight:700;letter-spacing:0.04em;color:#115e59;font-family:ui-monospace,Consolas,monospace;">${escapeHtml(p.patientId)}</p>
-    <p style="margin:0 0 16px;">Our team will use this ID to keep your care safe and consistent. Keep it somewhere easy to find.</p>
-    ${emailPrimaryButton(portal, 'Visit our website')}
-    <p style="margin:16px 0 0;font-size:14px;color:#64748b;">If you have questions about registration or appointments, contact your branch reception.</p>
+    <p style="margin:0 0 16px;">Keep this ID somewhere safe. It helps us find your history quickly and keeps your care accurate.</p>
+    <p style="margin:0 0 16px;">When you visit or book an appointment, bring a valid ID and this patient number. For emergencies, call your branch or go to the nearest appropriate facility.</p>
+    ${emailPrimaryButton(portal, 'Visit Life Point online')}
+    <p style="margin:16px 0 0;font-size:14px;color:#64748b;">Questions about registration or appointments? Contact your branch reception — we are here to help.</p>
   `;
   const html = wrapLifePointEmail({
-    title: 'Welcome aboard',
+    title: 'Welcome to Life Point',
     preheader: `Your patient ID is ${p.patientId}`,
     innerHtml: inner,
   });
   const text = [
-    `Dear ${p.firstName},`,
+    `Dear ${greetingName},`,
     '',
-    'Welcome to Life Point Medical Centre. Your patient ID is:',
+    'Welcome to Life Point Medical Centre. Your patient record has been created.',
+    p.branchName ? `Branch: ${p.branchName}` : '',
+    '',
+    'Your patient ID (quote on visits and calls):',
     p.patientId,
     '',
     `More info: ${portal}`,
     '',
     '— Life Point Medical Centre',
-  ].join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 
   await transport.sendMail({ from, to: p.to, subject, text, html });
 }
