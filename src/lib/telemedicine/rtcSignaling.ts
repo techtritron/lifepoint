@@ -33,11 +33,19 @@ export function toSessionDescriptionInit(payload: unknown): RTCSessionDescriptio
 
 export function toIceCandidateInit(payload: unknown): RTCIceCandidateInit | null {
   if (!payload || typeof payload !== 'object') return null;
-  const p = payload as RTCIceCandidateInit;
-  if (typeof p.candidate !== 'string' || !p.candidate) return null;
+  const p = payload as RTCIceCandidateInit & { candidate?: string | RTCIceCandidate };
+  let candidate = '';
+  if (typeof p.candidate === 'string') {
+    candidate = p.candidate;
+  } else if (p.candidate && typeof p.candidate === 'object' && 'candidate' in p.candidate) {
+    candidate = String((p.candidate as RTCIceCandidate).candidate || '');
+  }
+  if (!candidate.trim()) return null;
+  const sdpMid = p.sdpMid ?? null;
+  const sdpMLineIndex = p.sdpMLineIndex ?? null;
   return {
-    candidate: p.candidate,
-    sdpMid: p.sdpMid ?? undefined,
-    sdpMLineIndex: p.sdpMLineIndex ?? undefined,
+    candidate,
+    sdpMid: sdpMid === null ? undefined : sdpMid,
+    sdpMLineIndex: sdpMLineIndex === null ? undefined : sdpMLineIndex,
   };
 }

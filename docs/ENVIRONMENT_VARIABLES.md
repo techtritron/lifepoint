@@ -326,9 +326,9 @@ Customer booking at **`/telemedicine`** (no staff login). Staff confirm payment 
 
 | Variable | Required | Default | Purpose |
 |----------|----------|---------|---------|
-| `NEXT_PUBLIC_TELEMED_BANK_NAME` | No | Life Point placeholder | Bank name shown to patients |
-| `NEXT_PUBLIC_TELEMED_ACCOUNT_NAME` | No | Life Point placeholder | Account name |
-| `NEXT_PUBLIC_TELEMED_ACCOUNT_NUMBER` | No | `0123456789` | Account number to pay |
+| `NEXT_PUBLIC_TELEMED_BANK_NAME` | No | Moniepoint MFB | Bank name shown to patients |
+| `NEXT_PUBLIC_TELEMED_ACCOUNT_NAME` | No | Life Point Fertility and Medical Centre | Account name |
+| `NEXT_PUBLIC_TELEMED_ACCOUNT_NUMBER` | No | `5395284333` | Account number to pay |
 | `NEXT_PUBLIC_TELEMED_SORT_CODE` | No | empty | Optional sort code |
 | `NEXT_PUBLIC_TELEMED_SWIFT` | No | empty | Optional SWIFT/BIC |
 | `NEXT_PUBLIC_TELEMED_PAYMENT_NOTE` | No | Narration reminder | Short note under bank details |

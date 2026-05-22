@@ -32,6 +32,7 @@ interface Insurance {
 
 interface PatientVisitData {
   _id: string;
+  rowType?: 'visit' | 'patient';
   patient: {
     _id: string;
     patientId: string;
@@ -134,6 +135,7 @@ const InsurancePatientData = () => {
   const [insurances, setInsurances] = useState<Insurance[]>([]);
   const [selectedInsurance, setSelectedInsurance] = useState<string | undefined>(undefined);
   const [patientData, setPatientData] = useState<PatientVisitData[]>([]);
+  const [enrolledCount, setEnrolledCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [searchText, setSearchText] = useState("");
   const [dateRange, setDateRange] = useState<[dayjs.Dayjs | null, dayjs.Dayjs | null] | null>(null);
@@ -188,11 +190,16 @@ const InsurancePatientData = () => {
         params.append('endDate', dateRange[1].format('YYYY-MM-DD'));
       }
 
-      const response = await apiClient.get<{ data: any[] }>(`/api/insurance/patient-data?${params.toString()}`);
+      const response = await apiClient.get<{
+        data?: PatientVisitData[];
+        enrolledPatients?: { _id: string }[];
+      }>(`/api/insurance/patient-data?${params.toString()}`);
       setPatientData(response.data || []);
+      setEnrolledCount(response.enrolledPatients?.length ?? response.data?.length ?? 0);
     } catch (error) {
       console.error("Failed to fetch patient data:", error);
       setPatientData([]);
+      setEnrolledCount(0);
     } finally {
       setLoading(false);
     }
@@ -217,6 +224,7 @@ const InsurancePatientData = () => {
       fetchPatientData(insuranceId);
     } else {
       setPatientData([]);
+      setEnrolledCount(0);
     }
   };
 
@@ -301,15 +309,17 @@ const InsurancePatientData = () => {
       title: "Visit Number",
       dataIndex: "visitNumber",
       key: "visitNumber",
-      render: (text: string) => <span className="badge bg-primary-transparent">{text}</span>,
+      render: (text: string | null) =>
+        text ? <span className="badge bg-primary-transparent">{text}</span> : <span className="text-muted">—</span>,
     },
     {
       title: "Visit Date",
       dataIndex: "visitDate",
       key: "visitDate",
-      render: (date: Date) => dayjs(date).format('MMM DD, YYYY'),
-      sorter: (a: PatientVisitData, b: PatientVisitData) => 
-        new Date(a.visitDate).getTime() - new Date(b.visitDate).getTime(),
+      render: (date: Date | null) =>
+        date ? dayjs(date).format('MMM DD, YYYY') : <span className="text-muted">No visits yet</span>,
+      sorter: (a: PatientVisitData, b: PatientVisitData) =>
+        (a.visitDate ? new Date(a.visitDate).getTime() : 0) - (b.visitDate ? new Date(b.visitDate).getTime() : 0),
     },
     {
       title: "Services",
@@ -353,7 +363,14 @@ const InsurancePatientData = () => {
       dataIndex: "status",
       key: "status",
       render: (status: string) => {
-        const color = status === 'completed' ? 'success' : status === 'in_progress' ? 'warning' : 'default';
+        const color =
+          status === 'completed'
+            ? 'success'
+            : status === 'in_progress'
+              ? 'warning'
+              : status === 'enrolled'
+                ? 'processing'
+                : 'default';
         return <Tag color={color}>{status?.replace('_', ' ').toUpperCase()}</Tag>;
       },
     },
@@ -361,17 +378,20 @@ const InsurancePatientData = () => {
       title: "Actions",
       key: "actions",
       width: 100,
-      render: (_: any, record: PatientVisitData) => (
-        <Button
-          type="primary"
-          size="small"
-          icon={<EyeOutlined />}
-          onClick={() => fetchVisitDetails(record._id)}
-          loading={detailLoading}
-        >
-          View
-        </Button>
-      ),
+      render: (_: any, record: PatientVisitData) =>
+        record.rowType === 'patient' || !record.visitNumber ? (
+          <span className="text-muted small">Enrolled</span>
+        ) : (
+          <Button
+            type="primary"
+            size="small"
+            icon={<EyeOutlined />}
+            onClick={() => fetchVisitDetails(record._id)}
+            loading={detailLoading}
+          >
+            View
+          </Button>
+        ),
     },
   ];
 
@@ -402,7 +422,7 @@ const InsurancePatientData = () => {
             type="primary"
             icon={<DownloadOutlined />}
             onClick={handleExport}
-            disabled={!selectedInsurance || patientData.length === 0}
+            disabled={!selectedInsurance || enrolledCount === 0}
             loading={exportLoading}
           >
             Export to CSV
@@ -483,10 +503,12 @@ const InsurancePatientData = () => {
               <>
                 <div className="mb-3">
                   <span className="text-muted">
-                    Showing {patientData.length} visit(s)
+                    <strong>{enrolledCount}</strong> patient(s) enrolled under this insurance
                     {patientData.length > 0 && (
                       <span className="ms-2">
-                        | Total Expenses: <strong className="text-success">
+                        | {patientData.filter((r) => r.rowType !== 'patient' && r.visitNumber).length} visit(s)
+                        {' '}| Total Expenses:{' '}
+                        <strong className="text-success">
                           ₦{patientData.reduce((sum, item) => sum + (item.totalExpenses || 0), 0).toLocaleString()}
                         </strong>
                       </span>
@@ -502,7 +524,7 @@ const InsurancePatientData = () => {
                     total: patientData.length,
                     pageSize: 20,
                     showSizeChanger: true,
-                    showTotal: (total) => `Total ${total} visits`,
+                    showTotal: (total) => `Total ${total} row(s)`,
                   }}
                   scroll={{ x: 1200 }}
                 />

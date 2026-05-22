@@ -67,9 +67,10 @@ export const TELEMED_WINDOW = {
 } as const;
 
 export function getTelemedPaymentDisplay() {
-  const bankName = process.env.NEXT_PUBLIC_TELEMED_BANK_NAME || 'Life Point Medical Centre — Main account';
-  const accountName = process.env.NEXT_PUBLIC_TELEMED_ACCOUNT_NAME || 'Life Point Medical Centre Ltd';
-  const accountNumber = process.env.NEXT_PUBLIC_TELEMED_ACCOUNT_NUMBER || '0123456789';
+  const bankName = process.env.NEXT_PUBLIC_TELEMED_BANK_NAME || 'Moniepoint MFB';
+  const accountName =
+    process.env.NEXT_PUBLIC_TELEMED_ACCOUNT_NAME || 'Life Point Fertility and Medical Centre';
+  const accountNumber = process.env.NEXT_PUBLIC_TELEMED_ACCOUNT_NUMBER || '5395284333';
   const sortCode = process.env.NEXT_PUBLIC_TELEMED_SORT_CODE || '';
   const swift = process.env.NEXT_PUBLIC_TELEMED_SWIFT || '';
   const note =

@@ -1,12 +1,13 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import dbConnect from "@/lib/dbConnect";
-import PatientVisit from "@/models/PatientVisit";
-import Patient from "@/models/Patient";
-import Billing from "@/models/Billing";
-import Insurance from "@/models/Insurance";
-import { UserRole } from "@/types/emr";
+import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import dbConnect from '@/lib/dbConnect';
+import PatientVisit from '@/models/PatientVisit';
+import Patient from '@/models/Patient';
+import Billing from '@/models/Billing';
+import Insurance from '@/models/Insurance';
+import { UserRole } from '@/types/emr';
+import { buildInsurancePatientFilter } from '@/lib/insurance/patientInsuranceQuery';
 
 export async function GET(req: NextRequest) {
   try {
@@ -50,51 +51,27 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const branchId = typeof session.user.branch === 'object' 
-      ? session.user.branch._id 
-      : session.user.branch;
-
-    const patientQuery: any = {
-      'insurance.provider': insuranceId,
-    };
-
-    if (session.user.role === UserRole.MANAGER || 
-        (session.user.role !== UserRole.ADMIN && branchId)) {
-      patientQuery.branchId = branchId;
+    const patientFilter = await buildInsurancePatientFilter(insuranceId, session.user, search);
+    if (!patientFilter) {
+      return NextResponse.json({ error: 'Invalid insurance ID' }, { status: 400 });
     }
 
-    const patientSearchQuery: any = {};
-    if (session.user.role === UserRole.MANAGER || 
-        (session.user.role !== UserRole.ADMIN && branchId)) {
-      patientSearchQuery.branchId = branchId;
+    const patients = await Patient.find(patientFilter).select('_id patientId firstName lastName insurance').lean();
+
+    if (patients.length === 0) {
+      const csv = `Insurance Provider,Patient ID,Patient Name,Policy Number,Visit Number,Visit Date,Visit Type,Consultations,Lab Tests,Drugs,Total Expenses,Status\n`;
+      return new NextResponse(csv, {
+        headers: {
+          'Content-Type': 'text/csv',
+          'Content-Disposition': `attachment; filename=insurance_patient_data_${insurance.code}_${new Date().toISOString().split('T')[0]}.csv`,
+        },
+      });
     }
 
-    if (search) {
-      const patients = await Patient.find({
-        ...patientSearchQuery,
-        $or: [
-          { firstName: { $regex: search, $options: 'i' } },
-          { lastName: { $regex: search, $options: 'i' } },
-          { patientId: { $regex: search, $options: 'i' } },
-          { 'insurance.policyNumber': { $regex: search, $options: 'i' } },
-        ]
-      }).select('_id');
-      
-      const patientIds = patients.map(p => p._id);
-      if (patientIds.length > 0) {
-        patientQuery.patient = { $in: patientIds };
-      } else {
-        const csv = `Insurance Provider,Patient ID,Patient Name,Policy Number,Visit Number,Visit Date,Visit Type,Services,Total Expenses,Status\n`;
-        return new NextResponse(csv, {
-          headers: {
-            'Content-Type': 'text/csv',
-            'Content-Disposition': `attachment; filename=insurance_patient_data_${insurance.code}_${new Date().toISOString().split('T')[0]}.csv`,
-          },
-        });
-      }
-    }
+    const patientIds = patients.map((p) => p._id);
+    const visitQuery: Record<string, unknown> = { patient: { $in: patientIds } };
 
-    const dateQuery: any = {};
+    const dateQuery: Record<string, Date> = {};
     if (startDate) {
       dateQuery.$gte = new Date(startDate);
     }
@@ -104,12 +81,10 @@ export async function GET(req: NextRequest) {
       dateQuery.$lte = end;
     }
     if (startDate || endDate) {
-      patientQuery.visitDate = dateQuery;
+      visitQuery.visitDate = dateQuery;
     }
 
-    const query = patientQuery;
-
-    const visits = await PatientVisit.find(query)
+    const visits = await PatientVisit.find(visitQuery)
       .populate({
         path: 'patient',
         select: 'patientId firstName lastName phoneNumber insurance',
@@ -132,12 +107,21 @@ export async function GET(req: NextRequest) {
 
     let csv = `Insurance Provider,Patient ID,Patient Name,Policy Number,Visit Number,Visit Date,Visit Type,Consultations,Lab Tests,Drugs,Total Expenses,Status\n`;
 
+    const visitPatientIds = new Set<string>();
+
     visits
-      .filter(visit => visit.patient && (visit.patient as any).insurance)
-      .forEach(visit => {
-        const patient = visit.patient as any;
+      .filter((visit) => visit.patient)
+      .forEach((visit) => {
+        const patient = visit.patient as {
+          _id: unknown;
+          patientId: string;
+          firstName: string;
+          lastName: string;
+          insurance?: { policyNumber?: string };
+        };
+        visitPatientIds.add(String(patient._id));
         const billing = billingMap.get(visit._id?.toString());
-        
+
         const consultations = visit.stages?.doctor?.diagnosis ? 1 : 0;
         const labTests = visit.stages?.doctor?.labOrders?.length || 0;
         const prescriptions = visit.stages?.doctor?.prescriptions?.length || 0;
@@ -145,8 +129,16 @@ export async function GET(req: NextRequest) {
 
         const patientName = `${patient.firstName} ${patient.lastName}`.replace(/,/g, '');
         const visitDate = new Date(visit.visitDate).toLocaleDateString();
-        
+
         csv += `"${insurance.name}","${patient.patientId}","${patientName}","${patient.insurance?.policyNumber || 'N/A'}","${visit.visitNumber}","${visitDate}","${visit.visitType || 'outpatient'}",${consultations},${labTests},${prescriptions},"₦${totalExpenses.toLocaleString()}","${visit.status}"\n`;
+      });
+
+    patients
+      .filter((p) => !visitPatientIds.has(String(p._id)))
+      .forEach((patient) => {
+        const patientName = `${patient.firstName} ${patient.lastName}`.replace(/,/g, '');
+        const policy = (patient.insurance as { policyNumber?: string })?.policyNumber || 'N/A';
+        csv += `"${insurance.name}","${patient.patientId}","${patientName}","${policy}","—","—","—",0,0,0,"₦0","Enrolled (no visits)"\n`;
       });
 
     return new NextResponse(csv, {

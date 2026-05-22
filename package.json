@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev --webpack -p 3002",
     "dev:webpack": "next dev --webpack -p 3002",
-    "dev:clean": "node -e \"const fs=require('fs');['.next','.turbo','node_modules/.cache'].forEach(p=>{try{fs.rmSync(p,{recursive:true,force:true})}catch(e){}})\" && next dev --webpack -p 3002",
+    "dev:clean": "node scripts/kill-port-and-clean.mjs && next dev --webpack -p 3002",
     "prebuild": "node -e \"const fs=require('fs');['.next','node_modules/.cache'].forEach(p=>{try{fs.rmSync(p,{recursive:true,force:true})}catch(e){}})\"",
     "build": "next build --webpack",
     "build:prod": "next build --webpack",

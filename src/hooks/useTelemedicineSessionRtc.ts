@@ -1,54 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MeetChatMessage, MeetReactionBurst } from '@/lib/telemedicine/meetTypes';
-import { toIceCandidateInit, toSessionDescriptionInit } from '@/lib/telemedicine/rtcSignaling';
+import {
+  applyRemoteDescription,
+  IceCandidateBuffer,
+  readJsonError,
+  telemedMediaConstraints,
+  telemedRtcConfiguration,
+  waitForIceGathering,
+  wirePeerConnection,
+} from '@/lib/telemedicine/rtcPeerHelpers';
 
 export type TelemedCallMedia = 'audio' | 'video';
-
-const DEFAULT_STUN: RTCIceServer[] = [
-  { urls: 'stun:stun.l.google.com:19302' },
-  { urls: 'stun:stun1.l.google.com:19302' },
-];
-
-const DEFAULT_TURN: RTCIceServer[] = [
-  {
-    urls: [
-      'turn:openrelay.metered.ca:80',
-      'turn:openrelay.metered.ca:443',
-      'turn:openrelay.metered.ca:443?transport=tcp',
-    ],
-    username: 'openrelayproject',
-    credential: 'openrelayproject',
-  },
-];
-
-function iceServersFromEnv(): RTCIceServer[] {
-  try {
-    const raw = process.env.NEXT_PUBLIC_WEBRTC_ICE_SERVERS;
-    if (raw) {
-      const parsed = JSON.parse(raw) as RTCIceServer[];
-      if (Array.isArray(parsed) && parsed.length > 0) return [...DEFAULT_STUN, ...DEFAULT_TURN, ...parsed];
-    }
-  } catch {
-    /* ignore */
-  }
-  return [...DEFAULT_STUN, ...DEFAULT_TURN];
-}
-
-function rtcConfig(): RTCConfiguration {
-  return { iceServers: iceServersFromEnv(), iceCandidatePoolSize: 10 };
-}
-
-function mediaConstraints(media: TelemedCallMedia): MediaStreamConstraints {
-  return {
-    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-    video:
-      media === 'video'
-        ? { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }
-        : false,
-  };
-}
 
 type SessionPayload = {
   bookingId: string;
@@ -58,17 +22,6 @@ type SessionPayload = {
   staffCandidates: unknown[];
 };
 
-async function readJsonError(res: Response): Promise<string> {
-  const text = await res.text();
-  try {
-    const j = JSON.parse(text) as { error?: string };
-    if (j?.error) return j.error;
-  } catch {
-    /* ignore */
-  }
-  return text || `HTTP ${res.status}`;
-}
-
 function closePc(pcRef: { current: RTCPeerConnection | null }) {
   try {
     pcRef.current?.close();
@@ -76,29 +29,6 @@ function closePc(pcRef: { current: RTCPeerConnection | null }) {
     /* ignore */
   }
   pcRef.current = null;
-}
-
-function attachTracks(pc: RTCPeerConnection, setRemote: Dispatch<SetStateAction<MediaStream | null>>) {
-  pc.ontrack = (ev) => {
-    const incoming = ev.streams[0];
-    if (incoming?.getTracks().length) {
-      setRemote(incoming);
-      return;
-    }
-    if (ev.track) {
-      setRemote((prev: MediaStream | null) => {
-        if (!prev) return new MediaStream([ev.track]);
-        if (!prev.getTracks().some((t: MediaStreamTrack) => t.id === ev.track.id)) {
-          try {
-            prev.addTrack(ev.track);
-          } catch {
-            /* ignore */
-          }
-        }
-        return prev;
-      });
-    }
-  };
 }
 
 export function useTelemedicinePatientRtc(joinToken: string | undefined) {
@@ -115,9 +45,23 @@ export function useTelemedicinePatientRtc(joinToken: string | undefined) {
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const tokenRef = useRef<string | null>(null);
+  const iceBufferRef = useRef(new IceCandidateBuffer());
   const appliedStaffCandidates = useRef(0);
   const answerAppliedRef = useRef(false);
-  const everLiveRef = useRef(false);
+  const lastAnswerSdpRef = useRef<string | null>(null);
+  const markedAttendedRef = useRef(false);
+
+  const markLive = useCallback(() => {
+    setCallPhase('live');
+    setError(null);
+    const t = tokenRef.current;
+    if (t && !markedAttendedRef.current) {
+      markedAttendedRef.current = true;
+      void fetch(`/api/telemedicine/join/${encodeURIComponent(t)}/mark-attended`, { method: 'POST' }).catch(
+        () => {}
+      );
+    }
+  }, []);
 
   const stopPoll = useCallback(() => {
     if (pollRef.current) {
@@ -148,34 +92,26 @@ export function useTelemedicinePatientRtc(joinToken: string | undefined) {
     return data.session as SessionPayload;
   }, []);
 
-  const applyRemoteCandidates = useCallback(async (pc: RTCPeerConnection, candidates: unknown[], fromIndex: number) => {
-    for (let i = fromIndex; i < candidates.length; i++) {
-      const init = toIceCandidateInit(candidates[i]);
-      if (!init || !pc.remoteDescription) continue;
-      try {
-        await pc.addIceCandidate(init);
-      } catch {
-        /* ignore */
-      }
-    }
-    return candidates.length;
-  }, []);
-
   const syncSession = useCallback(async () => {
     const pc = pcRef.current;
     if (!pc) return;
     const session = await fetchSession();
     if (!session) return;
 
-    if (!answerAppliedRef.current && session.staffAnswer?.sdp) {
-      const desc = toSessionDescriptionInit({ type: 'answer', sdp: session.staffAnswer.sdp });
-      if (desc && pc.signalingState === 'have-local-offer') {
-        await pc.setRemoteDescription(desc);
+    const answerSdp = session.staffAnswer?.sdp;
+    if (answerSdp && answerSdp !== lastAnswerSdpRef.current && pc.signalingState === 'have-local-offer') {
+      const ok = await applyRemoteDescription(pc, { type: 'answer', sdp: answerSdp }, iceBufferRef.current);
+      if (ok) {
         answerAppliedRef.current = true;
-        appliedStaffCandidates.current = await applyRemoteCandidates(pc, session.staffCandidates, 0);
+        lastAnswerSdpRef.current = answerSdp;
+        appliedStaffCandidates.current = await iceBufferRef.current.applyAll(
+          pc,
+          session.staffCandidates,
+          0
+        );
       }
     } else if (answerAppliedRef.current) {
-      appliedStaffCandidates.current = await applyRemoteCandidates(
+      appliedStaffCandidates.current = await iceBufferRef.current.applyAll(
         pc,
         session.staffCandidates,
         appliedStaffCandidates.current
@@ -187,22 +123,15 @@ export function useTelemedicinePatientRtc(joinToken: string | undefined) {
       pc.iceConnectionState === 'connected' ||
       pc.iceConnectionState === 'completed'
     ) {
-      everLiveRef.current = true;
-      setCallPhase('live');
-      setError(null);
-      const t = tokenRef.current;
-      if (t) {
-        void fetch(`/api/telemedicine/join/${encodeURIComponent(t)}/mark-attended`, { method: 'POST' }).catch(
-          () => {}
-        );
-      }
+      markLive();
     }
-  }, [applyRemoteCandidates, fetchSession]);
+  }, [fetchSession, markLive]);
 
   const endCall = useCallback(
     async (_notify = true) => {
       stopPoll();
       closePc(pcRef);
+      iceBufferRef.current.clear();
       setLocalStream((s) => {
         s?.getTracks().forEach((t) => t.stop());
         return null;
@@ -210,8 +139,9 @@ export function useTelemedicinePatientRtc(joinToken: string | undefined) {
       setRemoteStream(null);
       tokenRef.current = null;
       answerAppliedRef.current = false;
+      lastAnswerSdpRef.current = null;
       appliedStaffCandidates.current = 0;
-      everLiveRef.current = false;
+      markedAttendedRef.current = false;
       setCallPhase('idle');
       setError(null);
       setCallMedia(null);
@@ -226,37 +156,34 @@ export function useTelemedicinePatientRtc(joinToken: string | undefined) {
       await endCall(false);
       tokenRef.current = tok;
       answerAppliedRef.current = false;
+      lastAnswerSdpRef.current = null;
       appliedStaffCandidates.current = 0;
+      iceBufferRef.current.clear();
+      markedAttendedRef.current = false;
       setError(null);
       setCallPhase('connecting');
       setCallMedia(media);
 
       try {
         await postPatient({ action: 'reset' });
-        const stream = await navigator.mediaDevices.getUserMedia(mediaConstraints(media));
+        const stream = await navigator.mediaDevices.getUserMedia(telemedMediaConstraints(media === 'video'));
         setLocalStream(stream);
 
-        const pc = new RTCPeerConnection(rtcConfig());
+        const pc = new RTCPeerConnection(telemedRtcConfiguration());
         pcRef.current = pc;
-        stream.getTracks().forEach((track) => pc.addTrack(track, stream));
-        attachTracks(pc, setRemoteStream);
+        wirePeerConnection({
+          pc,
+          localStream: stream,
+          setRemoteStream,
+          onLive: markLive,
+          onIceCandidate: (c) => {
+            void postPatient({ action: 'candidate', candidate: c.toJSON() }).catch(() => {});
+          },
+        });
 
-        pc.onicecandidate = (ev) => {
-          if (ev.candidate) {
-            void postPatient({ action: 'candidate', candidate: ev.candidate.toJSON() }).catch(() => {});
-          }
-        };
-
-        pc.onconnectionstatechange = () => {
-          if (pc.connectionState === 'connected') {
-            everLiveRef.current = true;
-            setCallPhase('live');
-            setError(null);
-          }
-        };
-
-        const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
+        const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
+        await waitForIceGathering(pc);
         const sdp = pc.localDescription?.sdp;
         if (!sdp) throw new Error('Could not create offer');
         await postPatient({ action: 'offer', sdp, type: 'offer' });
@@ -264,14 +191,14 @@ export function useTelemedicinePatientRtc(joinToken: string | undefined) {
         stopPoll();
         const tick = () => void syncSession().catch(() => {});
         tick();
-        pollRef.current = setInterval(tick, 400);
+        pollRef.current = setInterval(tick, 250);
 
-        for (let i = 0; i < 90 && !answerAppliedRef.current; i++) {
-          await new Promise((r) => setTimeout(r, 400));
+        for (let i = 0; i < 120 && !answerAppliedRef.current; i++) {
+          await new Promise((r) => setTimeout(r, 250));
           await syncSession().catch(() => {});
         }
         if (!answerAppliedRef.current) {
-          setError('Clinician has not joined. Open Telemedicine Queue → same booking → Join meeting.');
+          setError('Clinician has not joined. Ask them to open Telemedicine Queue → same booking → Join meeting.');
         }
       } catch (e: unknown) {
         setError(e instanceof Error ? e.message : 'Could not start visit');
@@ -279,7 +206,7 @@ export function useTelemedicinePatientRtc(joinToken: string | undefined) {
         await endCall(false);
       }
     },
-    [endCall, joinToken, postPatient, stopPoll, syncSession]
+    [endCall, joinToken, markLive, postPatient, stopPoll, syncSession]
   );
 
   useEffect(() => () => {
@@ -334,11 +261,20 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
   const [reactionBurst] = useState<MeetReactionBurst | null>(null);
 
   const pcRef = useRef<RTCPeerConnection | null>(null);
+  const localStreamRef = useRef<MediaStream | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const bookingRef = useRef<string | null>(null);
+  const iceBufferRef = useRef(new IceCandidateBuffer());
   const offerAppliedRef = useRef(false);
+  const lastOfferSdpRef = useRef<string | null>(null);
   const appliedPatientCandidates = useRef(0);
   const everLiveRef = useRef(false);
+
+  const markLive = useCallback(() => {
+    everLiveRef.current = true;
+    setCallPhase('live');
+    setError(null);
+  }, []);
 
   const stopPoll = useCallback(() => {
     if (pollRef.current) {
@@ -372,50 +308,60 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
     if (!res.ok) throw new Error(await readJsonError(res));
   }, []);
 
-  const applyRemoteCandidates = useCallback(async (pc: RTCPeerConnection, candidates: unknown[], fromIndex: number) => {
-    for (let i = fromIndex; i < candidates.length; i++) {
-      const init = toIceCandidateInit(candidates[i]);
-      if (!init || !pc.remoteDescription) continue;
-      try {
-        await pc.addIceCandidate(init);
-      } catch {
-        /* ignore */
-      }
-    }
-    return candidates.length;
-  }, []);
+  const answerPatientOffer = useCallback(
+    async (pc: RTCPeerConnection, offerSdp: string, patientCandidates: unknown[]) => {
+      const ok = await applyRemoteDescription(pc, { type: 'offer', sdp: offerSdp }, iceBufferRef.current);
+      if (!ok) return false;
+
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      await waitForIceGathering(pc);
+      const sdp = pc.localDescription?.sdp;
+      if (!sdp) throw new Error('Could not create answer');
+      await postStaff({ action: 'answer', sdp, type: 'answer' });
+      offerAppliedRef.current = true;
+      lastOfferSdpRef.current = offerSdp;
+      appliedPatientCandidates.current = await iceBufferRef.current.applyAll(pc, patientCandidates, 0);
+      return true;
+    },
+    [postStaff]
+  );
 
   const syncSession = useCallback(async () => {
     const pc = pcRef.current;
-    if (!pc) return;
+    const stream = localStreamRef.current;
+    if (!pc || !stream) return;
+
     const session = await fetchSession();
     if (!session) return;
 
-    const incomingOfferSdp = session.patientOffer?.sdp;
-    if (
-      incomingOfferSdp &&
-      offerAppliedRef.current &&
-      pc.remoteDescription?.sdp &&
-      pc.remoteDescription.sdp !== incomingOfferSdp
-    ) {
+    const offerSdp = session.patientOffer?.sdp;
+    if (!offerSdp) return;
+
+    if (offerSdp !== lastOfferSdpRef.current && offerAppliedRef.current) {
       offerAppliedRef.current = false;
       appliedPatientCandidates.current = 0;
+      iceBufferRef.current.clear();
+      closePc(pcRef);
+      const freshPc = new RTCPeerConnection(telemedRtcConfiguration());
+      pcRef.current = freshPc;
+      wirePeerConnection({
+        pc: freshPc,
+        localStream: stream,
+        setRemoteStream,
+        onLive: markLive,
+        onIceCandidate: (c) => {
+          void postStaff({ action: 'candidate', candidate: c.toJSON() }).catch(() => {});
+        },
+      });
+      await answerPatientOffer(freshPc, offerSdp, session.patientCandidates);
+      return;
     }
 
-    if (!offerAppliedRef.current && incomingOfferSdp) {
-      const desc = toSessionDescriptionInit({ type: 'offer', sdp: incomingOfferSdp });
-      if (desc) {
-        await pc.setRemoteDescription(desc);
-        const answer = await pc.createAnswer();
-        await pc.setLocalDescription(answer);
-        const sdp = pc.localDescription?.sdp;
-        if (!sdp) throw new Error('Could not create answer');
-        await postStaff({ action: 'answer', sdp, type: 'answer' });
-        offerAppliedRef.current = true;
-        appliedPatientCandidates.current = await applyRemoteCandidates(pc, session.patientCandidates, 0);
-      }
-    } else if (offerAppliedRef.current) {
-      appliedPatientCandidates.current = await applyRemoteCandidates(
+    if (!offerAppliedRef.current) {
+      await answerPatientOffer(pc, offerSdp, session.patientCandidates);
+    } else {
+      appliedPatientCandidates.current = await iceBufferRef.current.applyAll(
         pc,
         session.patientCandidates,
         appliedPatientCandidates.current
@@ -427,11 +373,9 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
       pc.iceConnectionState === 'connected' ||
       pc.iceConnectionState === 'completed'
     ) {
-      everLiveRef.current = true;
-      setCallPhase('live');
-      setError(null);
+      markLive();
     }
-  }, [applyRemoteCandidates, fetchSession, postStaff]);
+  }, [answerPatientOffer, fetchSession, markLive]);
 
   const endCall = useCallback(
     async (_notify = true) => {
@@ -439,6 +383,8 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
       const bid = bookingRef.current;
       stopPoll();
       closePc(pcRef);
+      iceBufferRef.current.clear();
+      localStreamRef.current = null;
       setLocalStream((s) => {
         s?.getTracks().forEach((t) => t.stop());
         return null;
@@ -446,6 +392,7 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
       setRemoteStream(null);
       bookingRef.current = null;
       offerAppliedRef.current = false;
+      lastOfferSdpRef.current = null;
       appliedPatientCandidates.current = 0;
       everLiveRef.current = false;
       setCallPhase('idle');
@@ -468,33 +415,30 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
       await endCall(false);
       bookingRef.current = id;
       offerAppliedRef.current = false;
+      lastOfferSdpRef.current = null;
       appliedPatientCandidates.current = 0;
+      iceBufferRef.current.clear();
+      everLiveRef.current = false;
       setError(null);
       setCallPhase('connecting');
       setCallMedia(media);
 
       try {
-        const stream = await navigator.mediaDevices.getUserMedia(mediaConstraints(media));
+        const stream = await navigator.mediaDevices.getUserMedia(telemedMediaConstraints(media === 'video'));
+        localStreamRef.current = stream;
         setLocalStream(stream);
 
-        const pc = new RTCPeerConnection(rtcConfig());
+        const pc = new RTCPeerConnection(telemedRtcConfiguration());
         pcRef.current = pc;
-        stream.getTracks().forEach((track) => pc.addTrack(track, stream));
-        attachTracks(pc, setRemoteStream);
-
-        pc.onicecandidate = (ev) => {
-          if (ev.candidate) {
-            void postStaff({ action: 'candidate', candidate: ev.candidate.toJSON() }).catch(() => {});
-          }
-        };
-
-        pc.onconnectionstatechange = () => {
-          if (pc.connectionState === 'connected') {
-            everLiveRef.current = true;
-            setCallPhase('live');
-            setError(null);
-          }
-        };
+        wirePeerConnection({
+          pc,
+          localStream: stream,
+          setRemoteStream,
+          onLive: markLive,
+          onIceCandidate: (c) => {
+            void postStaff({ action: 'candidate', candidate: c.toJSON() }).catch(() => {});
+          },
+        });
 
         stopPoll();
         const tick = () => {
@@ -507,10 +451,10 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
           });
         };
         tick();
-        pollRef.current = setInterval(tick, 400);
+        pollRef.current = setInterval(tick, 250);
 
-        for (let i = 0; i < 90 && !offerAppliedRef.current; i++) {
-          await new Promise((r) => setTimeout(r, 400));
+        for (let i = 0; i < 120 && !offerAppliedRef.current; i++) {
+          await new Promise((r) => setTimeout(r, 250));
           await syncSession().catch(() => {});
         }
         if (!offerAppliedRef.current) {
@@ -522,7 +466,7 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
         await endCall(false);
       }
     },
-    [bookingId, endCall, postStaff, stopPoll, syncSession]
+    [bookingId, endCall, markLive, postStaff, stopPoll, syncSession]
   );
 
   useEffect(() => () => {

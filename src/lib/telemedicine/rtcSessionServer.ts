@@ -92,7 +92,7 @@ export async function pushCandidate(bookingId: string, side: 'patient' | 'staff'
   const field = side === 'patient' ? 'patientCandidates' : 'staffCandidates';
   await TelemedicineRtcSession.findOneAndUpdate(
     { bookingId: new mongoose.Types.ObjectId(bookingId) },
-    { $push: { [field]: { $each: [candidate], $slice: -80 } } },
+    { $push: { [field]: { $each: [candidate], $slice: -200 } } },
     { upsert: true }
   );
 }

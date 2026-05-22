@@ -1,31 +1,27 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import dbConnect from "@/lib/dbConnect";
-import PatientVisit from "@/models/PatientVisit";
-import Patient from "@/models/Patient";
-import Billing from "@/models/Billing";
-import Prescription from "@/models/Prescription";
-import LabTest from "@/models/LabTest";
-import { UserRole } from "@/types/emr";
+import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import dbConnect from '@/lib/dbConnect';
+import PatientVisit from '@/models/PatientVisit';
+import Patient from '@/models/Patient';
+import Billing from '@/models/Billing';
+import Prescription from '@/models/Prescription';
+import LabTest from '@/models/LabTest';
+import Insurance from '@/models/Insurance';
+import { UserRole } from '@/types/emr';
+import { buildInsurancePatientFilter } from '@/lib/insurance/patientInsuranceQuery';
 
 export async function GET(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-    
+
     if (!session?.user) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const allowedRoles = [UserRole.ADMIN, UserRole.MANAGER, UserRole.ACCOUNTING, UserRole.BILLING];
     if (!allowedRoles.includes(session.user.role as UserRole)) {
-      return NextResponse.json(
-        { error: "You do not have permission to access this resource" },
-        { status: 403 }
-      );
+      return NextResponse.json({ error: 'You do not have permission to access this resource' }, { status: 403 });
     }
 
     await dbConnect();
@@ -37,175 +33,230 @@ export async function GET(req: NextRequest) {
     const endDate = searchParams.get('endDate');
 
     if (!insuranceId) {
-      return NextResponse.json(
-        { error: "Insurance ID is required" },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Insurance ID is required' }, { status: 400 });
     }
 
-    const branchId = typeof session.user.branch === 'object' 
-      ? session.user.branch._id 
-      : session.user.branch;
-
-    const patientQuery: any = {
-      'insurance.insuranceId': insuranceId,
-      isActive: true,
-    };
-
-    if (session.user.role === UserRole.MANAGER || 
-        (session.user.role !== UserRole.ADMIN && branchId)) {
-      patientQuery.branchId = branchId;
+    const insurance = await Insurance.findById(insuranceId).select('name code type coveragePercentage').lean();
+    if (!insurance) {
+      return NextResponse.json({ error: 'Insurance not found' }, { status: 404 });
     }
 
-    if (search) {
-      patientQuery.$or = [
-        { firstName: { $regex: search, $options: 'i' } },
-        { lastName: { $regex: search, $options: 'i' } },
-        { patientId: { $regex: search, $options: 'i' } },
-        { 'insurance.policyNumber': { $regex: search, $options: 'i' } },
-      ];
+    const patientQuery = await buildInsurancePatientFilter(insuranceId, session.user, search);
+    if (!patientQuery) {
+      return NextResponse.json({ error: 'Invalid insurance ID' }, { status: 400 });
     }
 
     const patients = await Patient.find(patientQuery)
       .select('_id patientId firstName lastName phoneNumber insurance')
+      .sort({ lastName: 1, firstName: 1 })
       .lean();
 
+    const enrolledPatients = patients.map((p: Record<string, unknown>) => ({
+      _id: String(p._id),
+      patientId: p.patientId,
+      firstName: p.firstName,
+      lastName: p.lastName,
+      phoneNumber: p.phoneNumber,
+      policyNumber: (p.insurance as { policyNumber?: string })?.policyNumber || '',
+      insurance: p.insurance,
+    }));
+
     if (patients.length === 0) {
-      return NextResponse.json({ data: [] });
+      return NextResponse.json({
+        insurance: {
+          _id: insuranceId,
+          name: insurance.name,
+          code: insurance.code,
+          type: insurance.type,
+        },
+        enrolledPatients: [],
+        data: [],
+      });
     }
 
-    const patientIds = patients.map((p: any) => p._id);
-    const patientMap = new Map(patients.map((p: any) => [p._id.toString(), p]));
+    const patientIds = patients.map((p) => p._id);
+    const patientMap = new Map(patients.map((p) => [String(p._id), p]));
 
-    const visitQuery: any = {
+    const visitQuery: Record<string, unknown> = {
       patient: { $in: patientIds },
     };
 
     if (startDate || endDate) {
       visitQuery.visitDate = {};
       if (startDate) {
-        visitQuery.visitDate.$gte = new Date(startDate);
+        (visitQuery.visitDate as Record<string, Date>).$gte = new Date(startDate);
       }
       if (endDate) {
         const end = new Date(endDate);
         end.setHours(23, 59, 59, 999);
-        visitQuery.visitDate.$lte = end;
+        (visitQuery.visitDate as Record<string, Date>).$lte = end;
       }
     }
 
-    const visits = await PatientVisit.find(visitQuery)
-      .sort({ visitDate: -1 })
-      .lean();
+    const visits = await PatientVisit.find(visitQuery).sort({ visitDate: -1 }).lean();
 
-    const visitIds = visits.map(v => v._id);
+    const visitIds = visits.map((v) => v._id);
 
     const [billingRecords, prescriptions, labTests] = await Promise.all([
-      Billing.find({ visit: { $in: visitIds } }).lean(),
-      Prescription.find({ visit: { $in: visitIds } })
-        .select('visit items totalAmount status')
-        .lean(),
-      LabTest.find({ visit: { $in: visitIds } })
-        .select('visit testName category status results price')
-        .lean(),
+      visitIds.length ? Billing.find({ visit: { $in: visitIds } }).lean() : [],
+      visitIds.length
+        ? Prescription.find({ visit: { $in: visitIds } })
+            .select('visit items totalAmount status')
+            .lean()
+        : [],
+      visitIds.length
+        ? LabTest.find({ visit: { $in: visitIds } })
+            .select('visit testName category status results price')
+            .lean()
+        : [],
     ]);
 
-    const billingMap = new Map();
-    billingRecords.forEach(billing => {
+    const billingMap = new Map<string, (typeof billingRecords)[0]>();
+    billingRecords.forEach((billing) => {
       const visitId = billing.visit?.toString();
-      if (visitId) {
-        billingMap.set(visitId, billing);
-      }
+      if (visitId) billingMap.set(visitId, billing);
     });
 
-    const prescriptionMap = new Map();
-    prescriptions.forEach(prescription => {
+    const prescriptionMap = new Map<string, typeof prescriptions>();
+    prescriptions.forEach((prescription) => {
       const visitId = prescription.visit?.toString();
-      if (visitId) {
-        if (!prescriptionMap.has(visitId)) {
-          prescriptionMap.set(visitId, []);
-        }
-        prescriptionMap.get(visitId).push(prescription);
-      }
+      if (!visitId) return;
+      if (!prescriptionMap.has(visitId)) prescriptionMap.set(visitId, []);
+      prescriptionMap.get(visitId)!.push(prescription);
     });
 
-    const labTestMap = new Map();
-    labTests.forEach(test => {
+    const labTestMap = new Map<string, typeof labTests>();
+    labTests.forEach((test) => {
       const visitId = test.visit?.toString();
-      if (visitId) {
-        if (!labTestMap.has(visitId)) {
-          labTestMap.set(visitId, []);
-        }
-        labTestMap.get(visitId).push(test);
-      }
+      if (!visitId) return;
+      if (!labTestMap.has(visitId)) labTestMap.set(visitId, []);
+      labTestMap.get(visitId)!.push(test);
     });
 
-    const patientData = visits.map(visit => {
-      const patientId = visit.patient?.toString();
-      const patient = patientMap.get(patientId);
-      
-      if (!patient) return null;
+    const visitPatientIds = new Set<string>();
 
-      const visitIdStr = visit._id?.toString();
-      const billing = billingMap.get(visitIdStr);
-      const visitPrescriptions = prescriptionMap.get(visitIdStr) || [];
-      const visitLabTests = labTestMap.get(visitIdStr) || [];
+    const visitRows = visits
+      .map((visit) => {
+        const patientId = visit.patient?.toString();
+        if (!patientId) return null;
+        visitPatientIds.add(patientId);
+        const patient = patientMap.get(patientId);
+        if (!patient) return null;
 
-      const consultations = [];
-      if (visit.stages?.doctor?.diagnosis) {
-        consultations.push({
-          diagnosis: visit.stages.doctor.diagnosis,
-          treatmentPlan: visit.stages.doctor.treatmentPlan,
-          chiefComplaint: visit.stages.doctor.chiefComplaint,
-        });
-      }
+        const visitIdStr = visit._id?.toString();
+        const billing = visitIdStr ? billingMap.get(visitIdStr) : undefined;
+        const visitPrescriptions = visitIdStr ? prescriptionMap.get(visitIdStr) || [] : [];
+        const visitLabTests = visitIdStr ? labTestMap.get(visitIdStr) || [] : [];
 
-      const labOrders = visit.stages?.doctor?.labOrders || [];
-      const allLabTests = [...visitLabTests, ...labOrders.filter((order: any) => 
-        !visitLabTests.some((test: any) => test.testName === order.testName)
-      )];
+        const consultations = [];
+        if (visit.stages?.doctor?.diagnosis) {
+          consultations.push({
+            diagnosis: visit.stages.doctor.diagnosis,
+            treatmentPlan: visit.stages.doctor.treatmentPlan,
+            chiefComplaint: visit.stages.doctor.chiefComplaint,
+          });
+        }
 
-      const allPrescriptions = visitPrescriptions.length > 0 
-        ? visitPrescriptions.flatMap((p: any) => p.items || [])
-        : (visit.stages?.doctor?.prescriptions || []);
+        const labOrders = visit.stages?.doctor?.labOrders || [];
+        const allLabTests = [
+          ...visitLabTests,
+          ...labOrders.filter(
+            (order: { testName?: string }) =>
+              !visitLabTests.some((test: { testName?: string }) => test.testName === order.testName)
+          ),
+        ];
 
-      const services = {
-        consultations,
-        labTests: allLabTests,
-        prescriptions: allPrescriptions,
-        procedures: [],
-      };
+        const allPrescriptions =
+          visitPrescriptions.length > 0
+            ? visitPrescriptions.flatMap((p: { items?: unknown[] }) => p.items || [])
+            : visit.stages?.doctor?.prescriptions || [];
 
-      const totalExpenses = billing?.totalAmount || 
-        billing?.grandTotal ||
-        (allPrescriptions.reduce((sum: number, p: any) => sum + (p.totalPrice || p.price || 0), 0) +
-         allLabTests.reduce((sum: number, t: any) => sum + (t.price || 0), 0));
+        const services = {
+          consultations,
+          labTests: allLabTests,
+          prescriptions: allPrescriptions,
+          procedures: [],
+        };
 
-      return {
-        _id: visit._id,
-        patient: {
-          _id: patient._id,
-          patientId: patient.patientId,
-          firstName: patient.firstName,
-          lastName: patient.lastName,
-          phoneNumber: patient.phoneNumber,
-        },
-        visitNumber: visit.visitNumber,
-        visitDate: visit.visitDate,
-        visitType: visit.visitType,
-        currentStage: visit.currentStage,
-        status: visit.status,
-        services,
-        totalExpenses: totalExpenses || 0,
-        insurance: patient.insurance,
-      };
-    }).filter(Boolean);
+        const totalExpenses =
+          billing?.totalAmount ||
+          billing?.grandTotal ||
+          (allPrescriptions as { totalPrice?: number; price?: number }[]).reduce(
+            (sum, p) => sum + (p.totalPrice || p.price || 0),
+            0
+          ) +
+            (allLabTests as { price?: number }[]).reduce((sum, t) => sum + (t.price || 0), 0);
 
-    return NextResponse.json({ data: patientData });
-  } catch (error: any) {
-    console.error("Error fetching insurance patient data:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch patient data", details: error.message },
-      { status: 500 }
-    );
+        const ins = patient.insurance as { policyNumber?: string } | undefined;
+
+        return {
+          _id: visit._id,
+          rowType: 'visit' as const,
+          patient: {
+            _id: patient._id,
+            patientId: patient.patientId,
+            firstName: patient.firstName,
+            lastName: patient.lastName,
+            phoneNumber: patient.phoneNumber,
+          },
+          visitNumber: visit.visitNumber,
+          visitDate: visit.visitDate,
+          visitType: visit.visitType,
+          currentStage: visit.currentStage,
+          status: visit.status,
+          services,
+          totalExpenses: totalExpenses || 0,
+          insurance: {
+            provider: insurance.name,
+            policyNumber: ins?.policyNumber || '',
+          },
+        };
+      })
+      .filter(Boolean);
+
+    const patientOnlyRows = patients
+      .filter((p) => !visitPatientIds.has(String(p._id)))
+      .map((patient) => {
+        const ins = patient.insurance as { policyNumber?: string } | undefined;
+        return {
+          _id: `enrolled-${patient._id}`,
+          rowType: 'patient' as const,
+          patient: {
+            _id: patient._id,
+            patientId: patient.patientId,
+            firstName: patient.firstName,
+            lastName: patient.lastName,
+            phoneNumber: patient.phoneNumber,
+          },
+          visitNumber: null,
+          visitDate: null,
+          visitType: null,
+          currentStage: null,
+          status: 'enrolled',
+          services: { consultations: [], labTests: [], prescriptions: [], procedures: [] },
+          totalExpenses: 0,
+          insurance: {
+            provider: insurance.name,
+            policyNumber: ins?.policyNumber || '',
+          },
+        };
+      });
+
+    const data = [...visitRows, ...patientOnlyRows];
+
+    return NextResponse.json({
+      insurance: {
+        _id: insuranceId,
+        name: insurance.name,
+        code: insurance.code,
+        type: insurance.type,
+      },
+      enrolledPatients,
+      data,
+    });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Failed to fetch patient data';
+    console.error('Error fetching insurance patient data:', error);
+    return NextResponse.json({ error: 'Failed to fetch patient data', details: msg }, { status: 500 });
   }
 }
