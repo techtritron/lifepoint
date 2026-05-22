@@ -15,6 +15,7 @@ import Prescription from './Prescription';
 import Message from './Message';
 import WebRTCSignal from './WebRTCSignal';
 import TelemedicineRtcSignal from './TelemedicineRtcSignal';
+import TelemedicineRtcSession from './TelemedicineRtcSession';
 import TelemedicineBooking from './TelemedicineBooking';
 import Notification from './Notification';
 import Encounter from './Encounter';
@@ -50,6 +51,7 @@ export {
   Message,
   WebRTCSignal,
   TelemedicineRtcSignal,
+  TelemedicineRtcSession,
   TelemedicineBooking,
   Notification,
   Encounter,

@@ -12,7 +12,9 @@
     "start": "next start",
     "lint": "eslint",
     "type-check": "NODE_OPTIONS='--max-old-space-size=4096' tsc --noEmit",
-    "check:env": "node scripts/check-env-db.mjs"
+    "check:env": "node scripts/check-env-db.mjs",
+    "test:telemed-rtc": "node scripts/test-telemed-rtc-e2e.mjs",
+    "test:telemed-rtc:browser": "node scripts/test-telemed-rtc-e2e.mjs --browser"
   },
   "dependencies": {
     "@ant-design/icons": "^6.0.0",

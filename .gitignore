@@ -12,6 +12,7 @@
 
 # testing
 /coverage
+.telemed-e2e/
 
 # next.js
 /.next/

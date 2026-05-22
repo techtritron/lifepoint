@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useTelemedicinePatientRtc } from '@/hooks/useTelemedicineRtc';
+import { useTelemedicinePatientRtc } from '@/hooks/useTelemedicineSessionRtc';
 import { useTelemedicineLobbyPreview } from '@/hooks/useTelemedicineLobbyPreview';
 import TelemedicineMeetRoom from '@/components/telemedicine/TelemedicineMeetRoom';
 import { all_routes } from '@/router/all_routes';

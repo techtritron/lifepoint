@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { toast } from 'react-toastify';
-import { useTelemedicineStaffRtc } from '@/hooks/useTelemedicineRtc';
+import { useTelemedicineStaffRtc } from '@/hooks/useTelemedicineSessionRtc';
 import { useTelemedicineLobbyPreview } from '@/hooks/useTelemedicineLobbyPreview';
 import TelemedicineMeetRoom from '@/components/telemedicine/TelemedicineMeetRoom';
 import { all_routes } from '@/router/all_routes';
