@@ -1,14 +1,113 @@
 import { NextRequest, NextResponse } from 'next/server';
+import mongoose from 'mongoose';
 import dbConnect from '@/lib/dbConnect';
 import Appointment, { AppointmentStatus } from '@/models/Appointment';
 import Patient from '@/models/Patient';
 import User from '@/models/User';
+import TelemedicineBooking from '@/models/TelemedicineBooking';
 import { requireAuth, checkRole, UserRole } from '@/lib/middleware/auth';
 import { sendAppointmentNotification } from '@/lib/services/notification';
 import { 
   buildPaginationResponse 
 } from '@/lib/utils/queryHelpers';
 import { buildRoleScopedFilters } from '@/lib/utils/roleFilters';
+
+const MERGE_MAX = 1500;
+
+const TELEMED_ROLES_FOR_APPT_PAGE: UserRole[] = [
+  UserRole.ADMIN,
+  UserRole.MANAGER,
+  UserRole.DOCTOR,
+  UserRole.NURSE,
+  UserRole.FRONT_DESK,
+];
+
+function splitFullName(full: string): { firstName: string; lastName: string } {
+  const parts = full.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return { firstName: 'Patient', lastName: '' };
+  if (parts.length === 1) return { firstName: parts[0]!, lastName: '' };
+  return { firstName: parts[0]!, lastName: parts.slice(1).join(' ') };
+}
+
+function rowSortMs(row: {
+  appointmentDate?: string | Date;
+  appointmentTime?: string;
+  scheduledAt?: string | Date;
+}): number {
+  const dateVal = row.scheduledAt ?? row.appointmentDate;
+  const d = dateVal ? new Date(dateVal) : new Date(0);
+  if (Number.isNaN(d.getTime())) return 0;
+  const time = row.appointmentTime || '00:00';
+  const [h, m] = String(time).split(':').map((x) => Number.parseInt(x, 10));
+  return d.setHours(Number.isFinite(h) ? h : 0, Number.isFinite(m) ? m : 0, 0, 0);
+}
+
+function telemedBookingToAppointmentRow(b: Record<string, unknown>) {
+  const names = splitFullName(String(b.fullName || ''));
+  const doc = b.assignedDoctorId as {
+    _id?: unknown;
+    firstName?: string;
+    lastName?: string;
+    email?: string;
+    phoneNumber?: string;
+  } | null;
+
+  let doctorId: {
+    _id: string;
+    firstName: string;
+    lastName: string;
+    email?: string;
+    phoneNumber?: string;
+  };
+
+  if (doc && doc._id && typeof doc === 'object') {
+    doctorId = {
+      _id: String(doc._id),
+      firstName: doc.firstName || '',
+      lastName: doc.lastName || '',
+      email: doc.email,
+      phoneNumber: doc.phoneNumber,
+    };
+  } else {
+    const adn = String(b.assignedDoctorName || '').trim();
+    const bits = adn.split(/\s+/).filter(Boolean);
+    doctorId = {
+      _id: b.assignedDoctorId ? String(b.assignedDoctorId) : '',
+      firstName: bits[0] || '—',
+      lastName: bits.slice(1).join(' '),
+    };
+  }
+
+  const scheduledRaw = b.scheduledAt;
+  const scheduledAt =
+    scheduledRaw instanceof Date
+      ? scheduledRaw
+      : new Date(typeof scheduledRaw === 'string' || typeof scheduledRaw === 'number' ? scheduledRaw : 0);
+
+  return {
+    _id: String(b._id),
+    isTelemedicine: true,
+    staffVideoPath: `/telemedicine-queue/video/${String(b._id)}`,
+    appointmentNumber: String(b.bookingRef),
+    patientId: {
+      _id: '',
+      patientId: b.hospitalPatientId ? String(b.hospitalPatientId) : 'Web',
+      firstName: names.firstName,
+      lastName: names.lastName,
+      email: b.email ? String(b.email) : undefined,
+      phoneNumber: b.phone ? String(b.phone) : undefined,
+    },
+    doctorId,
+    appointmentDate: scheduledAt.toISOString(),
+    appointmentTime: String(b.displayTime || '09:00'),
+    duration: 30,
+    status: 'CONFIRMED',
+    type: 'Telemedicine (video)',
+    reasonForVisit: String(b.consultLabel || 'Video consultation'),
+    notes: b.notes ? String(b.notes) : '',
+    branchId: undefined,
+  };
+}
 
 async function checkSchedulingConflict(
   doctorId: string,
@@ -260,32 +359,98 @@ export async function GET(req: NextRequest) {
         sortOptions.appointmentTime = -1;
       }
 
-      const [appointments, totalCount] = await Promise.all([
+      const role = session.user.role as UserRole;
+      const includeTelemed =
+        TELEMED_ROLES_FOR_APPT_PAGE.includes(role) &&
+        !patientId &&
+        (!status || status.toUpperCase() === AppointmentStatus.CONFIRMED);
+
+      const telemedQuery: Record<string, unknown> = {
+        status: 'confirmed',
+        joinToken: { $exists: true, $nin: [null, ''] },
+        assignedDoctorId: { $exists: true, $ne: null },
+      };
+
+      if (role === UserRole.DOCTOR) {
+        telemedQuery.assignedDoctorId = new mongoose.Types.ObjectId(session.user.id);
+      } else if (doctorId && mongoose.Types.ObjectId.isValid(doctorId)) {
+        telemedQuery.assignedDoctorId = new mongoose.Types.ObjectId(doctorId);
+      }
+
+      if (search) {
+        telemedQuery.$or = [
+          { fullName: { $regex: search, $options: 'i' } },
+          { email: { $regex: search, $options: 'i' } },
+          { phone: { $regex: search, $options: 'i' } },
+          { bookingRef: { $regex: search, $options: 'i' } },
+          { consultLabel: { $regex: search, $options: 'i' } },
+        ];
+      }
+
+      if (dateFrom || dateTo) {
+        const range: Record<string, Date> = {};
+        if (dateFrom) {
+          range.$gte = new Date(dateFrom);
+        }
+        if (dateTo) {
+          const end = new Date(dateTo);
+          end.setHours(23, 59, 59, 999);
+          range.$lte = end;
+        }
+        telemedQuery.scheduledAt = range;
+      }
+
+      let telemedList: Record<string, unknown>[] = [];
+      let telemedCount = 0;
+
+      if (includeTelemed) {
+        [telemedList, telemedCount] = await Promise.all([
+          TelemedicineBooking.find(telemedQuery)
+            .populate('assignedDoctorId', 'firstName lastName email phoneNumber role')
+            .sort({ scheduledAt: sortBy === 'oldest' ? 1 : -1 })
+            .limit(MERGE_MAX)
+            .lean(),
+          TelemedicineBooking.countDocuments(telemedQuery),
+        ]);
+      }
+
+      const [apptList, apptCount] = await Promise.all([
         Appointment.find(query)
           .populate('patientId', 'patientId firstName lastName phoneNumber email dateOfBirth gender')
           .populate('doctorId', 'firstName lastName email phoneNumber role')
           .populate('branchId', 'name address city state')
           .populate('createdBy', 'firstName lastName email')
           .sort(sortOptions)
-          .skip(skip)
-          .limit(limit)
+          .limit(MERGE_MAX)
           .lean(),
-        Appointment.countDocuments(query)
+        Appointment.countDocuments(query),
       ]);
 
-      const pagination = buildPaginationResponse(page, totalCount, limit);
+      const apptRows = apptList.map((a) => ({ ...a, isTelemedicine: false }));
+      const teleRows = telemedList.map(telemedBookingToAppointmentRow);
+      const combined = [...apptRows, ...teleRows];
+      combined.sort((a, b) => {
+        const ta = rowSortMs(a as Record<string, unknown>);
+        const tb = rowSortMs(b as Record<string, unknown>);
+        return sortBy === 'oldest' ? ta - tb : tb - ta;
+      });
+
+      const totalCombined = apptCount + telemedCount;
+      const paged = combined.slice(skip, skip + limit);
+
+      const pagination = buildPaginationResponse(page, totalCombined, limit);
 
       return NextResponse.json({
-        appointments,
+        appointments: paged,
         pagination: {
           ...pagination,
           currentPage: page,
           totalPages: pagination.totalPages,
-          totalCount,
+          totalCount: totalCombined,
           limit,
           hasNextPage: pagination.hasNextPage,
-          hasPrevPage: pagination.hasPrevPage
-        }
+          hasPrevPage: pagination.hasPrevPage,
+        },
       });
 
     } catch (error: any) {

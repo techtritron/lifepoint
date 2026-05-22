@@ -5,8 +5,14 @@ import { checkRole, UserRole } from '@/lib/middleware/auth';
 import { 
   applyBranchFilter, 
   extractPaginationParams, 
-  buildPaginationResponse 
+  buildPaginationResponse,
+  canAccessResource,
 } from '@/lib/utils/queryHelpers';
+import {
+  generateNextProductId,
+  pharmacyAllowsCrossBranch,
+  resolveSessionBranchId,
+} from '@/lib/pharmacy/helpers';
 
 export async function POST(req: NextRequest) {
   return checkRole([UserRole.PHARMACY, UserRole.ADMIN])(
@@ -27,7 +33,30 @@ export async function POST(req: NextRequest) {
           'branchId'
         ];
 
-        const missingFields = requiredFields.filter(field => !body[field]);
+        const userBranchId = resolveSessionBranchId(session);
+        let branchId = body.branchId || userBranchId;
+
+        if (!branchId) {
+          return NextResponse.json(
+            { error: 'Branch is required. Assign a branch to your account or select one.' },
+            { status: 400 }
+          );
+        }
+
+        if (
+          session.user.role !== UserRole.ADMIN &&
+          userBranchId &&
+          branchId.toString() !== userBranchId.toString()
+        ) {
+          return NextResponse.json(
+            { error: 'You can only add inventory for your assigned branch' },
+            { status: 403 }
+          );
+        }
+
+        const missingFields = requiredFields.filter(
+          (field) => field !== 'branchId' && !body[field]
+        );
         if (missingFields.length > 0) {
           return NextResponse.json(
             { error: `Missing required fields: ${missingFields.join(', ')}` },
@@ -35,13 +64,22 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        const lastProduct = await Pharmacy.findOne().sort({ createdAt: -1 });
-        let productId = 'PR0001';
-        
-        if (lastProduct && lastProduct.productId) {
-          const lastNumber = parseInt(lastProduct.productId.replace('PR', ''));
-          productId = `PR${String(lastNumber + 1).padStart(4, '0')}`;
+        const purchaseDate = new Date(body.purchaseDate);
+        const expiryDate = new Date(body.expiryDate);
+        if (isNaN(purchaseDate.getTime()) || isNaN(expiryDate.getTime())) {
+          return NextResponse.json(
+            { error: 'Invalid purchase or expiry date' },
+            { status: 400 }
+          );
         }
+        if (expiryDate <= purchaseDate) {
+          return NextResponse.json(
+            { error: 'Expiry date must be after purchase date' },
+            { status: 400 }
+          );
+        }
+
+        const productId = await generateNextProductId(branchId);
 
         const productData = {
           productId,
@@ -52,13 +90,13 @@ export async function POST(req: NextRequest) {
           description: body.description,
           price: body.price,
           offerPrice: body.offerPrice,
-          purchaseDate: new Date(body.purchaseDate),
-          expiryDate: new Date(body.expiryDate),
+          purchaseDate,
+          expiryDate,
           stock: body.stock,
           unit: body.unit,
           minStockLevel: body.minStockLevel || 10,
           batchNumber: body.batchNumber,
-          branchId: body.branchId,
+          branchId,
           createdBy: session.user.id,
           isActive: true
         };
@@ -87,6 +125,13 @@ export async function POST(req: NextRequest) {
           return NextResponse.json(
             { error: 'Validation error', details: validationErrors },
             { status: 400 }
+          );
+        }
+
+        if (error.code === 11000) {
+          return NextResponse.json(
+            { error: 'A product with this ID already exists at this branch' },
+            { status: 409 }
           );
         }
 
@@ -136,11 +181,16 @@ export async function GET(req: NextRequest) {
           query.isActive = false;
         }
 
+        if (searchParams.get('dispensable') === 'true') {
+          query.stock = { $gt: 0 };
+          query.expiryDate = { $gt: new Date() };
+        }
+
         if (branchId) {
           query.branchId = branchId;
         }
 
-        const allowCrossBranch = true;
+        const allowCrossBranch = pharmacyAllowsCrossBranch(session.user, searchParams);
         applyBranchFilter(query, session.user, allowCrossBranch);
 
         const totalCount = await Pharmacy.countDocuments(query);

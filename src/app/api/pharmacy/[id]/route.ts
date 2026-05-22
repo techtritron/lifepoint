@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import Pharmacy from '@/models/Pharmacy';
 import { checkRole, UserRole } from '@/lib/middleware/auth';
+import { canAccessResource } from '@/lib/utils/queryHelpers';
+import { resolveSessionBranchId } from '@/lib/pharmacy/helpers';
 
 export async function GET(
   req: NextRequest,
@@ -22,6 +24,13 @@ export async function GET(
           return NextResponse.json(
             { error: 'Product not found' },
             { status: 404 }
+          );
+        }
+
+        if (!canAccessResource(_session.user, product.branchId?.toString())) {
+          return NextResponse.json(
+            { error: 'You do not have access to this product' },
+            { status: 403 }
           );
         }
 
@@ -57,6 +66,28 @@ export async function PUT(
             { error: 'Product not found' },
             { status: 404 }
           );
+        }
+
+        const productBranchId = product.branchId?.toString();
+        if (!canAccessResource(_session.user, productBranchId)) {
+          return NextResponse.json(
+            { error: 'You do not have access to update this product' },
+            { status: 403 }
+          );
+        }
+
+        if (
+          body.branchId &&
+          _session.user.role !== UserRole.ADMIN &&
+          body.branchId.toString() !== productBranchId
+        ) {
+          const userBranchId = resolveSessionBranchId(_session);
+          if (!userBranchId || body.branchId.toString() !== userBranchId) {
+            return NextResponse.json(
+              { error: 'You cannot move products to another branch' },
+              { status: 403 }
+            );
+          }
         }
 
         const allowedUpdates = [
@@ -139,6 +170,13 @@ export async function DELETE(
           return NextResponse.json(
             { error: 'Product not found' },
             { status: 404 }
+          );
+        }
+
+        if (!canAccessResource(_session.user, product.branchId?.toString())) {
+          return NextResponse.json(
+            { error: 'You do not have access to delete this product' },
+            { status: 403 }
           );
         }
 

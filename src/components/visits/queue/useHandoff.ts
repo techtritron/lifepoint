@@ -9,6 +9,8 @@ interface HandoffOptions {
   targetStage?: string;
   notes?: string;
   nextAction?: string;
+  /** forward | callback | reroute | complete — unlocks doctor encounter on callback */
+  transitionType?: 'forward' | 'callback' | 'reroute' | 'complete';
   onSuccess?: () => void;
   onError?: (error: any) => void;
 }
@@ -18,7 +20,16 @@ export function useHandoff() {
   const [error, setError] = useState<string | null>(null);
 
   const handoff = async (options: HandoffOptions) => {
-    const { visitId, currentStage, targetStage, notes, nextAction, onSuccess, onError } = options;
+    const {
+      visitId,
+      currentStage,
+      targetStage,
+      notes,
+      nextAction,
+      transitionType,
+      onSuccess,
+      onError,
+    } = options;
 
     setLoading(true);
     setError(null);
@@ -47,6 +58,11 @@ export function useHandoff() {
           targetStage,
           notes,
           nextAction,
+          transitionType:
+            transitionType ??
+            (targetStage === 'doctor' && currentStage && currentStage !== 'doctor'
+              ? 'callback'
+              : undefined),
         },
         {
           successMessage: getSuccessMessage(),

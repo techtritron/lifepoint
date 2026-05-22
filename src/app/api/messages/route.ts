@@ -13,13 +13,31 @@ export async function POST(req: NextRequest) {
 
       const body = await req.json();
 
-      const requiredFields = ['recipient', 'subject', 'message'];
-      const missingFields = requiredFields.filter(field => !body[field]);
-      if (missingFields.length > 0) {
+      const rawAttachments = Array.isArray(body.attachments)
+        ? body.attachments.filter(
+            (u: unknown) => typeof u === 'string' && u.length > 0 && /^https?:\/\//i.test(u as string)
+          )
+        : [];
+      const attachments = rawAttachments.slice(0, 12);
+
+      if (!body.recipient || !body.subject) {
         return NextResponse.json(
-          { error: `Missing required fields: ${missingFields.join(', ')}` },
+          { error: 'Missing required fields: recipient, subject' },
           { status: 400 }
         );
+      }
+
+      let messageText = typeof body.message === 'string' ? body.message.trim() : '';
+      if (!messageText && attachments.length === 0) {
+        return NextResponse.json(
+          { error: 'Message text or at least one attachment is required' },
+          { status: 400 }
+        );
+      }
+      if (!messageText && attachments.length > 0) {
+        const first = attachments[0] as string;
+        const isVoice = /\/(video|raw)\/|\.(webm|ogg|mp3|m4a|wav)(\?|$)/i.test(first);
+        messageText = isVoice ? '🎤 Voice message' : '📎 Attachment';
       }
 
       const recipient = await User.findById(body.recipient);
@@ -30,16 +48,45 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const messageData = {
+      const sender = (await User.findById(session.user.id).select('branchId').lean()) as {
+        branchId?: unknown;
+      } | null;
+      const branchRaw = sender?.branchId;
+      const branchId =
+        branchRaw && typeof branchRaw === 'object' && '_id' in branchRaw
+          ? (branchRaw as { _id: mongoose.Types.ObjectId })._id
+          : branchRaw;
+
+      if (!branchId || !mongoose.Types.ObjectId.isValid(String(branchId))) {
+        return NextResponse.json(
+          { error: 'Your account has no branch assigned; cannot send messages.' },
+          { status: 400 }
+        );
+      }
+
+      const priorityRaw = typeof body.priority === 'string' ? body.priority : 'normal';
+      const priority = (['low', 'normal', 'high', 'urgent'] as const).includes(
+        priorityRaw as 'low' | 'normal' | 'high' | 'urgent'
+      )
+        ? (priorityRaw as 'low' | 'normal' | 'high' | 'urgent')
+        : 'normal';
+
+      const messageData: Record<string, unknown> = {
         sender: session.user.id,
         recipient: body.recipient,
-        subject: body.subject,
-        message: body.message,
-        priority: body.priority || 'normal',
-        attachments: body.attachments || [],
-        relatedPatient: body.relatedPatient,
-        relatedVisit: body.relatedVisit,
+        branchId,
+        subject: String(body.subject).trim(),
+        message: messageText,
+        priority,
+        attachments,
       };
+
+      if (body.relatedPatient && mongoose.Types.ObjectId.isValid(String(body.relatedPatient))) {
+        messageData.relatedPatient = body.relatedPatient;
+      }
+      if (body.relatedVisit && mongoose.Types.ObjectId.isValid(String(body.relatedVisit))) {
+        messageData.relatedVisit = body.relatedVisit;
+      }
 
       const newMessage = await Message.create(messageData);
 
@@ -49,15 +96,19 @@ export async function POST(req: NextRequest) {
         .populate('relatedPatient', 'patientId firstName lastName')
         .populate('relatedVisit');
 
+      const fromName = [session.user.firstName, session.user.lastName].filter(Boolean).join(' ').trim() || 'Staff';
+
       await Notification.create({
         recipient: body.recipient,
         sender: session.user.id,
-        title: `New message from ${session.user.firstName} ${session.user.lastName}`,
-        message: body.subject,
+        branchId,
+        title: `New message from ${fromName}`,
+        message: String(body.subject).trim(),
         type: 'message',
         relatedModel: 'Message',
         relatedId: newMessage._id,
-        actionUrl: `/messages/${newMessage._id}`
+        actionUrl: `/messages/${newMessage._id}`,
+        isRead: false,
       });
 
       return NextResponse.json(

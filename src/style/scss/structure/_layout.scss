@@ -40,12 +40,31 @@
     position: relative;
 }
 
-.page-wrapper .content::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    border: 1px solid rgba($white-rgb, 0.08);
-    border-radius: 16px;
-    background: linear-gradient(180deg, rgba($white-rgb, 0.04), rgba($white-rgb, 0.01));
+/* Decorative content frame — dark theme only (was leaving gray/black traces in light mode) */
+[data-bs-theme="dark"] {
+    .page-wrapper .content::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        border: 1px solid rgba($white-rgb, 0.08);
+        border-radius: 16px;
+        background: linear-gradient(180deg, rgba($white-rgb, 0.04), rgba($white-rgb, 0.01));
+    }
+}
+
+[data-bs-theme="light"] {
+    .page-wrapper {
+        background-color: #f8fafc;
+    }
+
+    .page-wrapper .content::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        background: linear-gradient(180deg, #ffffff 0%, #f4fbf9 100%);
+    }
 }

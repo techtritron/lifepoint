@@ -1,6 +1,7 @@
 
 import AddPatientComponent from "@/components/patients/addPatient";
 import { Metadata } from "next";
+import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title:
@@ -9,8 +10,8 @@ export const metadata: Metadata = {
 
 export default function AddPatientsPage() {
   return (
-    <>
+    <Suspense fallback={<div className="p-4 text-muted">Loading…</div>}>
       <AddPatientComponent />
-    </>
+    </Suspense>
   );
 }

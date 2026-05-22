@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import Pharmacy from '@/models/Pharmacy';
 import { checkRole, UserRole } from '@/lib/middleware/auth';
+import { resolveSessionBranchId } from '@/lib/pharmacy/helpers';
+import { applyBranchFilter } from '@/lib/utils/queryHelpers';
 
 export async function GET(req: NextRequest) {
   return checkRole([
@@ -16,9 +18,8 @@ export async function GET(req: NextRequest) {
       const category = searchParams.get('category');
       const isActive = searchParams.get('isActive');
 
-      const query: any = {
-        branchId: session.user.branch._id,
-      };
+      const query: any = {};
+      applyBranchFilter(query, session.user, false);
 
       if (category) {
         query.category = category;

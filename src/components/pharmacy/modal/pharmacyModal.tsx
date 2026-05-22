@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
 import { apiClient } from "@/lib/services/api-client";
 import { Pharmacy, Branch } from "@/types/emr";
 
@@ -15,6 +16,7 @@ interface BranchesResponse {
 }
 
 const PharmacyModal = ({ type, product, onClose, onSuccess }: PharmacyModalProps) => {
+  const { data: session } = useSession();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -37,6 +39,17 @@ const PharmacyModal = ({ type, product, onClose, onSuccess }: PharmacyModalProps
 
   useEffect(() => {
     fetchBranches();
+    if (type === "add" && session?.user?.branch) {
+      const userBranchId =
+        typeof session.user.branch === "object"
+          ? (session.user.branch as { _id?: string })._id
+          : session.user.branch;
+      if (userBranchId) {
+        setFormData((prev) =>
+          prev.branchId ? prev : { ...prev, branchId: String(userBranchId) }
+        );
+      }
+    }
     if (product && (type === "edit" || type === "view")) {
       setFormData({
         productName: product.productName || "",

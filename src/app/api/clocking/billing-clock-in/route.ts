@@ -105,10 +105,12 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      if (visit.stages.billing?.clockedInAt) {
-        console.error('[Billing Clock-In] Already clocked in at:', visit.stages.billing.clockedInAt);
+      const billingAlreadyClockedIn = Boolean(visit.stages.billing?.clockedInAt);
+      const isAdditionalPayment =
+        billingAlreadyClockedIn && visit.currentStage === 'billing';
+      if (billingAlreadyClockedIn && !isAdditionalPayment) {
         return NextResponse.json(
-          { error: 'Billing staff has already clocked in for this visit' },
+          { error: 'Billing has already been completed for this visit. Send patient back to billing if more payment is needed.' },
           { status: 400 }
         );
       }
@@ -269,15 +271,22 @@ export async function POST(req: NextRequest) {
       });
 
       const now = new Date();
-      const updateData: any = {
-        'stages.billing.clockedInBy': session.user.id,
-        'stages.billing.clockedInAt': now,
-        'stages.billing.clockedOutBy': session.user.id,
-        'stages.billing.clockedOutAt': now,
-        'currentStage': 'returned_to_front_desk',
-        'stages.returnedToFrontDesk.clockedInBy': session.user.id,
-        'stages.returnedToFrontDesk.clockedInAt': now
-      };
+      const updateData: Record<string, unknown> = {};
+
+      if (!isAdditionalPayment) {
+        updateData['stages.billing.clockedInBy'] = session.user.id;
+        updateData['stages.billing.clockedInAt'] = now;
+      }
+
+      if (newBalance <= 0) {
+        updateData['stages.billing.clockedOutBy'] = session.user.id;
+        updateData['stages.billing.clockedOutAt'] = now;
+        updateData.currentStage = 'returned_to_front_desk';
+        updateData['stages.returnedToFrontDesk.clockedInBy'] = session.user.id;
+        updateData['stages.returnedToFrontDesk.clockedInAt'] = now;
+      } else {
+        updateData.currentStage = 'billing';
+      }
 
       if (body.notes) {
         updateData['stages.billing.notes'] = body.notes;

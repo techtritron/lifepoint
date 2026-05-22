@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import PatientVisit from '@/models/PatientVisit';
 import Appointment from '@/models/Appointment';
+import Invoice, { InvoiceStatus } from '@/models/Invoice';
 import { checkRole, UserRole } from '@/lib/middleware/auth';
 
 export async function POST(
@@ -33,20 +34,36 @@ export async function POST(
           );
         }
 
-        // Update visit status to completed (if not already)
+        const invoice = await Invoice.findOne({ encounterId: visitId });
+
+        if (
+          invoice &&
+          invoice.status !== InvoiceStatus.CANCELLED &&
+          invoice.balance > 0
+        ) {
+          return NextResponse.json(
+            {
+              error: 'Cannot check out patient with an outstanding invoice balance',
+              balance: invoice.balance,
+              invoiceId: invoice._id,
+              invoiceNumber: invoice.invoiceNumber,
+              status: invoice.status,
+            },
+            { status: 400 }
+          );
+        }
+
         visit.status = 'completed';
         visit.currentStage = 'completed';
         visit.encounterStatus = 'completed_locked';
 
-        // Add final checkout information
         visit.finalClockOut = {
           clockedOutBy: session.user.id,
-          clockedOutAt: new Date()
+          clockedOutAt: new Date(),
         };
 
         await visit.save();
 
-        // Update appointment status to COMPLETED
         if (visit.appointment) {
           await Appointment.findByIdAndUpdate(
             visit.appointment,
@@ -63,9 +80,8 @@ export async function POST(
 
         return NextResponse.json({
           message: 'Patient checked out successfully',
-          visit: populatedVisit
+          visit: populatedVisit,
         });
-
       } catch (error: any) {
         console.error('Checkout error:', error);
         return NextResponse.json(

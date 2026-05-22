@@ -147,11 +147,14 @@ export async function GET(req: NextRequest) {
         query.status = status;
       }
 
-      if (session.user.role === 'DOCTOR') {
+      // Patient profile / history: show every prescription for that patient (all doctors, all statuses)
+      const isPatientHistory = Boolean(patientId);
+
+      if (!isPatientHistory && session.user.role === 'DOCTOR') {
         query.doctor = session.user.id;
       }
 
-      if (session.user.role === 'PHARMACY') {
+      if (!isPatientHistory && session.user.role === 'PHARMACY') {
         query.status = 'active';
       }
 

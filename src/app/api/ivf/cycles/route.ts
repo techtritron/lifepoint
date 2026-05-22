@@ -67,6 +67,14 @@ export async function POST(req: NextRequest) {
 
         const cycle = await IVFCycle.create({
           patientId: body.patientId,
+          fertilityProfileId:
+            body.fertilityProfileId && mongoose.Types.ObjectId.isValid(body.fertilityProfileId)
+              ? body.fertilityProfileId
+              : undefined,
+          activePlanId:
+            body.activePlanId && mongoose.Types.ObjectId.isValid(body.activePlanId)
+              ? body.activePlanId
+              : undefined,
           encounterId: body.encounterId,
           branchId,
           doctorId: body.doctorId || session.user.id,

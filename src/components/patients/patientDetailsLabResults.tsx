@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import PatientDetailsHeader from "./PatientDetailsHeader";
 import { all_routes } from "@/router/all_routes";
+import { patientProfileHref } from "@/lib/utils/patientDetailsLinks";
 import ImageWithBasePath from "@/core/common-components/image-with-base-path";
 import CommonFooter from "@/core/common-components/common-footer/commonFooter";
 import { labTestService } from "@/lib/services/labTestService";
@@ -41,7 +42,13 @@ const PatientDetailsLabResultsComponent = () => {
         limit: limit,
       });
 
-      setLabTests(response.labTests || []);
+      let tests = response.labTests || [];
+      const dateKey = (t: { requestedAt?: string | Date; createdAt?: string | Date; updatedAt?: string | Date }) =>
+        new Date(t.requestedAt || t.createdAt || t.updatedAt || 0).getTime();
+      tests = [...tests].sort((a, b) =>
+        sortOrder === 'newest' ? dateKey(b) - dateKey(a) : dateKey(a) - dateKey(b)
+      );
+      setLabTests(tests);
       setTotalPages(response.pagination?.totalPages || 1);
       setTotalCount(response.pagination?.totalCount || 0);
     } catch (error: any) {
@@ -229,11 +236,11 @@ const PatientDetailsLabResultsComponent = () => {
               </div>
             </div>
             <Link
-              href={all_routes.patients}
+              href={patientProfileHref(patientId)}
               className="fw-medium d-flex align-items-center"
             >
               <i className="ti ti-arrow-left me-1" />
-              Back to Patient
+              Back to profile
             </Link>
           </div>
 

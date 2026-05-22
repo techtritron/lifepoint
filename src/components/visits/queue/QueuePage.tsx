@@ -321,10 +321,57 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
   };
 
   const handleEnhancedHandoffSuccess = () => {
-    if (selectedVisitForHandoff) {
-      removeFromQueue(selectedVisitForHandoff._id!);
-    }
+    fetchQueue();
     handleCloseEnhancedHandoffModal();
+  };
+
+  /** Recall patient from lab/pharmacy (or re-open at doctor) and edit full consultation. */
+  const handleQuickRecallToDoctor = async (visit: PatientVisit) => {
+    if (!visit._id) return;
+
+    if (visit.currentStage === 'doctor') {
+      try {
+        const fresh = await apiClient.get<{ visit: PatientVisit }>(`/api/visits/${visit._id}`, {
+          showErrorToast: false,
+        });
+        handleOpenDoctorModal(fresh.visit || visit);
+      } catch {
+        handleOpenDoctorModal(visit);
+      }
+      return;
+    }
+
+    if (visit.currentStage !== 'lab' && visit.currentStage !== 'pharmacy') {
+      handleOpenEnhancedHandoffModal(visit);
+      return;
+    }
+
+    try {
+      await apiClient.post(
+        '/api/clocking/handoff',
+        {
+          visitId: visit._id,
+          targetStage: 'doctor',
+          transitionType: 'callback',
+          notes: 'Recalled to doctor to update prescriptions, lab orders, or notes',
+        },
+        {
+          successMessage: 'Patient recalled to doctor — update orders then send them back',
+          showErrorToast: true,
+        }
+      );
+
+      const fresh = await apiClient.get<{ visit: PatientVisit }>(`/api/visits/${visit._id}`, {
+        showErrorToast: false,
+      });
+      if (fresh.visit) {
+        setSelectedDoctorVisit(fresh.visit);
+        setShowDoctorModal(true);
+      }
+      fetchQueue();
+    } catch (error: unknown) {
+      console.error('Recall to doctor failed:', error);
+    }
   };
 
   const handleOpenReassignModal = (visit: PatientVisit) => {
@@ -490,11 +537,15 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
     const canAccessBilling = hasStageAccess('billing');
     const canAccessFrontDesk = hasStageAccess('front_desk') || userRole === UserRole.FRONT_DESK;
     
-    const hasNurseClockedIn = !!visit.stages.nurse?.clockedInAt;
-    const hasDoctorClockedIn = !!visit.stages.doctor?.clockedInAt;
-    const hasLabClockedIn = !!visit.stages.lab?.clockedInAt;
-    const hasPharmacyClockedIn = !!visit.stages.pharmacy?.clockedInAt;
-    const hasBillingClockedIn = !!visit.stages.billing?.clockedInAt;
+    const hasNurseClockedIn =
+      !!visit.stages.nurse?.clockedInAt && !visit.stages.nurse?.clockedOutAt;
+    const hasDoctorClockedIn =
+      !!visit.stages.doctor?.clockedInAt && !visit.stages.doctor?.clockedOutAt;
+    const hasLabClockedIn = !!visit.stages.lab?.clockedInAt && !visit.stages.lab?.clockedOutAt;
+    const hasPharmacyClockedIn =
+      !!visit.stages.pharmacy?.clockedInAt && !visit.stages.pharmacy?.clockedOutAt;
+    const hasBillingClockedIn =
+      !!visit.stages.billing?.clockedInAt && !visit.stages.billing?.clockedOutAt;
 
     let canClockIn = false;
     let hasClocked = false;
@@ -668,7 +719,16 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
                           userRole={userRole}
                           onViewRecord={() => handleOpenRecordModal(visit)}
                           onClockIn={onClockIn}
-                          onHandoff={() => handleOpenEnhancedHandoffModal(visit)}
+                          onHandoff={() => {
+                            if (
+                              userRole === UserRole.DOCTOR &&
+                              (visit.currentStage === 'lab' || visit.currentStage === 'pharmacy')
+                            ) {
+                              void handleQuickRecallToDoctor(visit);
+                            } else {
+                              handleOpenEnhancedHandoffModal(visit);
+                            }
+                          }}
                           onAdmit={hasClocked && userRole === UserRole.DOCTOR ? () => handleOpenAdmitModal(visit) : undefined}
                           onSelectDoctor={visit.currentStage === 'returned_to_front_desk' ? () => handleOpenEnhancedHandoffModal(visit) : undefined}
                           onUpdateDoctor={handleUpdateDoctor}
@@ -701,6 +761,7 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
                   onOpenAdmitModal={handleOpenAdmitModal}
                   onOpenRecordModal={handleOpenRecordModal}
                   onOpenHandoffModal={handleOpenEnhancedHandoffModal}
+                  onRecallToDoctor={userRole === UserRole.DOCTOR ? handleQuickRecallToDoctor : undefined}
                   onOpenReassignModal={handleOpenReassignModal}
                 />
               </div>

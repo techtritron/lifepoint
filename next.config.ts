@@ -1,7 +1,16 @@
 import type { NextConfig } from "next";
+import path from "path";
+import { fileURLToPath } from "url";
+
+/** Pin project root to this app (avoids picking parent `package-lock.json` on Windows). */
+const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
 const nextConfig = {
   output: 'standalone',
+  outputFileTracingRoot: projectRoot,
+  turbopack: {
+    root: projectRoot,
+  },
   allowedDevOrigins: [
     '*.replit.dev',
     '*.janeway.replit.dev',
@@ -21,8 +30,6 @@ const nextConfig = {
   devIndicators: {
     position: 'bottom-right',
   },
-  // Explicitly configure Turbopack: use webpack for production builds, turbopack for dev
-  ...(process.env.NODE_ENV === 'production' ? {} : { turbopack: {} }),
   experimental: {
     serverActions: {
       allowedOrigins: process.env.NODE_ENV === 'development' ? ['*'] : [],
@@ -50,16 +57,8 @@ const nextConfig = {
     
     return config;
   },
-  async headers() {
-    return [
-      {
-        source: '/:path*',
-        headers: [
-          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
-        ],
-      },
-    ];
-  },
+  // Do not set global no-cache on `/_next/*` — it forces every JS chunk to skip cache in the browser and makes
+  // local dev (especially Turbopack + multiple tabs) crawl or appear to hang. RSC and routes control freshness.
   async rewrites() {
     return {
       beforeFiles: [],

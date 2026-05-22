@@ -45,6 +45,20 @@ interface Invoice {
   };
 }
 
+type BillingClockInResponse = {
+  partialPayment?: boolean;
+  balanceRemaining?: number;
+  payment?: {
+    paymentNumber: string;
+    amount: number;
+    paymentMethod: string;
+    paymentReference?: string;
+    paymentDate: string | Date;
+    receivedBy?: { name?: string };
+  };
+  invoice?: Invoice;
+};
+
 interface ServiceCharge {
   _id: string;
   serviceName: string;
@@ -193,25 +207,42 @@ export default function BillingClockInModal({
 
     setLoading(true);
     try {
-      const response = await apiClient.post(
+      const amount = parseFloat(paymentAmount);
+      const currentBalance = invoice.balance ?? totals.grandTotal - (invoice.paidAmount || 0);
+      const isPartial = amount < currentBalance - 0.01;
+
+      const response = await apiClient.post<BillingClockInResponse>(
         '/api/clocking/billing-clock-in',
         {
           visitId: visit._id,
           invoiceId: invoice._id,
-          paymentAmount: parseFloat(paymentAmount),
+          paymentAmount: amount,
           paymentMethod,
           notes: notes || undefined,
           additionalItems: manuallyAddedItems.length > 0 ? manuallyAddedItems : undefined,
+          allowPartialHandoff: isPartial,
         },
-        { successMessage: 'Payment processed and clocked in successfully' }
+        { showErrorToast: false, showSuccessToast: false }
       );
 
       emitClockInEvent(visit._id!, 'billing');
       setPaymentData(response);
+
+      const balanceRemaining = response?.balanceRemaining ?? 0;
+      if (response?.partialPayment && balanceRemaining > 0) {
+        toast.info(
+          `Partial payment recorded. ₦${Number(balanceRemaining).toLocaleString()} remaining — patient stays in billing queue.`
+        );
+        await fetchOrGenerateInvoice();
+        setPaymentAmount('');
+        return;
+      }
+
+      toast.success('Payment processed successfully');
       setPaymentSuccess(true);
     } catch (error: any) {
       console.error('Billing clock-in failed:', error);
-      toast.error(error.message || 'Failed to process payment and clock in');
+      toast.error(error?.message || error?.error || 'Failed to process payment');
     } finally {
       setLoading(false);
     }

@@ -60,22 +60,16 @@ export const ROLE_TO_STAGE: Record<string, string> = {
   'BILLING': 'billing'
 };
 
-export const ALLOWED_TRANSITIONS: Record<string, string[]> = {
-  'front_desk': ['nurse', 'lab', 'pharmacy'],
-  'nurse': ['doctor', 'lab', 'pharmacy', 'billing', 'returned_to_front_desk'],
-  'doctor': ['nurse', 'lab', 'pharmacy', 'billing', 'returned_to_front_desk'],
-  'lab': ['doctor', 'nurse', 'pharmacy', 'billing', 'returned_to_front_desk'],
-  'pharmacy': ['doctor', 'nurse', 'lab', 'billing', 'returned_to_front_desk'],
-  'billing': ['doctor', 'nurse', 'lab', 'pharmacy', 'returned_to_front_desk'],
-  'returned_to_front_desk': ['doctor', 'nurse', 'lab', 'pharmacy', 'billing', 'completed']
-};
+export {
+  ALLOWED_TRANSITIONS,
+  getAllowedTransitions,
+  isTransitionAllowed,
+  isDoctorCallback,
+  canUserPerformTransition,
+} from '@/lib/workflow/visitTransitions';
 
 export function getNextStage(currentStage: string): string | null {
   return STAGE_WORKFLOW[currentStage] || null;
-}
-
-export function getAllowedTransitions(currentStage: string): string[] {
-  return ALLOWED_TRANSITIONS[currentStage] || [];
 }
 
 export function getStageLabel(stage: string): string {

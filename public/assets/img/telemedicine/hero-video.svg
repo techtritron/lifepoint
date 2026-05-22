@@ -1,0 +1,22 @@
+<svg width="420" height="320" viewBox="0 0 420 320" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <rect x="24" y="40" width="372" height="240" rx="24" fill="rgba(255,255,255,0.06)" stroke="url(#teleVidStroke)" stroke-width="1.5"/>
+  <rect x="44" y="60" width="332" height="200" rx="16" fill="url(#teleVidScreen)"/>
+  <circle cx="210" cy="148" r="36" fill="rgba(45,212,191,0.2)" stroke="#5eead4" stroke-width="2"/>
+  <path d="M198 138l28 16-28 16v-32z" fill="#ecfdf5"/>
+  <rect x="300" y="228" width="76" height="52" rx="12" fill="rgba(15,23,42,0.85)" stroke="#2dd4bf" stroke-width="1.5"/>
+  <circle cx="338" cy="248" r="10" fill="#5eead4" fill-opacity="0.35"/>
+  <path d="M56 268h48M56 284h32" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+  <circle cx="72" cy="88" r="6" fill="#f87171"/>
+  <circle cx="92" cy="88" r="6" fill="#fbbf24"/>
+  <circle cx="112" cy="88" r="6" fill="#4ade80"/>
+  <defs>
+    <linearGradient id="teleVidStroke" x1="24" y1="40" x2="396" y2="280" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5eead4"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.35"/>
+    </linearGradient>
+    <linearGradient id="teleVidScreen" x1="44" y1="60" x2="376" y2="260" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0f766e"/>
+      <stop offset="1" stop-color="#042f2e"/>
+    </linearGradient>
+  </defs>
+</svg>

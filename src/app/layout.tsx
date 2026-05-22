@@ -5,6 +5,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import "@tabler/icons-webfont/dist/tabler-icons.css";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import "../app/globals.scss";
+import { BRAND_LOGO_PUBLIC_PATH } from "@/lib/brandLogo";
 
 import ClientProviders from "./providers"; // 👈 our client wrapper
 import BootstrapJs from "@/core/common-components/bootstrap-js/bootstrapjs";
@@ -21,9 +22,9 @@ export const metadata: Metadata = {
   description:
     "Life Point Medical Centre EMR is a modern, secure, and responsive electronic medical records management system.",
   icons: {
-    icon: "life-point-logo.png",
-    shortcut: "life-point-logo.png",
-    apple: "life-point-logo.png",
+    icon: BRAND_LOGO_PUBLIC_PATH,
+    shortcut: BRAND_LOGO_PUBLIC_PATH,
+    apple: BRAND_LOGO_PUBLIC_PATH,
   },
 };
 

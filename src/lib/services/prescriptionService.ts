@@ -8,7 +8,8 @@ export interface PrescriptionFilters {
   patient?: string;
   doctor?: string;
   visit?: string;
-  status?: 'active' | 'dispensed' | 'cancelled';
+  status?: 'active' | 'dispensed' | 'cancelled' | '';
+  sort?: 'newest' | 'oldest';
 }
 
 export interface PrescriptionResponse {
@@ -65,6 +66,29 @@ export const prescriptionService = {
       throw new Error(error.error || 'Failed to fetch prescriptions');
     }
     
+    return response.json();
+  },
+
+  /** Full prescription history for a patient (all statuses, all prescribers, includes visit records). */
+  async getByPatient(
+    patientId: string,
+    filters: Omit<PrescriptionFilters, 'patient'> = {}
+  ): Promise<PrescriptionResponse & { summary?: { total: number; fromRecords: number; fromVisits: number } }> {
+    const params = new URLSearchParams();
+
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        params.append(key, String(value));
+      }
+    });
+
+    const response = await fetch(`/api/patients/${patientId}/prescriptions?${params.toString()}`);
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to fetch patient prescriptions');
+    }
+
     return response.json();
   },
 

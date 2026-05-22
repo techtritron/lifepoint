@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import PatientDetailsHeader from "./PatientDetailsHeader";
 import Link from "next/link";
 import { all_routes } from "@/router/all_routes";
+import { patientProfileHref } from "@/lib/utils/patientDetailsLinks";
 import ImageWithBasePath from "@/core/common-components/image-with-base-path";
 import CommonFooter from "@/core/common-components/common-footer/commonFooter";
 import { toast } from "react-toastify";
@@ -31,7 +32,8 @@ const PatientDetailsAppointmentsComponent = () => {
     try {
       setLoading(true);
       const response = await fetch(
-        `/api/appointments?patient=${patientId}&page=${currentPage}&limit=${limit}`
+        `/api/appointments?patient=${encodeURIComponent(patientId)}&page=${currentPage}&limit=${limit}`,
+        { credentials: 'include' }
       );
 
       if (!response.ok) {
@@ -39,7 +41,19 @@ const PatientDetailsAppointmentsComponent = () => {
       }
 
       const data = await response.json();
-      setAppointments(data.appointments || []);
+      let list = data.appointments || [];
+      if (sortOrder === 'newest') {
+        list = [...list].sort(
+          (a: { appointmentDate?: string }, b: { appointmentDate?: string }) =>
+            new Date(b.appointmentDate || 0).getTime() - new Date(a.appointmentDate || 0).getTime()
+        );
+      } else {
+        list = [...list].sort(
+          (a: { appointmentDate?: string }, b: { appointmentDate?: string }) =>
+            new Date(a.appointmentDate || 0).getTime() - new Date(b.appointmentDate || 0).getTime()
+        );
+      }
+      setAppointments(list);
       setTotalPages(data.pagination?.totalPages || 1);
       setTotalCount(data.pagination?.totalCount || 0);
     } catch (error: any) {
@@ -198,11 +212,11 @@ const PatientDetailsAppointmentsComponent = () => {
               </div>
             </div>
             <Link
-              href={all_routes.patients}
+              href={patientProfileHref(patientId)}
               className="fw-medium d-flex align-items-center"
             >
               <i className="ti ti-arrow-left me-1" />
-              Back to Patient
+              Back to profile
             </Link>
           </div>
 

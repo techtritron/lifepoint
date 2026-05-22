@@ -8,7 +8,7 @@ import { all_routes } from "@/router/all_routes";
 import { apiClient } from "@/lib/services/api-client";
 import { IVFCycle, IVFPatient } from "@/types/emr";
 
-type TabKey =
+export type IVFWorkspaceStageTab =
   | "overview"
   | "stimulation"
   | "monitoring"
@@ -17,7 +17,9 @@ type TabKey =
   | "transfer"
   | "outcome";
 
-const tabs: Array<{ key: TabKey; label: string }> = [
+type TabKey = IVFWorkspaceStageTab;
+
+export const IVF_WORKSPACE_STAGE_TABS: Array<{ key: IVFWorkspaceStageTab; label: string }> = [
   { key: "overview", label: "Overview" },
   { key: "stimulation", label: "Stimulation" },
   { key: "monitoring", label: "Monitoring" },
@@ -34,15 +36,28 @@ export default function IVFModule() {
 export function IVFModuleWorkspace({
   initialTab = "overview",
   title = "IVF Care Hub",
+  embedded = false,
+  controlledTab,
+  onControlledTabChange,
 }: {
   initialTab?: TabKey;
   title?: string;
+  /** Embed inside fertility cycle page — hides IVF registry chrome & outer layout wrapper. */
+  embedded?: boolean;
+  controlledTab?: IVFWorkspaceStageTab;
+  onControlledTabChange?: (tab: IVFWorkspaceStageTab) => void;
 }) {
   const { data: session, status: sessionStatus } = useSession();
   const [cycles, setCycles] = useState<IVFCycle[]>([]);
   const [ivfPatients, setIvfPatients] = useState<IVFPatient[]>([]);
   const [selectedCycleId, setSelectedCycleId] = useState<string>("");
-  const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
+  const [internalTab, setInternalTab] = useState<TabKey>(initialTab);
+  const activeTab = controlledTab !== undefined ? controlledTab : internalTab;
+  const hideCardTabs = embedded && controlledTab !== undefined;
+  const selectTab = (tab: TabKey) => {
+    onControlledTabChange?.(tab);
+    if (controlledTab === undefined) setInternalTab(tab);
+  };
   const [loading, setLoading] = useState(false);
   const [loadingPatients, setLoadingPatients] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -242,10 +257,10 @@ export function IVFModuleWorkspace({
     await fetchCycles();
   };
 
-  return (
+  const workspaceInner = (
     <>
-      <div className="page-wrapper">
-        <div className="content">
+      {!embedded && (
+          <>
           <div className="d-flex align-items-center justify-content-between gap-2 mb-4 flex-wrap">
             <div className="breadcrumb-arrow">
               <h4 className="mb-1">{title}</h4>
@@ -456,6 +471,8 @@ export function IVFModuleWorkspace({
               </form>
             </div>
           </div>
+          </>
+      )}
 
           <div className="card mb-3">
             <div className="card-body">
@@ -483,15 +500,20 @@ export function IVFModuleWorkspace({
           </div>
 
           <div className="card">
+            {!hideCardTabs && (
             <div className="card-header">
               <ul className="nav nav-tabs card-header-tabs">
-                {tabs.map((tab) => (
+                {IVF_WORKSPACE_STAGE_TABS.map((tab) => (
                   <li className="nav-item" key={tab.key}>
                     <button
                       className={`nav-link ${activeTab === tab.key ? "active" : ""}`}
-                      onClick={() => setActiveTab(tab.key)}
+                      onClick={() => selectTab(tab.key)}
                       type="button"
-                      disabled={initialTab !== "overview" && tab.key !== initialTab}
+                      disabled={
+                        controlledTab !== undefined
+                          ? false
+                          : initialTab !== "overview" && tab.key !== initialTab
+                      }
                     >
                       {tab.label}
                     </button>
@@ -499,6 +521,7 @@ export function IVFModuleWorkspace({
                 ))}
               </ul>
             </div>
+            )}
             <div className="card-body">
               {!selectedCycleId ? (
                 <p className="text-muted mb-0">Create/select an IVF cycle to continue.</p>
@@ -519,7 +542,15 @@ export function IVFModuleWorkspace({
               )}
             </div>
           </div>
-        </div>
+    </>
+  );
+
+  return embedded ? (
+    workspaceInner
+  ) : (
+    <>
+      <div className="page-wrapper">
+        <div className="content">{workspaceInner}</div>
         <CommonFooter />
       </div>
     </>

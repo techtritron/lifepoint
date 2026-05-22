@@ -21,12 +21,7 @@ export { getServerAuthSession as getServerSession };
 // Helper to get session with proper cookie handling for App Router
 async function getAppRouterSession() {
   try {
-    // Ensure cookies are read to establish session context
-    const cookieStore = await cookies();
-    const sessionToken = cookieStore.get('next-auth.session-token') || cookieStore.get('__Secure-next-auth.session-token');
-    
-    console.log('[getAppRouterSession] Session token exists:', !!sessionToken);
-    
+    await cookies();
     return await getServerSession(authOptions);
   } catch (error) {
     console.error('[getAppRouterSession] Error getting session:', error);
@@ -42,7 +37,6 @@ export async function requireAuth(
     const session = await getAppRouterSession();
 
     if (!session || !session.user) {
-      console.log('[requireAuth] No session found');
       return NextResponse.json(
         { error: 'Unauthorized. Please log in.' },
         { status: 401 }
@@ -66,10 +60,8 @@ export function checkRole(allowedRoles: UserRole[]) {
   ) => {
     try {
       const session = await getAppRouterSession();
-      console.log('[checkRole] Session retrieved:', session?.user?.email || 'No session');
 
       if (!session || !session.user) {
-        console.log('[checkRole] No valid session found');
         return NextResponse.json(
           { error: 'Unauthorized. Please log in.' },
           { status: 401 }
@@ -77,10 +69,8 @@ export function checkRole(allowedRoles: UserRole[]) {
       }
 
       const userRole = session.user.role as UserRole;
-      console.log('[checkRole] User role:', userRole, 'Allowed roles:', allowedRoles);
 
       if (!allowedRoles.includes(userRole)) {
-        console.log('[checkRole] User role not allowed');
         return NextResponse.json(
           { 
             error: 'Forbidden. You do not have permission to access this resource.',
@@ -91,7 +81,6 @@ export function checkRole(allowedRoles: UserRole[]) {
         );
       }
 
-      console.log('[checkRole] Access granted');
       return await handler(req, session);
     } catch (error) {
       console.error('[checkRole] Error:', error);

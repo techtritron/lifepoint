@@ -3,6 +3,7 @@ import dbConnect from '@/lib/dbConnect';
 import Pharmacy from '@/models/Pharmacy';
 import { checkRole, UserRole } from '@/lib/middleware/auth';
 import { applyBranchFilter } from '@/lib/utils/queryHelpers';
+import { pharmacyAllowsCrossBranch } from '@/lib/pharmacy/helpers';
 
 export async function GET(req: NextRequest) {
   return checkRole([UserRole.PHARMACY, UserRole.DOCTOR, UserRole.NURSE, UserRole.ADMIN, UserRole.BILLING])(
@@ -18,7 +19,8 @@ export async function GET(req: NextRequest) {
 
         const query: any = {
           isActive: true,
-          stock: { $gt: 0 }
+          stock: { $gt: 0 },
+          expiryDate: { $gt: new Date() },
         };
 
         if (search) {
@@ -33,7 +35,7 @@ export async function GET(req: NextRequest) {
           query.branchId = branchId;
         }
 
-        const allowCrossBranch = true;
+        const allowCrossBranch = pharmacyAllowsCrossBranch(session.user, searchParams);
         applyBranchFilter(query, session.user, allowCrossBranch);
 
         const products = await Pharmacy.find(query)

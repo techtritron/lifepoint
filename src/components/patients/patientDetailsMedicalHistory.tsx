@@ -2,18 +2,31 @@
 import Link from "next/link";
 import PatientDetailsHeader from "./PatientDetailsHeader";
 import { all_routes } from "@/router/all_routes";
+import { patientProfileHref } from "@/lib/utils/patientDetailsLinks";
 import CommonFooter from "@/core/common-components/common-footer/commonFooter";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { patientService } from "@/lib/services/patientService";
-import { IPatient } from "@/models/Patient";
+import { prescriptionService } from "@/lib/services/prescriptionService";
+type MedicalHistoryPatient = {
+  chronicConditions: string[];
+  allergies: string[];
+  medications: string[];
+  notes?: string;
+};
 import { toast } from "react-toastify";
+import { apiClient } from "@/lib/services/api-client";
+import {
+  normalizeStringArray,
+  extractMedicationsFromPrescriptions,
+  mergeMedicationLists,
+} from "@/lib/utils/patientMedicalHistory";
 
 const PatientDetailsMedicalHistoryComponent = () => {
   const searchParams = useSearchParams();
   const patientId = searchParams.get("id");
   
-  const [patient, setPatient] = useState<IPatient | null>(null);
+  const [patient, setPatient] = useState<MedicalHistoryPatient | null>(null);
   const [loading, setLoading] = useState(true);
   const [showEditModal, setShowEditModal] = useState(false);
   const [formData, setFormData] = useState({
@@ -23,6 +36,28 @@ const PatientDetailsMedicalHistoryComponent = () => {
     notes: "",
   });
   const [submitting, setSubmitting] = useState(false);
+  const [fertilityProfileId, setFertilityProfileId] = useState<string | null>(null);
+  const [prescriptionMedications, setPrescriptionMedications] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!patientId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await apiClient.get<{ profiles: Array<{ _id: string }> }>(
+          `/api/fertility/profiles?patientId=${encodeURIComponent(patientId)}&limit=1`,
+          { showErrorToast: false }
+        );
+        const first = res.profiles?.[0];
+        if (!cancelled) setFertilityProfileId(first?._id ? String(first._id) : null);
+      } catch {
+        if (!cancelled) setFertilityProfileId(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [patientId]);
 
   useEffect(() => {
     if (patientId) {
@@ -34,21 +69,42 @@ const PatientDetailsMedicalHistoryComponent = () => {
 
   const fetchPatientData = async () => {
     if (!patientId) return;
-    
+
     try {
       setLoading(true);
-      const response = await patientService.getById(patientId);
-      setPatient(response.patient);
-      
+      const [patientResponse, rxResponse] = await Promise.all([
+        patientService.getById(patientId),
+        prescriptionService.getByPatient(patientId, { limit: 100, sort: 'newest' }),
+      ]);
+
+      const p = patientResponse.patient;
+      const profileMeds = normalizeStringArray(p.medications);
+      const { prescriptionMedications: rxMedList } = mergeMedicationLists(
+        profileMeds,
+        extractMedicationsFromPrescriptions(rxResponse.prescriptions || [], {
+          excludeCancelled: true,
+          activeOnly: false,
+        })
+      );
+
+      setPrescriptionMedications(rxMedList);
+      setPatient({
+        ...p,
+        chronicConditions: normalizeStringArray(p.chronicConditions),
+        allergies: normalizeStringArray(p.allergies),
+        medications: profileMeds,
+      });
+
       setFormData({
-        chronicConditions: response.patient.chronicConditions || [],
-        medications: response.patient.medications || [],
-        allergies: response.patient.allergies || [],
-        notes: response.patient.notes || "",
+        chronicConditions: normalizeStringArray(p.chronicConditions),
+        medications: profileMeds,
+        allergies: normalizeStringArray(p.allergies),
+        notes: p.notes || "",
       });
     } catch (error: any) {
       console.error("Error fetching patient data:", error);
       toast.error(error.message || "Failed to fetch patient data");
+      setPrescriptionMedications([]);
     } finally {
       setLoading(false);
     }
@@ -57,14 +113,19 @@ const PatientDetailsMedicalHistoryComponent = () => {
   const handleOpenEditModal = () => {
     if (patient) {
       setFormData({
-        chronicConditions: patient.chronicConditions || [],
-        medications: patient.medications || [],
-        allergies: patient.allergies || [],
+        chronicConditions: normalizeStringArray(patient.chronicConditions),
+        medications: normalizeStringArray(patient.medications),
+        allergies: normalizeStringArray(patient.allergies),
         notes: patient.notes || "",
       });
       setShowEditModal(true);
     }
   };
+
+  const displayChronicConditions = normalizeStringArray(patient?.chronicConditions);
+  const displayMedications = normalizeStringArray(patient?.medications);
+  const displayAllergies = normalizeStringArray(patient?.allergies);
+  const displayNotes = patient?.notes || "";
 
   const handleCloseEditModal = () => {
     setShowEditModal(false);
@@ -150,11 +211,11 @@ const PatientDetailsMedicalHistoryComponent = () => {
               </div>
             </div>
             <Link
-              href={all_routes.patients}
+              href={patientProfileHref(patientId)}
               className="fw-medium d-flex align-items-center"
             >
               <i className="ti ti-arrow-left me-1" />
-              Back to Patient
+              Back to profile
             </Link>
           </div>
           {/* End Page Header */}
@@ -197,6 +258,26 @@ const PatientDetailsMedicalHistoryComponent = () => {
                 </div>
               ) : (
                 <div className="row g-4">
+                  {fertilityProfileId ? (
+                    <div className="col-12">
+                      <div className="alert alert-primary border-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                          <strong>Fertility / IVF case on file</strong>
+                          <span className="d-block small mb-0">
+                            Guided intake (marriage &amp; fertility history, menstrual &amp; parity, prior IVF/IUI,
+                            investigations, SOAP, and IVF plan) is documented in the IVF workspace — use the button to
+                            continue the consultation there.
+                          </span>
+                        </div>
+                        <Link
+                          href={`/fertility/patients/${fertilityProfileId}`}
+                          className="btn btn-sm btn-light text-primary fw-semibold text-nowrap"
+                        >
+                          Open IVF case file
+                        </Link>
+                      </div>
+                    </div>
+                  ) : null}
                   {/* Chronic Conditions */}
                   <div className="col-md-6">
                     <div className="card border h-100">
@@ -207,11 +288,11 @@ const PatientDetailsMedicalHistoryComponent = () => {
                         </h6>
                       </div>
                       <div className="card-body">
-                        {formData.chronicConditions.length === 0 ? (
+                        {displayChronicConditions.length === 0 ? (
                           <p className="text-muted mb-0">No chronic conditions recorded</p>
                         ) : (
                           <ul className="list-unstyled mb-0">
-                            {formData.chronicConditions.map((condition, index) => (
+                            {displayChronicConditions.map((condition, index) => (
                               <li key={index} className="mb-2">
                                 <i className="ti ti-point-filled text-primary me-1" />
                                 {condition}
@@ -233,17 +314,36 @@ const PatientDetailsMedicalHistoryComponent = () => {
                         </h6>
                       </div>
                       <div className="card-body">
-                        {formData.medications.length === 0 ? (
+                        {displayMedications.length === 0 && prescriptionMedications.length === 0 ? (
                           <p className="text-muted mb-0">No medications recorded</p>
                         ) : (
-                          <ul className="list-unstyled mb-0">
-                            {formData.medications.map((medication, index) => (
-                              <li key={index} className="mb-2">
-                                <i className="ti ti-point-filled text-success me-1" />
-                                {medication}
-                              </li>
-                            ))}
-                          </ul>
+                          <>
+                            {displayMedications.length > 0 && (
+                              <ul className="list-unstyled mb-0">
+                                {displayMedications.map((medication, index) => (
+                                  <li key={`profile-${index}`} className="mb-2">
+                                    <i className="ti ti-point-filled text-success me-1" />
+                                    {medication}
+                                    <span className="badge badge-soft-secondary ms-2 fs-11">Chart</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                            {prescriptionMedications.length > 0 && (
+                              <div className={displayMedications.length > 0 ? "mt-3 pt-3 border-top" : ""}>
+                                <p className="fs-12 text-muted mb-2">From prescriptions (active / dispensed)</p>
+                                <ul className="list-unstyled mb-0">
+                                  {prescriptionMedications.map((medication, index) => (
+                                    <li key={`rx-${index}`} className="mb-2">
+                                      <i className="ti ti-point-filled text-primary me-1" />
+                                      {medication}
+                                      <span className="badge badge-soft-info ms-2 fs-11">Rx</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                          </>
                         )}
                       </div>
                     </div>
@@ -259,11 +359,11 @@ const PatientDetailsMedicalHistoryComponent = () => {
                         </h6>
                       </div>
                       <div className="card-body">
-                        {formData.allergies.length === 0 ? (
+                        {displayAllergies.length === 0 ? (
                           <p className="text-muted mb-0">No allergies recorded</p>
                         ) : (
                           <ul className="list-unstyled mb-0">
-                            {formData.allergies.map((allergy, index) => (
+                            {displayAllergies.map((allergy, index) => (
                               <li key={index} className="mb-2">
                                 <i className="ti ti-point-filled text-warning me-1" />
                                 {allergy}
@@ -285,10 +385,10 @@ const PatientDetailsMedicalHistoryComponent = () => {
                         </h6>
                       </div>
                       <div className="card-body">
-                        {!formData.notes ? (
+                        {!displayNotes ? (
                           <p className="text-muted mb-0">No medical notes recorded</p>
                         ) : (
-                          <p className="mb-0">{formData.notes}</p>
+                          <p className="mb-0">{displayNotes}</p>
                         )}
                       </div>
                     </div>

@@ -21,6 +21,8 @@ interface QueueTableProps {
   onOpenAdmitModal?: (visit: PatientVisit) => void;
   onOpenRecordModal?: (visit: PatientVisit) => void;
   onOpenHandoffModal?: (visit: PatientVisit) => void;
+  /** Doctor: recall from lab/pharmacy and open consultation editor */
+  onRecallToDoctor?: (visit: PatientVisit) => void;
   onOpenReassignModal?: (visit: PatientVisit) => void;
 }
 
@@ -37,6 +39,7 @@ export default function QueueTable({
   onOpenAdmitModal,
   onOpenRecordModal,
   onOpenHandoffModal,
+  onRecallToDoctor,
   onOpenReassignModal
 }: QueueTableProps) {
   const { data: session } = useSession();
@@ -147,11 +150,15 @@ export default function QueueTable({
     const isPharmacy = userRole === UserRole.PHARMACY;
     const isBilling = userRole === UserRole.BILLING;
     const isFrontDesk = userRole === UserRole.FRONT_DESK;
-    const hasNurseClockedIn = !!visit.stages.nurse?.clockedInAt;
-    const hasDoctorClockedIn = !!visit.stages.doctor?.clockedInAt;
-    const hasLabClockedIn = !!visit.stages.lab?.clockedInAt;
-    const hasPharmacyClockedIn = !!visit.stages.pharmacy?.clockedInAt;
-    const hasBillingClockedIn = !!visit.stages.billing?.clockedInAt;
+    const hasNurseClockedIn =
+      !!visit.stages.nurse?.clockedInAt && !visit.stages.nurse?.clockedOutAt;
+    const hasDoctorClockedIn =
+      !!visit.stages.doctor?.clockedInAt && !visit.stages.doctor?.clockedOutAt;
+    const hasLabClockedIn = !!visit.stages.lab?.clockedInAt && !visit.stages.lab?.clockedOutAt;
+    const hasPharmacyClockedIn =
+      !!visit.stages.pharmacy?.clockedInAt && !visit.stages.pharmacy?.clockedOutAt;
+    const hasBillingClockedIn =
+      !!visit.stages.billing?.clockedInAt && !visit.stages.billing?.clockedOutAt;
 
     // Nurse queue - show clock in if not clocked in yet
     if (isNurse && visit.currentStage === 'nurse' && !hasNurseClockedIn) {
@@ -212,7 +219,7 @@ export default function QueueTable({
       );
     }
 
-    // Doctor viewing pharmacy patients - show callback button
+    // Doctor viewing pharmacy patients - recall to edit prescriptions
     if (isDoctor && visit.currentStage === 'pharmacy') {
       return (
         <>
@@ -226,17 +233,17 @@ export default function QueueTable({
           </button>
           <button
             className="btn btn-sm btn-warning"
-            onClick={() => onOpenHandoffModal?.(visit)}
-            title="Callback patient to doctor for prescription changes"
+            onClick={() => (onRecallToDoctor || onOpenHandoffModal)?.(visit)}
+            title="Recall to doctor to update prescriptions and orders"
           >
             <i className="ti ti-arrow-back me-1"></i>
-            Callback
+            Recall &amp; edit
           </button>
         </>
       );
     }
 
-    // Doctor viewing lab patients - show callback button
+    // Doctor viewing lab patients - recall to edit lab orders
     if (isDoctor && visit.currentStage === 'lab') {
       return (
         <>
@@ -250,11 +257,11 @@ export default function QueueTable({
           </button>
           <button
             className="btn btn-sm btn-warning"
-            onClick={() => onOpenHandoffModal?.(visit)}
-            title="Callback patient to doctor for lab test changes"
+            onClick={() => (onRecallToDoctor || onOpenHandoffModal)?.(visit)}
+            title="Recall to doctor to update lab orders and consultation"
           >
             <i className="ti ti-arrow-back me-1"></i>
-            Callback
+            Recall &amp; edit
           </button>
         </>
       );

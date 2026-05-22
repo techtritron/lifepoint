@@ -3,6 +3,7 @@
 import AutoBreadcrumb from "@/core/common-components/breadcrumb/AutoBreadcrumb";
 import CommonFooter from "@/core/common-components/common-footer/commonFooter";
 import ImageWithBasePath from "@/core/common-components/image-with-base-path";
+import { BRAND_LOGO_IMAGE_SRC } from "@/lib/brandLogo";
 import { all_routes } from "@/router/all_routes";
 import Link from "next/link";
 
@@ -630,7 +631,7 @@ const UiModalsComponent = () => {
                             >
                               <span>
                                 <ImageWithBasePath
-                                  src="assets/img/logo-dark.svg"
+                                  src={BRAND_LOGO_IMAGE_SRC}
                                   alt="dark logo"
                                   height={33}
                                 />
@@ -642,7 +643,7 @@ const UiModalsComponent = () => {
                             >
                               <span>
                                 <ImageWithBasePath
-                                  src="assets/img/logo.svg"
+                                  src={BRAND_LOGO_IMAGE_SRC}
                                   alt="logo"
                                   height={33}
                                 />
@@ -736,7 +737,7 @@ const UiModalsComponent = () => {
                             >
                               <span>
                                 <ImageWithBasePath
-                                  src="assets/img/logo-dark.svg"
+                                  src={BRAND_LOGO_IMAGE_SRC}
                                   alt="dark logo"
                                   height={33}
                                 />
@@ -748,7 +749,7 @@ const UiModalsComponent = () => {
                             >
                               <span>
                                 <ImageWithBasePath
-                                  src="assets/img/logo.svg"
+                                  src={BRAND_LOGO_IMAGE_SRC}
                                   alt="logo"
                                   height={33}
                                 />

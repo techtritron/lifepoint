@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import ImageWithBasePath from "@/core/common-components/image-with-base-path";
+import { BRAND_LOGO_IMAGE_SRC } from "@/lib/brandLogo";
 
 interface BillingItem {
   description: string;
@@ -196,12 +197,12 @@ const BillingViewModal = ({ record, onClose }: BillingViewModalProps) => {
                 <div className="d-flex align-items-center justify-content-between mb-4">
                   <div className="">
                     <ImageWithBasePath
-                      src="assets/img/lifepoint-logo-dark.svg"
+                      src={BRAND_LOGO_IMAGE_SRC}
                       className="invoice-logo"
                       alt="Life Point Medical Centre"
                     />
                     <ImageWithBasePath
-                      src="assets/img/lifepoint-logo.svg"
+                      src={BRAND_LOGO_IMAGE_SRC}
                       className="invoice-logo-white"
                       alt="Life Point Medical Centre"
                     />

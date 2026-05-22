@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { signIn, useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import { BRAND_LOGO_PUBLIC_PATH } from '@/lib/brandLogo';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -165,10 +166,10 @@ export default function LoginPage() {
             <div className="login-hero-content">
               <div className="text-center">
                 <Image
-                  src="/life-point-logo.png"
+                  src={BRAND_LOGO_PUBLIC_PATH}
                   alt="Life Point Medical Centre"
-                  width={120}
-                  height={120}
+                  width={88}
+                  height={88}
                   className="mb-3 mb-lg-4 login-logo"
                   priority={true}
                 />
@@ -187,10 +188,10 @@ export default function LoginPage() {
           <div className="login-form-container w-100 p-3 p-sm-4">
             <div className="text-center mb-3 mb-md-4 d-md-none">
               <Image
-                src="/life-point-logo.png"
+                src={BRAND_LOGO_PUBLIC_PATH}
                 alt="Life Point Medical Centre"
-                width={70}
-                height={70}
+                width={56}
+                height={56}
                 className="mb-3 mobile-logo"
                 priority={true}
               />
@@ -318,6 +319,16 @@ export default function LoginPage() {
                 )}
               </button>
             </form>
+            <p className="text-center text-muted small mt-3 mb-0">
+              Need an online visit?{' '}
+              <a
+                href="/telemedicine"
+                className="text-decoration-none fw-semibold"
+                style={{ color: 'var(--lifepoint-blue)' }}
+              >
+                Book telemedicine
+              </a>
+            </p>
           </div>
         </div>
       </div>
@@ -392,9 +403,16 @@ export default function LoginPage() {
           font-size: 1.1rem;
         }
 
+        .login-logo {
+          width: 88px;
+          height: 88px;
+          object-fit: contain;
+        }
+
         .mobile-logo {
-          width: 70px;
-          height: 70px;
+          width: 56px;
+          height: 56px;
+          object-fit: contain;
         }
 
         .mobile-title {
@@ -445,8 +463,8 @@ export default function LoginPage() {
           }
 
           .mobile-logo {
-            width: 60px;
-            height: 60px;
+            width: 48px;
+            height: 48px;
           }
 
           .mobile-title {
@@ -484,8 +502,8 @@ export default function LoginPage() {
           }
 
           .login-logo {
-            width: 80px;
-            height: 80px;
+            width: 64px;
+            height: 64px;
           }
 
           .login-hero-title {

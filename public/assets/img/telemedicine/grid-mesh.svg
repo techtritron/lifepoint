@@ -1,0 +1,10 @@
+<svg width="800" height="600" viewBox="0 0 800 600" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <pattern id="teleGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" stroke="white" stroke-opacity="0.08"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="600" fill="url(#teleGrid)"/>
+  <path d="M0 420 Q200 360 400 400 T800 380" stroke="#2dd4bf" stroke-opacity="0.25" stroke-width="1.5" fill="none"/>
+  <path d="M0 480 Q250 520 500 460 T800 500" stroke="#67e8f9" stroke-opacity="0.15" stroke-width="1" fill="none"/>
+</svg>

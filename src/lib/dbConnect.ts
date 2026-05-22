@@ -34,6 +34,9 @@ async function dbConnect(): Promise<typeof mongoose> {
   if (!cached.promise) {
     const opts = {
       bufferCommands: false,
+      maxPoolSize: 25,
+      serverSelectionTimeoutMS: 12_000,
+      socketTimeoutMS: 45_000,
     };
 
     cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongoose) => {

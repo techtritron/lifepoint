@@ -316,6 +316,86 @@ After setting up environment variables, verify:
 
 ---
 
+## 💻 Public telemedicine (`/telemedicine`) & staff queue
+
+Customer booking at **`/telemedicine`** (no staff login). Staff confirm payment and assign a doctor under **`/telemedicine-queue`** (requires **Appointments** module). The patient receives a **Nodemailer** email with confirmation, assigned clinician, date/time, and a **join link** to **`/telemedicine/join/[token]`** for an **in-browser WebRTC** video session (same signaling pattern as internal staff calls; optional TURN via env). When SMTP is configured, after the visit the patient may receive **one** automated **thank-you** email if they actually joined the video session.
+
+**Local dev:** if the app feels stuck with several tabs open, avoid running heavy work in every tab at once. The dev server shares one Node process; telemedicine polling pauses when a tab is in the background. Prefer **one** meeting tab plus the dashboard, or run `npm run dev` with Webpack instead of Turbopack if needed (`next dev --webpack -p 3002`).
+
+### Public UI & bank details (`NEXT_PUBLIC_*`)
+
+| Variable | Required | Default | Purpose |
+|----------|----------|---------|---------|
+| `NEXT_PUBLIC_TELEMED_BANK_NAME` | No | Life Point placeholder | Bank name shown to patients |
+| `NEXT_PUBLIC_TELEMED_ACCOUNT_NAME` | No | Life Point placeholder | Account name |
+| `NEXT_PUBLIC_TELEMED_ACCOUNT_NUMBER` | No | `0123456789` | Account number to pay |
+| `NEXT_PUBLIC_TELEMED_SORT_CODE` | No | empty | Optional sort code |
+| `NEXT_PUBLIC_TELEMED_SWIFT` | No | empty | Optional SWIFT/BIC |
+| `NEXT_PUBLIC_TELEMED_PAYMENT_NOTE` | No | Narration reminder | Short note under bank details |
+| `NEXT_PUBLIC_TELEMED_PRICE_PHYSICIAN` | No | `25000` | General physician consult (NGN) |
+| `NEXT_PUBLIC_TELEMED_PRICE_GYNAE` | No | `35000` | Gynaecology (NGN) |
+| `NEXT_PUBLIC_TELEMED_PRICE_PAEDS` | No | `30000` | Paediatrics (NGN) |
+| `NEXT_PUBLIC_TELEMED_PRICE_MENTAL` | No | `40000` | Mental health (NGN) |
+| `NEXT_PUBLIC_TELEMED_PRICE_FOLLOWUP` | No | `15000` | Follow-up / results (NGN) |
+| `NEXT_PUBLIC_WEBRTC_ICE_SERVERS` | No | empty | JSON array of extra `RTCIceServer` objects (e.g. TURN) appended to default STUN — same as staff internal video |
+| `OPENAI_API_KEY` | No | — | **Staff telemedicine “Visit notes”**: enables **AI polish** / **SOAP** on the clinician video page (`/telemedicine-queue/video/…`). Without it, the app still formats bullets locally. |
+| `OPENAI_TELEMED_MODEL` | No | `gpt-4o-mini` | Optional override for that AI route. |
+
+### Email (patient invite after staff confirmation)
+
+Uses **Gmail SMTP** (or any SMTP). For Gmail, create an [App Password](https://support.google.com/accounts/answer/185833) and set:
+
+| Variable | Required | Purpose |
+|----------|----------|---------|
+| `SMTP_HOST` | No | Default `smtp.gmail.com` |
+| `SMTP_PORT` | No | Default **`465`** (implicit TLS). **`587`** (STARTTLS) is also supported — the app forces the correct TLS mode for each port. |
+| `SMTP_SECURE` | No | Only override if you know your provider: for **port 587** use `false` or leave unset (recommended). For **465**, leave unset for TLS. |
+| `SMTP_USER` | **Yes** for email | Gmail address (e.g. `clinic@gmail.com`). Aliases: `SMTP_EMAIL`, `GMAIL_USER`, `EMAIL_USER`. |
+| `SMTP_PASS` or `GMAIL_APP_PASSWORD` | **Yes** for email | 16-character app password (not your normal Gmail password). Spaces in the app password are stripped automatically. Alias: `EMAIL_PASSWORD`. |
+| `SMTP_FROM` | No | `"Life Point" <you@gmail.com>` — defaults to `SMTP_USER`. **Gmail** usually requires the visible From address to be that mailbox or a configured “Send mail as” alias. |
+
+**Post-visit thank-you:** When the patient’s browser reaches a **connected** WebRTC session, the booking records attendance. After the call ends and the session had reached **live**, the server sends **at most one** thank-you message to the patient using these same SMTP settings (no extra env vars). If SMTP is not configured, the visit still works; the thank-you is skipped.
+
+**Common failures**
+
+- **Port 587 + wrong TLS:** If you set `SMTP_PORT=587`, do **not** set `SMTP_SECURE=true` (older defaults broke STARTTLS). Leave `SMTP_SECURE` unset; the server uses `secure: false` and `requireTLS: true` for 587.
+- **Quoted secrets:** Wrapping the app password in quotes in `.env` is fine; outer quotes are stripped.
+- **Wrong password:** Normal Gmail password does not work; use an App Password with 2-Step Verification enabled.
+- **Logo in HTML emails:** Images load from your public site URL (`NEXTAUTH_URL` / `VERCEL_URL` / request host). Set **`NEXTAUTH_URL`** to your production `https://…` so logo and links resolve on Vercel.
+
+If SMTP is missing, staff can still confirm the booking; the API returns a **`joinUrlPreview`** so you can copy the link to the patient manually.
+
+### Scheduled patient emails (birthday & new month)
+
+Automated sends use the same SMTP settings. Add a **secret** and call the cron route once per day (Vercel Cron is configured in `vercel.json` at **07:00 UTC**; adjust the schedule as needed).
+
+| Variable | Required | Purpose |
+|----------|----------|---------|
+| `CRON_SECRET` | **Yes** for cron | Long random string; requests must send `Authorization: Bearer <CRON_SECRET>` **or** `?secret=<CRON_SECRET>` |
+| `PATIENT_EMAIL_TZ` | No | IANA timezone for “today” and the 1st-of-month check (default **`Africa/Lagos`**) |
+
+**Endpoint:** `GET` or `POST` `/api/cron/patient-milestone-emails`
+
+- **Birthday:** patients with `dateOfBirth`, active, with email — at most once per **calendar year** per patient (`lastBirthdayEmailYear`).
+- **New month:** on the **1st** of each month (in `PATIENT_EMAIL_TZ`), sends a “happy new month” email to active patients with email who have not yet received that month’s message (`lastNewMonthEmailKey` = `YYYY-MM`).
+
+**Welcome email:** when staff creates a patient via `POST /api/patients`, if `email` is set and SMTP is configured, a **branded welcome** message is sent automatically (failures are logged; registration still succeeds).
+
+### Data
+
+Bookings live in MongoDB collection **`telemedicine_bookings`** (fields include optional **`hospitalPatientId`** when the patient already has an EMR record, or onboarding fields **`gender`**, **`address`**, **`country`**, **`emergencyContact*`** for new patients — staff confirmation creates a **`Patient`** and sets **`hospitalPatientId`** to the generated **`patientId`**; also `joinToken`, `assignedDoctorId`, `patientJoinEmailSentAt` after confirmation, **`patientAttendedVideoAt`** when the patient connects to video, **`postVisitThankYouSentAt`** after the one-time thank-you email, and **`staffVisitNotes`** / **`staffVisitNotesUpdatedAt`** when the clinician saves notes from the video room).
+
+---
+
+## 🚀 Deployment (Vercel & Render)
+
+This project is **one Next.js app** (pages **and** `src/app/api/*` in the same process). **Recommended:** deploy the **entire repo on Vercel**, set **all** server and `NEXT_PUBLIC_*` env vars there, and use **`NEXTAUTH_URL`** = your production URL (`https://your-domain.com` or `https://xxx.vercel.app`).
+
+- **Vercel:** Import Git repo → Framework **Next.js** → set **Environment Variables** (Production + Preview as needed) → deploy. Ensure **`NEXTAUTH_URL`** matches the site URL so email links and auth callbacks are correct.
+- **Render:** Only needed if you host **this same** Next app as a **Web Service** (build `npm install && npm run build`, start `npm start`). There is **no separate Node API** in this repo to put on Render while the UI lives on Vercel without a custom split; using **Vercel alone** is the straightforward path.
+
+---
+
 ## 📚 Additional Resources
 
 - **MongoDB Atlas Setup:** See `MONGODB_SETUP.md`
@@ -339,10 +419,17 @@ After setting up environment variables, verify:
 | `NODE_ENV` | ❌ No | `development` | Environment mode |
 | `ALLOWED_ORIGINS` | ⚠️ Production | None | CORS configuration |
 | `REPLIT_DEV_DOMAIN` | ❌ No | None | Replit auto-detection |
+| `NEXT_PUBLIC_WEBRTC_ICE_SERVERS` | ❌ No | empty | Optional TURN / extra ICE JSON for telemedicine WebRTC |
+| `OPENAI_API_KEY` | ❌ No | — | Optional: AI polish for staff telemedicine visit notes |
+| `SMTP_USER` / `SMTP_PASS` (or `GMAIL_APP_PASSWORD`, `SMTP_EMAIL`, `GMAIL_USER`) | ⚠️ For patient emails | None | Welcome, telemedicine, birthday, new-month |
+| `SMTP_FROM` | ❌ No | `SMTP_USER` | From address for telemed email |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` | ❌ No | Gmail defaults | SMTP transport |
+| `CRON_SECRET` | ⚠️ For birthday/month cron | None | Secures `/api/cron/patient-milestone-emails` |
+| `PATIENT_EMAIL_TZ` | ❌ No | `Africa/Lagos` | Timezone for birthday / 1st-of-month logic |
 
 *Auto-detected in Replit if `REPLIT_DEV_DOMAIN` is set
 
 ---
 
-**Last Updated:** December 2024
+**Last Updated:** May 2026
 

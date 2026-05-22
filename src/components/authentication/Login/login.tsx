@@ -1,6 +1,7 @@
 "use client";
 
 import ImageWithBasePath from "@/core/common-components/image-with-base-path";
+import { BRAND_LOGO_IMAGE_SRC } from "@/lib/brandLogo";
 import { all_routes } from "@/router/all_routes";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -82,7 +83,7 @@ const LoginComponent = () => {
                           <div className="mb-4">
                             <Link href={all_routes.dashboard} className="logo">
                               <ImageWithBasePath
-                                src="life-point-logo.png"
+                                src={BRAND_LOGO_IMAGE_SRC}
                                 className="img-fluid logo"
                                 alt="Life Point Medical Centre"
                               />

@@ -13,6 +13,10 @@ const AppointmentModal = lazy(() => import("./modal/appointmentModal"));
 
 interface AppointmentData {
   _id: string;
+  /** Confirmed online telemedicine visit (merged from telemedicine_bookings) */
+  isTelemedicine?: boolean;
+  /** Staff WebRTC room path, e.g. `/telemedicine-queue/video/...` */
+  staffVideoPath?: string;
   appointmentNumber: string;
   patientId: {
     _id: string;
@@ -362,18 +366,35 @@ const AppointmentComponent = () => {
                       appointments.map((appointment) => (
                         <tr key={appointment._id}>
                           <td>
-                            <Link
-                              href="#"
-                              data-bs-toggle="modal"
-                              data-bs-target="#view_modal"
-                              onClick={() => handleViewAppointment(appointment)}
-                            >
-                              {appointment.appointmentNumber}
-                            </Link>
+                            {appointment.isTelemedicine && appointment.staffVideoPath ? (
+                              <div className="d-flex flex-column gap-1">
+                                <span className="font-monospace small fw-semibold">{appointment.appointmentNumber}</span>
+                                <span className="badge bg-info text-dark align-self-start" style={{ fontSize: '0.65rem' }}>
+                                  Video visit
+                                </span>
+                                <Link
+                                  href={appointment.staffVideoPath}
+                                  className="small text-primary fw-semibold"
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  Open staff video room →
+                                </Link>
+                              </div>
+                            ) : (
+                              <Link
+                                href="#"
+                                data-bs-toggle="modal"
+                                data-bs-target="#view_modal"
+                                onClick={() => handleViewAppointment(appointment)}
+                              >
+                                {appointment.appointmentNumber}
+                              </Link>
+                            )}
                           </td>
                           <td>
                             <div className="d-flex align-items-center">
-                              {appointment.patientId?._id && (
+                              {appointment.patientId?._id ? (
                                 <Link
                                   href={`${all_routes.patientDetails}?id=${appointment.patientId._id}`}
                                   className="avatar avatar-xs me-2"
@@ -384,7 +405,7 @@ const AppointmentComponent = () => {
                                     className="rounded"
                                   />
                                 </Link>
-                              )}
+                              ) : null}
                               <div>
                                 <h6 className="fs-14 mb-0 fw-medium">
                                   {appointment.patientId?._id ? (
@@ -392,10 +413,17 @@ const AppointmentComponent = () => {
                                       {appointment.patientId?.firstName} {appointment.patientId?.lastName}
                                     </Link>
                                   ) : (
-                                    <span>N/A</span>
+                                    <span>
+                                      {appointment.patientId?.firstName} {appointment.patientId?.lastName}
+                                    </span>
                                   )}
                                 </h6>
                                 <span className="fs-12 text-muted">{appointment.patientId?.patientId || 'N/A'}</span>
+                                {appointment.patientId?.email ? (
+                                  <span className="fs-11 text-muted d-block text-truncate" style={{ maxWidth: 180 }}>
+                                    {appointment.patientId.email}
+                                  </span>
+                                ) : null}
                               </div>
                             </div>
                           </td>
@@ -448,86 +476,101 @@ const AppointmentComponent = () => {
                             </td>
                           )}
                           <td className="text-end">
-                            <div className="d-flex gap-2 justify-content-end">
-                              <Link
-                                href="#"
-                                className="btn btn-sm btn-icon btn-light"
-                                data-bs-toggle="modal"
-                                data-bs-target="#view_modal"
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  handleViewAppointment(appointment);
-                                }}
-                                title="View Details"
-                              >
-                                <i className="ti ti-eye" />
-                              </Link>
-                              {can('appointment:update') && (
-                                userRole === 'DOCTOR' 
-                                  ? appointment.doctorId?._id === session?.user?.id && (
-                                      <Link
-                                        href="#"
-                                        className="btn btn-sm btn-icon btn-light"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#edit_modal"
-                                        onClick={(e) => {
-                                          e.preventDefault();
-                                          handleEditAppointment(appointment._id);
-                                        }}
-                                        title="Edit"
-                                      >
-                                        <i className="ti ti-edit" />
-                                      </Link>
-                                    )
-                                  : canEditResource(appointment.doctorId?._id) && (
-                                      <Link
-                                        href="#"
-                                        className="btn btn-sm btn-icon btn-light"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#edit_modal"
-                                        onClick={(e) => {
-                                          e.preventDefault();
-                                          handleEditAppointment(appointment._id);
-                                        }}
-                                        title="Edit"
-                                      >
-                                        <i className="ti ti-edit" />
-                                      </Link>
-                                    )
-                              )}
-                              {userRole === 'DOCTOR' && appointment.doctorId?._id === session?.user?.id && (
+                            <div className="d-flex gap-2 justify-content-end flex-wrap">
+                              {appointment.isTelemedicine && appointment.staffVideoPath ? (
                                 <Link
-                                  href={`${all_routes.doctorQueue}`}
-                                  className="btn btn-sm btn-icon btn-light"
-                                  title="View in Queue"
+                                  href={appointment.staffVideoPath}
+                                  className="btn btn-sm btn-primary"
+                                  title="Join as clinician (WebRTC)"
+                                  target="_blank"
+                                  rel="noopener noreferrer"
                                 >
-                                  <i className="ti ti-stethoscope" />
+                                  <i className="ti ti-video me-1" />
+                                  Video room
                                 </Link>
-                              )}
-                              {can('appointment:delete') && (
-                                userRole === 'DOCTOR'
-                                  ? appointment.doctorId?._id === session?.user?.id && (
-                                      <button
-                                        onClick={() => setDeleteConfirmId(appointment._id)}
-                                        className="btn btn-sm btn-icon btn-light"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#delete_modal"
-                                        title="Delete"
-                                      >
-                                        <i className="ti ti-trash" />
-                                      </button>
-                                    )
-                                  : canEditResource(appointment.doctorId?._id) && (
-                                      <button
-                                        onClick={() => setDeleteConfirmId(appointment._id)}
-                                        className="btn btn-sm btn-icon btn-light"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#delete_modal"
-                                        title="Delete"
-                                      >
-                                        <i className="ti ti-trash" />
-                                      </button>
-                                    )
+                              ) : (
+                                <>
+                                  <Link
+                                    href="#"
+                                    className="btn btn-sm btn-icon btn-light"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#view_modal"
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      handleViewAppointment(appointment);
+                                    }}
+                                    title="View Details"
+                                  >
+                                    <i className="ti ti-eye" />
+                                  </Link>
+                                  {can('appointment:update') && (
+                                    userRole === 'DOCTOR'
+                                      ? appointment.doctorId?._id === session?.user?.id && (
+                                          <Link
+                                            href="#"
+                                            className="btn btn-sm btn-icon btn-light"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#edit_modal"
+                                            onClick={(e) => {
+                                              e.preventDefault();
+                                              handleEditAppointment(appointment._id);
+                                            }}
+                                            title="Edit"
+                                          >
+                                            <i className="ti ti-edit" />
+                                          </Link>
+                                        )
+                                      : canEditResource(appointment.doctorId?._id) && (
+                                          <Link
+                                            href="#"
+                                            className="btn btn-sm btn-icon btn-light"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#edit_modal"
+                                            onClick={(e) => {
+                                              e.preventDefault();
+                                              handleEditAppointment(appointment._id);
+                                            }}
+                                            title="Edit"
+                                          >
+                                            <i className="ti ti-edit" />
+                                          </Link>
+                                        )
+                                  )}
+                                  {userRole === 'DOCTOR' && appointment.doctorId?._id === session?.user?.id && (
+                                    <Link
+                                      href={`${all_routes.doctorQueue}`}
+                                      className="btn btn-sm btn-icon btn-light"
+                                      title="View in Queue"
+                                    >
+                                      <i className="ti ti-stethoscope" />
+                                    </Link>
+                                  )}
+                                  {can('appointment:delete') && (
+                                    userRole === 'DOCTOR'
+                                      ? appointment.doctorId?._id === session?.user?.id && (
+                                          <button
+                                            onClick={() => setDeleteConfirmId(appointment._id)}
+                                            className="btn btn-sm btn-icon btn-light"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#delete_modal"
+                                            title="Delete"
+                                          >
+                                            <i className="ti ti-trash" />
+                                          </button>
+                                        )
+                                      : canEditResource(appointment.doctorId?._id) && (
+                                          <button
+                                            onClick={() => setDeleteConfirmId(appointment._id)}
+                                            className="btn btn-sm btn-icon btn-light"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#delete_modal"
+                                            title="Delete"
+                                          >
+                                            <i className="ti ti-trash" />
+                                          </button>
+                                        )
+                                  )}
+                                </>
                               )}
                             </div>
                           </td>

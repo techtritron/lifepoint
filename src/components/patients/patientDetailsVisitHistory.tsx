@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import PatientDetailsHeader from "./PatientDetailsHeader";
 import { all_routes } from "@/router/all_routes";
+import { patientProfileHref } from "@/lib/utils/patientDetailsLinks";
 import CommonFooter from "@/core/common-components/common-footer/commonFooter";
 import { visitService } from "@/lib/services/visitService";
 import { IPatientVisit } from "@/models/PatientVisit";
@@ -40,6 +41,7 @@ const PatientDetailsVisitHistoryComponent = () => {
         patient: patientId,
         page: currentPage,
         limit: limit,
+        sort: sortOrder,
       });
 
       setVisits(response.visits || []);
@@ -115,6 +117,15 @@ const PatientDetailsVisitHistoryComponent = () => {
 
   const getStageLabel = (stage: string) => {
     return stage.split("_").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
+  };
+
+  const getVisitDoctorName = (visit: IPatientVisit & { doctor?: { name?: string }; assignedDoctor?: { firstName?: string; lastName?: string } }) => {
+    if (visit.doctor?.name) return visit.doctor.name;
+    const assigned = visit.assignedDoctor;
+    if (assigned && typeof assigned === "object") {
+      return `${assigned.firstName || ""} ${assigned.lastName || ""}`.trim() || "Unassigned";
+    }
+    return "Unassigned";
   };
 
   const handleOpenViewModal = (visit: IPatientVisit) => {
@@ -253,11 +264,11 @@ const PatientDetailsVisitHistoryComponent = () => {
               </div>
             </div>
             <Link
-              href={all_routes.patients}
+              href={patientProfileHref(patientId)}
               className="fw-medium d-flex align-items-center"
             >
               <i className="ti ti-arrow-left me-1" />
-              Back to Patient
+              Back to profile
             </Link>
           </div>
 
@@ -344,6 +355,7 @@ const PatientDetailsVisitHistoryComponent = () => {
                         <tr>
                           <th>Visit Number</th>
                           <th>Visit Date</th>
+                          <th>Doctor</th>
                           <th>Current Stage</th>
                           <th>Status</th>
                           <th>Actions</th>
@@ -357,13 +369,14 @@ const PatientDetailsVisitHistoryComponent = () => {
                                 href="#"
                                 onClick={(e) => {
                                   e.preventDefault();
-                                  toast.info("View visit details will be implemented soon");
+                                  handleOpenViewModal(visit);
                                 }}
                               >
                                 {visit.visitNumber}
                               </Link>
                             </td>
                             <td>{formatDateTime(visit.visitDate)}</td>
+                            <td>{getVisitDoctorName(visit as IPatientVisit & { doctor?: { name?: string }; assignedDoctor?: { firstName?: string; lastName?: string } })}</td>
                             <td>
                               <span className={getStageBadgeClass(visit.currentStage)}>
                                 {getStageLabel(visit.currentStage)}

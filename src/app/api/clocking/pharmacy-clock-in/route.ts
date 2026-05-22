@@ -4,9 +4,13 @@ import PatientVisit from '@/models/PatientVisit';
 import Prescription from '@/models/Prescription';
 import { requireAuth, UserRole } from '@/lib/middleware/auth';
 import { ModulePermission } from '@/types/emr';
+import mongoose from 'mongoose';
+import { deductStockForPrescriptionIds } from '@/lib/services/pharmacyInventoryService';
 
 export async function POST(req: NextRequest) {
   return requireAuth(req, async (req: NextRequest, session: any) => {
+    const session_db = await mongoose.startSession();
+
     try {
       await dbConnect();
 
@@ -49,9 +53,9 @@ export async function POST(req: NextRequest) {
 
       if (visit.currentStage !== 'pharmacy') {
         return NextResponse.json(
-          { 
+          {
             error: `Cannot clock in. Patient is currently at ${visit.currentStage} stage`,
-            currentStage: visit.currentStage
+            currentStage: visit.currentStage,
           },
           { status: 400 }
         );
@@ -64,70 +68,109 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const updateData: any = {
-        'stages.pharmacy.clockedInBy': session.user.id,
-        'stages.pharmacy.clockedInAt': new Date(),
-      };
+      const branchId =
+        typeof visit.branchId === 'object' && visit.branchId?._id
+          ? visit.branchId._id.toString()
+          : visit.branchId?.toString();
 
-      if (body.notes && body.notes.trim()) {
-        updateData['stages.pharmacy.notes'] = body.notes.trim();
-      }
-
-      if (body.prescriptionIds && Array.isArray(body.prescriptionIds) && body.prescriptionIds.length > 0) {
-        await Prescription.updateMany(
-          { 
-            _id: { $in: body.prescriptionIds },
-            visit: body.visitId,
-            status: 'active'
-          },
-          { 
-            $set: { 
-              status: 'dispensed',
-              dispensedBy: session.user.id,
-              dispensedAt: new Date()
-            } 
-          }
+      if (!branchId) {
+        return NextResponse.json(
+          { error: 'Visit branch is required for inventory deduction' },
+          { status: 400 }
         );
       }
 
-      const updatedVisit = await PatientVisit.findByIdAndUpdate(
-        body.visitId,
-        { $set: updateData },
-        { new: true }
-      )
-        .populate('patient', 'patientId firstName lastName phoneNumber email dateOfBirth gender')
-        .populate('appointment')
-        .populate('branchId', 'name address city state')
-        .populate('assignedDoctor', 'firstName lastName email')
-        .populate('stages.frontDesk.clockedInBy', 'firstName lastName email role')
-        .populate('stages.frontDesk.clockedOutBy', 'firstName lastName email role')
-        .populate('stages.nurse.clockedInBy', 'firstName lastName email role')
-        .populate('stages.nurse.clockedOutBy', 'firstName lastName email role')
-        .populate('stages.doctor.clockedInBy', 'firstName lastName email role')
-        .populate('stages.doctor.clockedOutBy', 'firstName lastName email role')
-        .populate('stages.lab.clockedInBy', 'firstName lastName email role')
-        .populate('stages.lab.clockedOutBy', 'firstName lastName email role')
-        .populate('stages.pharmacy.clockedInBy', 'firstName lastName email role')
-        .populate('stages.pharmacy.clockedOutBy', 'firstName lastName email role')
-        .populate('stages.billing.clockedInBy', 'firstName lastName email role')
-        .populate('stages.billing.clockedOutBy', 'firstName lastName email role')
-        .populate('stages.returnedToFrontDesk.clockedInBy', 'firstName lastName email role')
-        .populate('stages.returnedToFrontDesk.clockedOutBy', 'firstName lastName email role');
+      const prescriptionIds =
+        body.prescriptionIds && Array.isArray(body.prescriptionIds)
+          ? body.prescriptionIds
+          : [];
 
-      return NextResponse.json(
-        {
-          message: 'Medications dispensed and clocked in successfully',
-          visit: updatedVisit
-        },
-        { status: 200 }
-      );
+      const strictInventory = body.strictInventory !== false;
+      let inventoryResult: { deducted: unknown[]; warnings: string[] } | null = null;
 
+      session_db.startTransaction();
+
+      try {
+        if (prescriptionIds.length > 0) {
+          inventoryResult = await deductStockForPrescriptionIds(
+            prescriptionIds,
+            body.visitId,
+            branchId,
+            { strict: strictInventory, session: session_db }
+          );
+
+          await Prescription.updateMany(
+            {
+              _id: { $in: prescriptionIds },
+              visit: body.visitId,
+              status: 'active',
+            },
+            {
+              $set: {
+                status: 'dispensed',
+                dispensedBy: session.user.id,
+                dispensedAt: new Date(),
+              },
+            },
+            { session: session_db }
+          );
+        }
+
+        const updateData: Record<string, unknown> = {
+          'stages.pharmacy.clockedInBy': session.user.id,
+          'stages.pharmacy.clockedInAt': new Date(),
+        };
+
+        if (body.notes && body.notes.trim()) {
+          updateData['stages.pharmacy.notes'] = body.notes.trim();
+        }
+
+        const updatedVisit = await PatientVisit.findByIdAndUpdate(
+          body.visitId,
+          { $set: updateData },
+          { new: true, session: session_db }
+        )
+          .populate('patient', 'patientId firstName lastName phoneNumber email dateOfBirth gender')
+          .populate('appointment')
+          .populate('branchId', 'name address city state')
+          .populate('assignedDoctor', 'firstName lastName email')
+          .populate('stages.frontDesk.clockedInBy', 'firstName lastName email role')
+          .populate('stages.frontDesk.clockedOutBy', 'firstName lastName email role')
+          .populate('stages.nurse.clockedInBy', 'firstName lastName email role')
+          .populate('stages.nurse.clockedOutBy', 'firstName lastName email role')
+          .populate('stages.doctor.clockedInBy', 'firstName lastName email role')
+          .populate('stages.doctor.clockedOutBy', 'firstName lastName email role')
+          .populate('stages.lab.clockedInBy', 'firstName lastName email role')
+          .populate('stages.lab.clockedOutBy', 'firstName lastName email role')
+          .populate('stages.pharmacy.clockedInBy', 'firstName lastName email role')
+          .populate('stages.pharmacy.clockedOutBy', 'firstName lastName email role')
+          .populate('stages.billing.clockedInBy', 'firstName lastName email role')
+          .populate('stages.billing.clockedOutBy', 'firstName lastName email role')
+          .populate('stages.returnedToFrontDesk.clockedInBy', 'firstName lastName email role')
+          .populate('stages.returnedToFrontDesk.clockedOutBy', 'firstName lastName email role');
+
+        await session_db.commitTransaction();
+
+        return NextResponse.json(
+          {
+            message: 'Medications dispensed and clocked in successfully',
+            visit: updatedVisit,
+            inventory: inventoryResult,
+          },
+          { status: 200 }
+        );
+      } catch (txError) {
+        await session_db.abortTransaction();
+        throw txError;
+      }
     } catch (error: any) {
       console.error('Pharmacy clock-in error:', error);
       return NextResponse.json(
         { error: 'Failed to clock in and dispense medications', message: error.message },
         { status: 500 }
       );
+    } finally {
+      session_db.endSession();
     }
   });
 }

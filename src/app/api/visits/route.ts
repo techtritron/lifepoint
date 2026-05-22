@@ -115,6 +115,8 @@ export async function GET(req: NextRequest) {
       const status = searchParams.get('status');
       const dateFrom = searchParams.get('dateFrom');
       const dateTo = searchParams.get('dateTo');
+      const sortParam = searchParams.get('sort');
+      const visitDateSort = sortParam === 'oldest' ? 1 : -1;
 
       const query: any = {};
 
@@ -171,17 +173,32 @@ export async function GET(req: NextRequest) {
 
       const skip = (page - 1) * limit;
 
-      const [visits, totalCount] = await Promise.all([
+      const [visitsRaw, totalCount] = await Promise.all([
         PatientVisit.find(query)
           .populate('patient', 'firstName lastName patientId phoneNumber')
           .populate('branchId', 'name')
           .populate('appointment')
-          .sort({ visitDate: -1 })
+          .populate('assignedDoctor', 'firstName lastName profileImage role')
+          .sort({ visitDate: visitDateSort })
           .skip(skip)
           .limit(limit)
           .lean(),
         PatientVisit.countDocuments(query)
       ]);
+
+      const visits = (visitsRaw as any[]).map((visit) => {
+        const assigned = visit.assignedDoctor;
+        const doctor = assigned
+          ? {
+              name: `${assigned.firstName} ${assigned.lastName}`.trim(),
+              profileImage: assigned.profileImage,
+              specialization:
+                assigned.role === 'DOCTOR' ? 'Physician' : assigned.role,
+            }
+          : undefined;
+
+        return { ...visit, doctor };
+      });
 
       const pagination = buildPaginationResponse(page, totalCount, limit);
 

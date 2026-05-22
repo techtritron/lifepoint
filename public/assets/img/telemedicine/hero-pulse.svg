@@ -1,0 +1,17 @@
+<svg width="360" height="360" viewBox="0 0 360 360" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <circle cx="180" cy="180" r="120" stroke="url(#telePulseA)" stroke-width="1.5" opacity="0.5"/>
+  <circle cx="180" cy="180" r="88" stroke="url(#telePulseB)" stroke-width="1" opacity="0.65"/>
+  <circle cx="180" cy="180" r="56" stroke="#5eead4" stroke-width="2" opacity="0.9"/>
+  <path d="M180 124v72M148 180h64" stroke="#99f6e4" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+  <circle cx="180" cy="180" r="10" fill="#2dd4bf" fill-opacity="0.35" stroke="#5eead4" stroke-width="2"/>
+  <defs>
+    <linearGradient id="telePulseA" x1="60" y1="60" x2="300" y2="300" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2dd4bf"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.2"/>
+    </linearGradient>
+    <linearGradient id="telePulseB" x1="92" y1="92" x2="268" y2="268" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#14b8a6"/>
+      <stop offset="1" stop-color="#67e8f9"/>
+    </linearGradient>
+  </defs>
+</svg>

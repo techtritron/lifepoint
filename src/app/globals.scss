@@ -3,6 +3,15 @@
 @use "../style/scss/utils/mixins" as *;
 @use "./lifepoint-theme.scss";
 
+/* Life Point circular PNG — keep EMR chrome compact */
+.brand-logo-emr,
+.sidebar .logo,
+.header .logo {
+  max-height: 42px;
+  width: auto;
+  object-fit: contain;
+}
+
 .kanban-view {
     overflow-x: scroll;
 }
@@ -35,7 +44,181 @@
   display: none;
 }
 
+/* Sidebar menu scrolls but never shows a scrollbar (all themes) */
+.sidebar .sidebar-scroll,
+.sidebar .sidebar-scroll .os-viewport {
+  scrollbar-width: none;
+}
 
+.sidebar .sidebar-scroll::-webkit-scrollbar,
+.sidebar .sidebar-scroll .os-viewport::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+.sidebar .os-scrollbar,
+.sidebar .os-scrollbar-horizontal,
+.sidebar .os-scrollbar-vertical {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Light EMR: teal on white, brand SVG sizing */
+[data-bs-theme="light"] {
+  body {
+    background-color: #ffffff;
+    color: var(--body-color);
+  }
+
+  .footer {
+    background-color: #ffffff;
+    border-top-color: var(--border-color);
+  }
+
+  .emr-brand-logo {
+    display: block;
+    height: auto;
+    max-height: 44px;
+    width: auto;
+    max-width: min(180px, 42vw);
+    object-fit: contain;
+  }
+
+  /* Sidebar chrome follows light menu tokens (overrides any legacy dark-only rules) */
+  .sidebar .sidebar-logo {
+    background: var(--menu-bg);
+    border-bottom-color: var(--menu-item-border);
+  }
+
+  /* Stronger hover/active affordance + teal arrows (template used white borders) */
+  .sidebar .sidebar-menu .submenu > a.subdrop .menu-arrow::before,
+  .sidebar .sidebar-menu .submenu > a.active .menu-arrow::before {
+    border-color: #0d9488 !important;
+  }
+
+  .sidebar .submenu.submenu-two a.active {
+    color: #0f766e !important;
+
+    .menu-arrow::before {
+      border-color: #0f766e !important;
+    }
+  }
+
+  .page-title,
+  .page-title-head h1,
+  .page-title-head h2 {
+    color: var(--heading-color);
+  }
+
+  .card {
+    background-color: #fff;
+    border-color: var(--border-color);
+  }
+
+  /* Ensure Bootstrap .btn uses visible colors (not transparent until hover) */
+  .btn-primary {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: #0d9488;
+    --bs-btn-border-color: #0d9488;
+    color: #fff !important;
+    background-color: #0d9488 !important;
+    border-color: #0d9488 !important;
+  }
+
+  .btn-outline-primary {
+    --bs-btn-color: #0d9488;
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: #0d9488;
+    color: #0d9488 !important;
+    background-color: #fff !important;
+    border-color: #0d9488 !important;
+  }
+
+  .btn-white,
+  .btn-light,
+  .btn-outline-light {
+    --bs-btn-color: #0f172a;
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: #d8f0ec;
+    color: #0f172a !important;
+    background-color: #fff !important;
+    border-color: #d8f0ec !important;
+  }
+
+  .patient-details-tabs .nav-link {
+    color: #475569 !important;
+    background-color: #fff !important;
+    border-color: #cbd5e1 !important;
+
+    &.active {
+      color: #fff !important;
+      background-color: #0d9488 !important;
+      border-color: #0d9488 !important;
+    }
+
+    &:hover:not(.active) {
+      color: #0d9488 !important;
+      background-color: rgba(13, 148, 136, 0.1) !important;
+      border-color: #0d9488 !important;
+    }
+  }
+
+  .page-wrapper {
+    .btn-primary,
+    a.btn-primary,
+    button.btn-primary {
+      --bs-btn-color: #fff !important;
+      --bs-btn-bg: #0d9488 !important;
+      --bs-btn-border-color: #0d9488 !important;
+      color: #fff !important;
+      background-color: #0d9488 !important;
+      border-color: #0d9488 !important;
+    }
+
+    .btn-outline-primary {
+      --bs-btn-color: #0d9488 !important;
+      --bs-btn-bg: #fff !important;
+      --bs-btn-border-color: #0d9488 !important;
+      color: #0d9488 !important;
+      background-color: #fff !important;
+      border-color: #0d9488 !important;
+    }
+  }
+}
+
+/* Dark EMR: white wordmark SVG on dark chrome */
+[data-bs-theme="dark"] {
+  body {
+    background-color: #0f172a;
+    color: var(--body-color);
+  }
+
+  .footer {
+    background-color: var(--topbar-bg);
+    border-top-color: var(--border-color);
+  }
+
+  .emr-brand-logo {
+    display: block;
+    height: auto;
+    max-height: 36px;
+    width: auto;
+    max-width: min(168px, 40vw);
+    object-fit: contain;
+  }
+
+  .emr-brand-logo--on-dark {
+    max-height: 34px;
+    max-width: min(160px, 38vw);
+  }
+
+  .sidebar .sidebar-logo {
+    background: transparent;
+    border-bottom-color: rgba(255, 255, 255, 0.12);
+  }
+}
 
 /* Common-select */
 .common-select {
@@ -716,7 +899,8 @@ p{
 .fc .fc-timegrid-col.fc-day-today{
   background-color: #E9F0F3 !important;
 }
-.nav-tabs .nav-link:hover{
+/* Default nav hover — skip patient profile tabs (they have their own styles) */
+.nav-tabs:not(.patient-details-tabs) .nav-link:hover {
   background: var(--primary);
   border-radius: 5px;
   color: var(--white) !important;

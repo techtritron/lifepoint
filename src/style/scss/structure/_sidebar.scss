@@ -1076,32 +1076,52 @@
     opacity: 1;
 }
 
-/* Futuristic sidebar shell */
-.sidebar {
-    background: linear-gradient(180deg, rgba($dark-rgb, 0.96) 0%, rgba(6, 14, 28, 0.98) 100%);
-    border-right: 1px solid rgba($white-rgb, 0.14);
-    box-shadow: 20px 0 36px rgba($black-rgb, 0.36);
+/* Futuristic sidebar shell — dark theme only (light uses var(--menu-bg) from :root) */
+[data-bs-theme="dark"] {
+    .sidebar {
+        background: linear-gradient(180deg, rgba($dark-rgb, 0.96) 0%, rgba(6, 14, 28, 0.98) 100%);
+        border-right: 1px solid rgba($white-rgb, 0.14);
+        box-shadow: 20px 0 36px rgba($black-rgb, 0.36);
+    }
+
+    .sidebar .sidebar-logo {
+        border-bottom: 1px solid rgba($white-rgb, 0.14);
+        background: rgba($white-rgb, 0.04);
+        backdrop-filter: blur(8px);
+    }
+
+    .sidebar .sidebar-menu > ul > li > a {
+        border: 1px solid transparent;
+    }
+
+    .sidebar .sidebar-menu > ul > li > a:hover,
+    .sidebar .sidebar-menu > ul > li > a.active,
+    .sidebar .sidebar-menu li .submenu > ul > li > a.active {
+        border-color: rgba($primary-rgb, 0.35);
+        box-shadow: 0 0 0 2px rgba($primary-rgb, 0.12);
+    }
+
+    .sidebar-overlay {
+        background: rgba($black-rgb, 0.72);
+        backdrop-filter: blur(4px);
+    }
 }
 
-.sidebar .sidebar-logo {
-    border-bottom: 1px solid rgba($white-rgb, 0.14);
-    background: rgba($white-rgb, 0.04);
-    backdrop-filter: blur(8px);
-}
+[data-bs-theme="light"] {
+    .sidebar .sidebar-menu > ul > li > a {
+        border: 1px solid transparent;
+    }
 
-.sidebar .sidebar-menu > ul > li > a {
-    border: 1px solid transparent;
-}
+    .sidebar .sidebar-menu > ul > li > a:hover,
+    .sidebar .sidebar-menu > ul > li > a.active,
+    .sidebar .sidebar-menu li .submenu > ul > li > a.active {
+        border-color: rgba($primary-rgb, 0.22);
+        box-shadow: 0 0 0 2px rgba($primary-rgb, 0.08);
+    }
 
-.sidebar .sidebar-menu > ul > li > a:hover,
-.sidebar .sidebar-menu > ul > li > a.active,
-.sidebar .sidebar-menu li .submenu > ul > li > a.active {
-    border-color: rgba($primary-rgb, 0.35);
-    box-shadow: 0 0 0 2px rgba($primary-rgb, 0.12);
-}
-
-.sidebar-overlay {
-    background: rgba($black-rgb, 0.72);
-    backdrop-filter: blur(4px);
+    .sidebar-overlay {
+        background: rgba(15, 23, 42, 0.45);
+        backdrop-filter: blur(4px);
+    }
 }
 

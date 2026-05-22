@@ -100,7 +100,27 @@ export default function DoctorConsultationModal({
   });
 
   const vitalSigns = visit.stages?.nurse?.vitalSigns;
-  const isEncounterLocked = (visit.encounterStatus && visit.encounterStatus !== 'open') || visit.status === 'completed';
+  const encounterStatus = visit.encounterStatus || 'open';
+  const isEncounterLocked =
+    encounterStatus !== 'open' || visit.status === 'completed';
+  const hasPriorDoctorWork = Boolean(
+    visit.stages?.doctor?.diagnosis?.trim() ||
+      (Array.isArray(visit.stages?.doctor?.prescriptions) &&
+        visit.stages.doctor.prescriptions.length > 0) ||
+      (Array.isArray(visit.stages?.doctor?.labOrders) &&
+        visit.stages.doctor.labOrders.length > 0) ||
+      visit.stages?.doctor?.clockedOutAt
+  );
+  const isRecallEditSession =
+    encounterStatus === 'open' &&
+    visit.currentStage === 'doctor' &&
+    hasPriorDoctorWork;
+  const recalledFromLabel =
+    visit.stages?.pharmacy?.clockedInAt || visit.stages?.pharmacy?.clockedOutAt
+      ? 'pharmacy'
+      : visit.stages?.lab?.clockedInAt || visit.stages?.lab?.clockedOutAt
+        ? 'laboratory'
+        : null;
 
   // Fetch pharmacy inventory and lab tests when modal opens
   useEffect(() => {
@@ -213,8 +233,15 @@ export default function DoctorConsultationModal({
   const fetchMedicines = async () => {
     setMedicinesLoading(true);
     try {
+      const visitBranchId =
+        typeof visit.branchId === 'object' && visit.branchId !== null
+          ? (visit.branchId as { _id?: string })._id
+          : visit.branchId;
+      const branchParam = visitBranchId
+        ? `&branchId=${encodeURIComponent(String(visitBranchId))}`
+        : '';
       const response = await apiClient.get<{ products: Medicine[] }>(
-        '/api/pharmacy?limit=1000&status=active',
+        `/api/pharmacy?limit=1000&status=active&dispensable=true${branchParam}`,
         { showErrorToast: false }
       );
       setMedicines(response.products || []);
@@ -459,7 +486,11 @@ export default function DoctorConsultationModal({
     <Modal show={show} onHide={handleClose} centered size="xl" dialogClassName="modal-fullscreen-sm-down">
       <Modal.Header closeButton>
         <Modal.Title>
-          {isEncounterLocked ? 'Add Encounter Addendum' : 'Clock In & Start Consultation'}
+          {isEncounterLocked
+            ? 'Add Encounter Addendum'
+            : isRecallEditSession
+              ? 'Update consultation'
+              : 'Clock In & Start Consultation'}
         </Modal.Title>
       </Modal.Header>
       <form onSubmit={handleSubmit}>
@@ -471,8 +502,16 @@ export default function DoctorConsultationModal({
             <p className="text-muted mb-0">ID: {patientInfo.patientId}</p>
           </div>
 
-          {isEncounterLocked && (
+          {isRecallEditSession && (
             <div className="alert alert-info">
+              <strong>Recall / update visit.</strong>{' '}
+              {recalledFromLabel
+                ? `Patient was sent to ${recalledFromLabel}. You can change diagnosis, prescriptions, lab orders, and notes, then transfer them again.`
+                : 'You can update diagnosis, prescriptions, lab orders, and notes, then send the patient to the next stage.'}
+            </div>
+          )}
+          {isEncounterLocked && (
+            <div className="alert alert-warning">
               Encounter is locked after submission. You can only add an addendum (no overwrite).
             </div>
           )}
@@ -926,7 +965,11 @@ export default function DoctorConsultationModal({
             ) : (
               <>
                 <i className="ti ti-check me-2"></i>
-                {isEncounterLocked ? 'Save Addendum' : 'Clock In & Save'}
+                {isEncounterLocked
+                  ? 'Save Addendum'
+                  : isRecallEditSession
+                    ? 'Save updates'
+                    : 'Clock In & Save'}
               </>
             )}
           </button>

@@ -3,6 +3,7 @@
 import AutoBreadcrumb from "@/core/common-components/breadcrumb/AutoBreadcrumb";
 import CommonFooter from "@/core/common-components/common-footer/commonFooter";
 import ImageWithBasePath from "@/core/common-components/image-with-base-path";
+import { BRAND_LOGO_IMAGE_SRC } from "@/lib/brandLogo";
 
 
 const UiToastsComponent = () => {
@@ -39,7 +40,7 @@ const UiToastsComponent = () => {
                   >
                     <div className="toast-header">
                       <ImageWithBasePath
-                        src="assets/img/logo-small.svg"
+                        src={BRAND_LOGO_IMAGE_SRC}
                         alt="brand-logo"
                         height={16}
                         className="me-1"
@@ -86,7 +87,7 @@ const UiToastsComponent = () => {
                   >
                     <div className="toast-header">
                       <ImageWithBasePath
-                        src="assets/img/logo-small.svg"
+                        src={BRAND_LOGO_IMAGE_SRC}
                         alt="brand-logo"
                         height={16}
                         className="me-1"
@@ -142,7 +143,7 @@ const UiToastsComponent = () => {
                       >
                         <div className="toast-header">
                           <ImageWithBasePath
-                            src="assets/img/logo-small.svg"
+                            src={BRAND_LOGO_IMAGE_SRC}
                             alt="brand-logo"
                             height={16}
                             className="me-1"
@@ -167,7 +168,7 @@ const UiToastsComponent = () => {
                       >
                         <div className="toast-header">
                           <ImageWithBasePath
-                            src="assets/img/logo-small.svg"
+                            src={BRAND_LOGO_IMAGE_SRC}
                             alt="brand-logo"
                             height={16}
                             className="me-1"
@@ -224,7 +225,7 @@ const UiToastsComponent = () => {
                     >
                       <div className="toast-header">
                         <ImageWithBasePath
-                          src="assets/img/logo-small.svg"
+                          src={BRAND_LOGO_IMAGE_SRC}
                           alt="brand-logo"
                           height={16}
                           className="me-1"
@@ -408,7 +409,7 @@ const UiToastsComponent = () => {
                     <div className="toast show">
                       <div className="toast-header">
                         <ImageWithBasePath
-                          src="assets/img/logo-small.svg"
+                          src={BRAND_LOGO_IMAGE_SRC}
                           alt="brand-logo"
                           height={16}
                           className="me-1"

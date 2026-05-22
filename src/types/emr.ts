@@ -427,6 +427,8 @@ export interface IVFPatient {
 export interface IVFCycle {
   _id?: string;
   patientId: string | Patient | IVFPatient;
+  fertilityProfileId?: string;
+  activePlanId?: string;
   encounterId?: string;
   branchId: string | Branch;
   doctorId?: string | User;

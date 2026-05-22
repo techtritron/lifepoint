@@ -120,11 +120,16 @@ export async function generateInvoiceFromVisit(
     });
   }
 
-  const prescriptions = await Prescription.find({ visit: visitId });
+  const prescriptions = await Prescription.find({
+    visit: visitId,
+    status: { $in: ['active', 'dispensed'] },
+  });
   for (const prescription of prescriptions) {
     for (const med of prescription.medications) {
       const pharmacyItem = await Pharmacy.findOne({
-        productName: { $regex: new RegExp(med.name, 'i') }
+        branchId,
+        isActive: true,
+        productName: { $regex: new RegExp(med.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') },
       });
       
       const unitPrice = pharmacyItem?.price || 1000;

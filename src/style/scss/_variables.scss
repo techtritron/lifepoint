@@ -687,9 +687,7 @@ $border-radius: 5px;
 
 // Font: Space Grotesk is loaded via next/font in src/app/layout.tsx (--font-space-grotesk).
 
-/* Futuristic neon-glass token overrides */
-:root,
-:root[data-bs-theme="light"],
+/* Futuristic neon-glass token overrides — dark mode only */
 :root[data-bs-theme="dark"] {
     /* Align Bootstrap typography with app font (next/font sets --font-space-grotesk on <html>) */
     --bs-font-sans-serif: var(--font-space-grotesk), "Space Grotesk", system-ui, sans-serif;
@@ -798,4 +796,76 @@ $border-radius: 5px;
     --box-shadow-lg: 0 18px 46px rgba(2, 7, 16, 0.62);
     --login-gradient: linear-gradient(120deg, #10233d 0%, #1f2b57 50%, #0f5a6f 100%);
     --login-gradient-hover: linear-gradient(120deg, #173153 0%, #2c3971 55%, #157491 100%);
+}
+
+/* Light mode — teal accents on white / warm white (Life Point EMR) */
+:root[data-bs-theme="light"] {
+    --bs-body-bg: #ffffff;
+    --bs-body-color: #64748b;
+    --bs-primary: #0d9488;
+    --bs-primary-rgb: 13, 148, 136;
+    --bs-link-color: #0d9488;
+    --bs-link-hover-color: #0f766e;
+
+    --primary: #0d9488;
+    --primary-hover: #0f766e;
+    --primary-rgb: 13, 148, 136;
+    --primary-transparent: rgba(13, 148, 136, 0.1);
+
+    --teal: #0d9488;
+    --teal-hover: #0f766e;
+    --teal-transparent: rgba(13, 148, 136, 0.1);
+
+    --success: #059669;
+    --success-hover: #047857;
+    --success-rgb: 5, 150, 105;
+
+    --secondary: #b45309;
+    --secondary-hover: #92400e;
+
+    /* Headings: teal on white (not near-black) */
+    --heading-color: #0f766e;
+    --body-color: #64748b;
+    --border-color: #d8f0ec;
+
+    --gray-100: #f8fafc;
+    --gray-200: #f1f5f9;
+    --gray-300: #e2e8f0;
+
+    --light-100: #ffffff;
+    --light-200: #fafdfc;
+    --light-300: #f4fbf9;
+
+    /* Sidebar: white + teal text */
+    --menu-bg: #ffffff;
+    --menu-item-color: #64748b;
+    --menu-item-heading: #0f766e;
+    --menu-item-active-bg: rgba(13, 148, 136, 0.26);
+    --menu-item-active-color: #0d9488;
+    --menu-item-hover-bg: rgba(13, 148, 136, 0.2);
+    --menu-item-hover-color: #0f766e;
+    --menu-title-color: #94a3b8;
+    /* Teal text on hover/active rows (not white — that was invisible on pale teal) */
+    --menu-subdrop-active: #0f766e;
+    --submenu-active-color: #0d9488;
+    --menu-item-border: #e8f5f2;
+    --menu-active-color: rgba(13, 148, 136, 0.26);
+
+    /* Top bar: solid white */
+    --topbar-bg: #ffffff;
+    --topbar-item-color: #64748b;
+    --topbar-item-hover-color: #0d9488;
+    --topbar-item-hover-bg: rgba(13, 148, 136, 0.08);
+    --topbar-item-border: #e8f5f2;
+    --topbar-icon-bg: rgba(13, 148, 136, 0.12);
+    --topbar-icon-color: #0f766e;
+    --topbar-menu-btn: #64748b;
+    --topbar-menu-btn-hover: #0d9488;
+
+    --box-shadow-sm: 0 2px 10px rgba(13, 148, 136, 0.06);
+    --box-shadow: 0 8px 24px rgba(13, 148, 136, 0.08);
+    --box-shadow-lg: 0 14px 36px rgba(13, 148, 136, 0.1);
+
+    --login-gradient: linear-gradient(135deg, #ffffff 0%, #ecfdf5 45%, #ccfbf1 100%);
+    --login-gradient-hover: linear-gradient(135deg, #f8fafc 0%, #d1fae5 50%, #ccfbf1 100%);
 }

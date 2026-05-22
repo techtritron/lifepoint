@@ -26,7 +26,7 @@ export async function GET(
       const prescription = await Prescription.findById(id)
         .populate('patient', 'firstName lastName patientId phoneNumber email allergies')
         .populate('doctor', 'firstName lastName')
-        .populate('branch', 'name address city state')
+        .populate('branchId', 'name address city state')
         .populate('visit')
         .populate('dispensedBy', 'firstName lastName')
         .lean<PrescriptionLean>();
@@ -38,7 +38,10 @@ export async function GET(
         );
       }
 
-      const prescriptionBranchId = getBranchId(prescription.branch);
+      const prescriptionBranchId = getBranchId(
+        (prescription as { branchId?: typeof prescription.branch }).branchId ||
+          prescription.branch
+      );
       
       if (!canAccessResource(session.user, prescriptionBranchId)) {
         return NextResponse.json(
@@ -87,7 +90,10 @@ export async function PUT(
           );
         }
 
-        const hasAccess = canAccessResource(session.user, existingPrescription.branch?.toString());
+        const existingBranchId =
+          existingPrescription.branchId?.toString() ||
+          (existingPrescription as { branch?: { toString(): string } }).branch?.toString();
+        const hasAccess = canAccessResource(session.user, existingBranchId);
         if (!hasAccess) {
           return NextResponse.json(
             { error: 'Forbidden. You do not have access to this branch resource.' },
@@ -115,6 +121,34 @@ export async function PUT(
         });
 
         if (body.dispense && session.user.role === UserRole.PHARMACY) {
+          if (existingPrescription.status === 'dispensed') {
+            return NextResponse.json(
+              { error: 'Prescription has already been dispensed' },
+              { status: 400 }
+            );
+          }
+          if (existingPrescription.status === 'cancelled') {
+            return NextResponse.json(
+              { error: 'Cannot dispense a cancelled prescription' },
+              { status: 400 }
+            );
+          }
+
+          const branchId = existingBranchId;
+          if (branchId && existingPrescription.medications?.length) {
+            const { deductStockForMedications } = await import(
+              '@/lib/services/pharmacyInventoryService'
+            );
+            await deductStockForMedications(
+              existingPrescription.medications.map((m: { name: string; quantity?: number }) => ({
+                name: m.name,
+                quantity: m.quantity,
+              })),
+              branchId,
+              { strict: body.strictInventory !== false }
+            );
+          }
+
           updateData.status = 'dispensed';
           updateData.dispensedBy = session.user.id;
           updateData.dispensedAt = new Date();
@@ -127,7 +161,7 @@ export async function PUT(
         )
           .populate('patient', 'firstName lastName patientId')
           .populate('doctor', 'firstName lastName')
-          .populate('branch', 'name')
+          .populate('branchId', 'name')
           .populate('dispensedBy', 'firstName lastName');
 
         return NextResponse.json({
@@ -185,7 +219,10 @@ export async function DELETE(
           );
         }
 
-        const hasAccess = canAccessResource(session.user, prescription.branch?.toString());
+        const deleteBranchId =
+          prescription.branchId?.toString() ||
+          (prescription as { branch?: { toString(): string } }).branch?.toString();
+        const hasAccess = canAccessResource(session.user, deleteBranchId);
         if (!hasAccess) {
           return NextResponse.json(
             { error: 'Forbidden. You do not have access to this branch resource.' },

@@ -13,6 +13,9 @@ import PatientVisit from './PatientVisit';
 import LabTest from './LabTest';
 import Prescription from './Prescription';
 import Message from './Message';
+import WebRTCSignal from './WebRTCSignal';
+import TelemedicineRtcSignal from './TelemedicineRtcSignal';
+import TelemedicineBooking from './TelemedicineBooking';
 import Notification from './Notification';
 import Encounter from './Encounter';
 import Billing from './Billing';
@@ -22,6 +25,14 @@ import ServiceCharge from './ServiceCharge';
 import StaffWorkContext from './StaffWorkContext';
 import TreatmentChart from './TreatmentChart';
 import NursingReport from './NursingReport';
+import FertilityProfile from './FertilityProfile';
+import FertilityProcedureHistory from './FertilityProcedureHistory';
+import FertilityInvestigationOrder from './FertilityInvestigationOrder';
+import FertilityInvestigationResult from './FertilityInvestigationResult';
+import FertilityIVFPlan from './FertilityIVFPlan';
+import FertilityAssessment from './FertilityAssessment';
+import FertilityReport from './FertilityReport';
+import FertilityAuditLog from './FertilityAuditLog';
 
 // Export all models
 export {
@@ -37,6 +48,9 @@ export {
   LabTest,
   Prescription,
   Message,
+  WebRTCSignal,
+  TelemedicineRtcSignal,
+  TelemedicineBooking,
   Notification,
   Encounter,
   Billing,
@@ -46,4 +60,12 @@ export {
   StaffWorkContext,
   TreatmentChart,
   NursingReport,
+  FertilityProfile,
+  FertilityProcedureHistory,
+  FertilityInvestigationOrder,
+  FertilityInvestigationResult,
+  FertilityIVFPlan,
+  FertilityAssessment,
+  FertilityReport,
+  FertilityAuditLog,
 };

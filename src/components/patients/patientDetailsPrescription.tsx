@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import PatientDetailsHeader from "./PatientDetailsHeader";
 import { all_routes } from "@/router/all_routes";
+import { patientProfileHref } from "@/lib/utils/patientDetailsLinks";
 import ImageWithBasePath from "@/core/common-components/image-with-base-path";
 import CommonFooter from "@/core/common-components/common-footer/commonFooter";
 import { prescriptionService } from "@/lib/services/prescriptionService";
@@ -14,17 +15,25 @@ import { IPrescription } from "@/models/Prescription";
 import PrescriptionModal from "./modals/prescriptionModal";
 import { usePermissions } from "@/hooks/usePermissions";
 
-interface PopulatedPrescription extends Omit<IPrescription, 'doctor' | 'patient'> {
-  doctor: {
+interface PopulatedPrescription extends Omit<IPrescription, 'doctor' | 'patient' | 'visit' | 'dispensedBy' | 'dispensedAt'> {
+  doctor?: {
     _id: string;
     firstName: string;
     lastName: string;
   };
-  patient: {
+  patient?: {
     _id: string;
     firstName: string;
     lastName: string;
   };
+  visit?: {
+    _id: string;
+    visitNumber?: string;
+    visitDate?: string | Date;
+  };
+  source?: 'prescription' | 'visit_inline';
+  dispensedAt?: string | Date;
+  dispensedBy?: { firstName?: string; lastName?: string };
 }
 
 const PatientDetailsPrescriptionComponent = () => {
@@ -39,7 +48,8 @@ const PatientDetailsPrescriptionComponent = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
-  const limit = 10;
+  const [statusFilter, setStatusFilter] = useState<"" | "active" | "dispensed" | "cancelled">("");
+  const limit = 20;
 
   const [showModal, setShowModal] = useState(false);
   const [selectedPrescription, setSelectedPrescription] = useState<PopulatedPrescription | null>(null);
@@ -55,10 +65,11 @@ const PatientDetailsPrescriptionComponent = () => {
 
     try {
       setLoading(true);
-      const response = await prescriptionService.getAll({
-        patient: patientId,
+      const response = await prescriptionService.getByPatient(patientId, {
         page: currentPage,
-        limit: limit,
+        limit,
+        sort: sortOrder,
+        ...(statusFilter ? { status: statusFilter } : {}),
       });
 
       setPrescriptions(response.prescriptions as unknown as PopulatedPrescription[]);
@@ -76,7 +87,11 @@ const PatientDetailsPrescriptionComponent = () => {
 
   useEffect(() => {
     fetchPrescriptions();
-  }, [patientId, currentPage, sortOrder]);
+  }, [patientId, currentPage, sortOrder, statusFilter]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [sortOrder, statusFilter]);
 
   const formatDate = (date: string | Date) => {
     try {
@@ -137,7 +152,16 @@ const PatientDetailsPrescriptionComponent = () => {
     setShowModal(true);
   };
 
+  const isVisitInlineRecord = (prescription: PopulatedPrescription) =>
+    prescription.source === 'visit_inline' ||
+    String(prescription._id || '').startsWith('visit-inline-');
+
   const handleDeletePrescription = async (prescription: PopulatedPrescription) => {
+    if (isVisitInlineRecord(prescription)) {
+      toast.info('This prescription is stored on the visit record. Open Visit History to view details.');
+      return;
+    }
+
     if (!confirm(`Are you sure you want to delete prescription ${prescription.prescriptionNumber}?`)) {
       return;
     }
@@ -267,11 +291,11 @@ const PatientDetailsPrescriptionComponent = () => {
               </div>
             </div>
             <Link
-              href={all_routes.patients}
+              href={patientProfileHref(patientId)}
               className="fw-medium d-flex align-items-center"
             >
               <i className="ti ti-arrow-left me-1" />
-              Back to Patient
+              Back to profile
             </Link>
           </div>
 
@@ -280,10 +304,29 @@ const PatientDetailsPrescriptionComponent = () => {
           <div className="card mb-0">
             <div className="card-header d-flex align-items-center flex-wrap gap-2 justify-content-between">
               <h5 className="d-inline-flex align-items-center mb-0">
-                Total Prescriptions
-                <span className="badge bg-danger ms-2">{totalCount}</span>
+                Prescription History
+                <span className="badge bg-primary ms-2">{totalCount}</span>
               </h5>
               <div className="d-flex align-items-center flex-wrap gap-2">
+                <div className="btn-group btn-group-sm" role="group" aria-label="Filter by status">
+                  {(
+                    [
+                      { value: '' as const, label: 'All' },
+                      { value: 'active' as const, label: 'Active' },
+                      { value: 'dispensed' as const, label: 'Dispensed' },
+                      { value: 'cancelled' as const, label: 'Cancelled' },
+                    ]
+                  ).map(({ value, label }) => (
+                    <button
+                      key={value || 'all'}
+                      type="button"
+                      className={`btn ${statusFilter === value ? 'btn-primary' : 'btn-outline-primary'}`}
+                      onClick={() => setStatusFilter(value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
                 <div className="dropdown">
                   <Link
                     href="#"
@@ -372,8 +415,9 @@ const PatientDetailsPrescriptionComponent = () => {
                     <thead className="table-light">
                       <tr>
                         <th>Prescription #</th>
+                        <th>Visit</th>
                         <th>Medications</th>
-                        <th>Quantity</th>
+                        <th>Qty</th>
                         <th>Date</th>
                         <th>Prescribed By</th>
                         <th>Diagnosis</th>
@@ -385,28 +429,33 @@ const PatientDetailsPrescriptionComponent = () => {
                       {prescriptions.map((prescription) => (
                         <tr key={prescription._id?.toString()}>
                           <td>
-                            <Link
-                              href="#"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                toast.info("View prescription modal will be implemented soon");
-                              }}
+                            <button
+                              type="button"
+                              className="btn btn-link p-0 text-primary fw-medium text-decoration-none"
+                              onClick={() => handleViewPrescription(prescription)}
                             >
                               {prescription.prescriptionNumber}
-                            </Link>
+                            </button>
+                            {prescription.source === 'visit_inline' && (
+                              <span className="badge badge-soft-info ms-1">Visit record</span>
+                            )}
+                          </td>
+                          <td className="fs-13 text-nowrap">
+                            {prescription.visit?.visitNumber || '—'}
                           </td>
                           <td>
-                            <div className="d-flex flex-column">
-                              {prescription.medications.slice(0, 2).map((med, idx) => (
-                                <span key={idx} className="text-truncate" style={{ maxWidth: "200px" }}>
-                                  {med.name}
+                            <div className="d-flex flex-column gap-1" style={{ maxWidth: '300px' }}>
+                              {prescription.medications.map((med, idx) => (
+                                <span key={idx} className="fs-13">
+                                  <strong>{med.name}</strong>
+                                  {[med.dosage, med.frequency, med.duration].filter(Boolean).length > 0 && (
+                                    <span className="text-muted">
+                                      {' '}
+                                      ({[med.dosage, med.frequency, med.duration].filter(Boolean).join(' · ')})
+                                    </span>
+                                  )}
                                 </span>
                               ))}
-                              {prescription.medications.length > 2 && (
-                                <span className="text-muted small">
-                                  +{prescription.medications.length - 2} more
-                                </span>
-                              )}
                             </div>
                           </td>
                           <td>{getTotalQuantity(prescription.medications)}</td>
@@ -453,7 +502,7 @@ const PatientDetailsPrescriptionComponent = () => {
                               >
                                 <i className="ti ti-eye" />
                               </button>
-                              {can('prescription:update') && (
+                              {can('prescription:update') && !isVisitInlineRecord(prescription) && (
                                 userRole === 'DOCTOR' 
                                   ? prescription.doctor?._id === userId && (
                                       <button
@@ -474,7 +523,7 @@ const PatientDetailsPrescriptionComponent = () => {
                                       </button>
                                     )
                               )}
-                              {can('prescription:delete') && (
+                              {can('prescription:delete') && !isVisitInlineRecord(prescription) && (
                                 userRole === 'DOCTOR'
                                   ? prescription.doctor?._id === userId && (
                                       <button

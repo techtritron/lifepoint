@@ -1,0 +1,435 @@
+/* Full-screen telemedicine video (Google Meet–style) */
+
+body.telemed-meet-body-lock {
+  overflow: hidden !important;
+  margin: 0;
+}
+
+.telemed-meet-root {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  background: #0f172a;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-space-grotesk, system-ui, sans-serif);
+}
+
+/* —— Lobby —— */
+.telemed-meet-lobby {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(13, 148, 136, 0.35), transparent 55%),
+    linear-gradient(180deg, #042f2e 0%, #0f172a 100%);
+}
+
+.telemed-meet-lobby-card {
+  width: min(520px, 100%);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 1.25rem;
+  padding: 1.75rem;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+}
+
+.telemed-meet-lobby-preview {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: #020617;
+  margin-bottom: 1.25rem;
+  border: 1px solid rgba(94, 234, 212, 0.25);
+}
+
+.telemed-meet-lobby-preview video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.telemed-meet-lobby-preview-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 3rem;
+}
+
+.telemed-meet-lobby-controls {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.5rem;
+}
+
+.telemed-meet-lobby-name {
+  margin-bottom: 1rem;
+}
+
+.telemed-meet-lobby-name label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.65);
+  margin-bottom: 0.35rem;
+  display: block;
+}
+
+.telemed-meet-lobby-name input {
+  width: 100%;
+  border-radius: 0.65rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.25);
+  color: #fff;
+  padding: 0.65rem 0.85rem;
+  font-size: 1rem;
+}
+
+.telemed-meet-lobby-name input:focus {
+  outline: none;
+  border-color: #2dd4bf;
+  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.25);
+}
+
+.telemed-meet-join-btn {
+  width: 100%;
+  padding: 0.85rem 1rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #14b8a6, #0d9488);
+  color: #fff;
+  box-shadow: 0 8px 28px rgba(13, 148, 136, 0.45);
+}
+
+.telemed-meet-join-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* —— In-call stage —— */
+.telemed-meet-stage {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+  background: #020617;
+}
+
+.telemed-meet-remote {
+  position: absolute;
+  inset: 0;
+}
+
+.telemed-meet-remote video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.telemed-meet-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem;
+  color: rgba(255, 255, 255, 0.85);
+  background: radial-gradient(circle at center, rgba(13, 148, 136, 0.15), transparent 70%);
+}
+
+.telemed-meet-pip {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 6.5rem;
+  width: min(220px, 28vw);
+  aspect-ratio: 16 / 10;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  z-index: 4;
+  background: #0f172a;
+}
+
+.telemed-meet-pip video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.telemed-meet-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1.25rem;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent);
+  pointer-events: none;
+}
+
+.telemed-meet-topbar > * {
+  pointer-events: auto;
+}
+
+.telemed-meet-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+}
+
+.telemed-meet-status-pill {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.telemed-meet-status-pill--live {
+  background: rgba(34, 197, 94, 0.25);
+  border-color: rgba(74, 222, 128, 0.45);
+  color: #bbf7d0;
+}
+
+.telemed-meet-reaction-float {
+  position: absolute;
+  left: 50%;
+  bottom: 7.5rem;
+  transform: translateX(-50%);
+  z-index: 6;
+  font-size: 3.5rem;
+  animation: telemed-meet-reaction-pop 2.2s ease-out forwards;
+  pointer-events: none;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+}
+
+@keyframes telemed-meet-reaction-pop {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(20px) scale(0.6);
+  }
+  15% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-48px) scale(1);
+  }
+}
+
+.telemed-meet-toolbar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.85rem 1rem 1.25rem;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.75), transparent);
+}
+
+.telemed-meet-tool {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  transition: background 0.15s, transform 0.15s;
+}
+
+.telemed-meet-tool:hover {
+  background: rgba(255, 255, 255, 0.22);
+  transform: translateY(-1px);
+}
+
+.telemed-meet-tool--active {
+  background: rgba(45, 212, 191, 0.35);
+  color: #ecfdf5;
+}
+
+.telemed-meet-tool--off {
+  background: rgba(239, 68, 68, 0.85);
+}
+
+.telemed-meet-tool--end {
+  width: auto;
+  padding: 0 1.15rem;
+  border-radius: 999px;
+  background: #dc2626;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-left: 0.5rem;
+}
+
+.telemed-meet-tool--end:hover {
+  background: #b91c1c;
+}
+
+.telemed-meet-reaction-picker {
+  position: absolute;
+  bottom: 5.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+
+.telemed-meet-reaction-picker button {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.telemed-meet-reaction-picker button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.telemed-meet-panel-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  background: rgba(0, 0, 0, 0.45);
+  border: none;
+  cursor: pointer;
+}
+
+.telemed-meet-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(380px, 92vw);
+  z-index: 8;
+  background: #f8fafc;
+  color: #0f172a;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -12px 0 48px rgba(0, 0, 0, 0.35);
+}
+
+.telemed-meet-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.15rem;
+  border-bottom: 1px solid #e2e8f0;
+  font-weight: 700;
+}
+
+.telemed-meet-panel-body {
+  flex: 1;
+  overflow: auto;
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.telemed-meet-chat-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 120px;
+}
+
+.telemed-meet-chat-bubble {
+  max-width: 88%;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.telemed-meet-chat-bubble--mine {
+  align-self: flex-end;
+  background: #ccfbf1;
+  color: #134e4a;
+}
+
+.telemed-meet-chat-bubble--theirs {
+  align-self: flex-start;
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.telemed-meet-chat-bubble strong {
+  display: block;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.75;
+  margin-bottom: 0.15rem;
+}
+
+.telemed-meet-chat-compose {
+  display: flex;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.telemed-meet-chat-compose input {
+  flex: 1;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  padding: 0.5rem 0.85rem;
+  font-size: 0.9rem;
+}
+
+.telemed-meet-error-toast {
+  position: absolute;
+  top: 4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  max-width: min(480px, 90vw);
+  padding: 0.65rem 1rem;
+  border-radius: 0.5rem;
+  background: rgba(220, 38, 38, 0.92);
+  color: #fff;
+  font-size: 0.88rem;
+  text-align: center;
+}

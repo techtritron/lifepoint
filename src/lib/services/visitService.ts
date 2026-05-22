@@ -8,6 +8,7 @@ export interface VisitFilters {
   patient?: string;
   status?: 'in_progress' | 'completed' | 'cancelled';
   currentStage?: string;
+  sort?: 'newest' | 'oldest';
 }
 
 export interface VisitResponse {

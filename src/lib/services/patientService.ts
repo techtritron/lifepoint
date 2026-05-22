@@ -36,6 +36,17 @@ export interface PatientDetailResponse {
     };
   };
   recentVisits?: any[];
+  visitCount?: number;
+  latestVitals?: {
+    bloodPressure?: string;
+    heartRate?: number;
+    spo2?: number;
+    temperature?: number;
+    weight?: number;
+    height?: number;
+    bmi?: number;
+    recordedAt?: string | Date;
+  } | null;
   clockingData?: any[];
 }
 

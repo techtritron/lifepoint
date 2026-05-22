@@ -6,6 +6,7 @@ import '@/models/Insurance';
 import { requireAuth, checkRole, UserRole } from '@/lib/middleware/auth';
 import { uploadPatientImage } from '@/lib/services/cloudinary';
 import { canAccessResource } from '@/lib/utils/queryHelpers';
+import { normalizeStringArray } from '@/lib/utils/patientMedicalHistory';
 import mongoose from 'mongoose';
 
 export async function GET(
@@ -41,17 +42,69 @@ export async function GET(
       // Allow cross-branch viewing for all authenticated users
       // (edit restrictions are enforced in PUT/DELETE endpoints)
 
-      const recentVisits = await PatientVisit.find({ patient: id })
-        .sort({ visitDate: -1 })
-        .limit(10)
-        .populate('branchId', 'name')
-        .populate('appointment')
-        .lean() as any;
+      const [recentVisitsRaw, visitCount] = await Promise.all([
+        PatientVisit.find({ patient: id })
+          .sort({ visitDate: -1 })
+          .limit(10)
+          .populate('branchId', 'name')
+          .populate('assignedDoctor', 'firstName lastName profileImage role')
+          .populate('appointment')
+          .lean(),
+        PatientVisit.countDocuments({ patient: id }),
+      ]);
+      const recentVisitsList = recentVisitsRaw as any[];
+
+      const recentVisits = recentVisitsList.map((visit) => {
+        const assigned = visit.assignedDoctor;
+        const doctor = assigned
+          ? {
+              name: `${assigned.firstName} ${assigned.lastName}`.trim(),
+              profileImage: assigned.profileImage,
+              specialization: assigned.role === 'DOCTOR' ? 'Physician' : assigned.role,
+            }
+          : undefined;
+
+        return {
+          ...visit,
+          doctor,
+          notes:
+            visit.stages?.doctor?.notes ||
+            visit.stages?.nurse?.notes ||
+            visit.stages?.doctor?.chiefComplaint,
+          chiefComplaint: visit.stages?.doctor?.chiefComplaint,
+        };
+      });
+
+      let latestVitals: Record<string, unknown> | null = null;
+      for (const visit of recentVisitsRaw) {
+        const vs = visit.stages?.nurse?.vitalSigns;
+        if (!vs) continue;
+        latestVitals = {
+          bloodPressure: vs.bloodPressure,
+          heartRate: vs.pulse,
+          spo2: vs.spO2,
+          temperature: vs.temperature,
+          weight: vs.weight,
+          height: vs.height,
+          bmi: vs.bmi,
+          recordedAt: visit.stages?.nurse?.clockedInAt || visit.visitDate,
+        };
+        break;
+      }
+
+      const normalizedPatient = {
+        ...patient,
+        chronicConditions: normalizeStringArray(patient.chronicConditions),
+        allergies: normalizeStringArray(patient.allergies),
+        medications: normalizeStringArray(patient.medications),
+      };
 
       return NextResponse.json({
-        patient,
+        patient: normalizedPatient,
         recentVisits,
-        clockingData: recentVisits
+        visitCount,
+        latestVitals,
+        clockingData: recentVisits,
       });
 
     } catch (error: any) {
@@ -68,7 +121,7 @@ export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  return checkRole([UserRole.FRONT_DESK, UserRole.DOCTOR, UserRole.ADMIN])(
+  return checkRole([UserRole.FRONT_DESK, UserRole.DOCTOR, UserRole.NURSE, UserRole.ADMIN])(
     req,
     async (req: NextRequest, session: any) => {
       try {
@@ -116,7 +169,9 @@ export async function PUT(
 
         const updateData: any = {};
 
-        const isDoctor = session.user.role === UserRole.DOCTOR;
+        const isClinicalStaff = [UserRole.DOCTOR, UserRole.NURSE].includes(
+          session.user.role
+        );
 
         const medicalFields = [
           'allergies',
@@ -152,12 +207,19 @@ export async function PUT(
           'branchId'
         ];
 
-        const allowedFields = isDoctor ? medicalFields : [...medicalFields, ...demographicFields];
+        const allowedFields = isClinicalStaff
+          ? medicalFields
+          : [...medicalFields, ...demographicFields];
 
-        allowedFields.forEach(field => {
-          if (body[field] !== undefined) {
-            updateData[field] = body[field];
+        const arrayMedicalFields = ['allergies', 'chronicConditions', 'medications'];
+
+        allowedFields.forEach((field) => {
+          if (body[field] === undefined) return;
+          if (arrayMedicalFields.includes(field)) {
+            updateData[field] = normalizeStringArray(body[field]);
+            return;
           }
+          updateData[field] = body[field];
         });
 
         if (profileImageUrl) {

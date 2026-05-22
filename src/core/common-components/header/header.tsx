@@ -3,7 +3,7 @@ import React from "react";
 import ImageWithBasePath from "../image-with-base-path";
 import { useDispatch, useSelector } from "react-redux";
 import { setMobileSidebar, toggleHiddenLayout } from "@/core/redux/sidebarSlice";
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { updateTheme } from "@/core/redux/themeSlice";
 import { OverlayScrollbarsComponent } from "overlayscrollbars-react";
 import { useTranslation } from "react-i18next";
@@ -14,6 +14,7 @@ import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { apiClient } from "@/lib/services/api-client";
 import { UserRole } from "@/types/emr";
+import { getEmrBrandLogo } from "@/lib/brandLogo";
 
 
 // Function to load/unload RTL CSS
@@ -145,6 +146,19 @@ const Header = () => {
     },
     [dispatch, themeSettings["dir"]]
   );
+
+  const { brandLogoSrc, brandLogoClassName, brandLgW, brandLgH, brandSmW, brandSmH } = useMemo(() => {
+    const theme = themeSettings["data-bs-theme"] === "dark" ? "dark" : "light";
+    const brand = getEmrBrandLogo(theme);
+    return {
+      brandLogoSrc: brand.src,
+      brandLogoClassName: brand.className,
+      brandLgW: 42,
+      brandLgH: 42,
+      brandSmW: 36,
+      brandSmH: 36,
+    };
+  }, [themeSettings]);
 
   // Note: DOM updates are handled by sidebar.tsx useEffect to avoid race conditions
 
@@ -548,17 +562,24 @@ const Header = () => {
               {/* Logo Normal */}
               <span className="logo-light">
                 <span className="logo-lg">
-                  <ImageWithBasePath src="life-point-logo.png" alt="Life Point Medical Centre" width={42} height={42} />
+                  <ImageWithBasePath
+                    src={brandLogoSrc}
+                    alt="Life Point Medical Centre"
+                    width={brandLgW}
+                    height={brandLgH}
+                    className={brandLogoClassName}
+                  />
                 </span>
               </span>
               {/* Logo Dark */}
               <span className="logo-dark">
                 <span className="logo-lg">
                   <ImageWithBasePath
-                    src="life-point-logo.png"
+                    src={brandLogoSrc}
                     alt="Life Point Medical Centre"
-                    width={42}
-                    height={42}
+                    width={brandLgW}
+                    height={brandLgH}
+                    className={brandLogoClassName}
                   />
                 </span>
               </span>
@@ -567,10 +588,11 @@ const Header = () => {
               <span className="logo-small">
                 <span className="logo-lg">
                   <ImageWithBasePath
-                    src="life-point-logo.png"
+                    src={brandLogoSrc}
                     alt="Life Point Medical Centre"
-                    width={32}
-                    height={32}
+                    width={brandSmW}
+                    height={brandSmH}
+                    className={brandLogoClassName}
                   />
                 </span>
               </span>

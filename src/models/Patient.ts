@@ -48,6 +48,8 @@ export interface IPatient extends Document {
   branchId: mongoose.Types.ObjectId;
   profileImage?: string;
   isActive: boolean;
+  lastBirthdayEmailYear?: number | null;
+  lastNewMonthEmailKey?: string | null;
   createdAt: Date;
   updatedAt: Date;
   getFullName(): string;
@@ -235,7 +237,11 @@ const PatientSchema = new Schema<IPatient>({
   isActive: { 
     type: Boolean, 
     default: true 
-  }
+  },
+  /** Last calendar year we sent a birthday email (avoid duplicates). */
+  lastBirthdayEmailYear: { type: Number, default: null },
+  /** YYYY-MM for which we last sent a "happy new month" email. */
+  lastNewMonthEmailKey: { type: String, default: null, trim: true },
 }, { timestamps: true });
 
 PatientSchema.methods.getFullName = function(): string {

@@ -16,6 +16,7 @@ import {
   Type,
 } from "../../core/json/selectOption";
 import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { all_routes } from "@/router/all_routes";
 import ImageWithBasePath from "@/core/common-components/image-with-base-path";
 import CommonSelect from "@/core/common-components/common-select/commonSelect";
@@ -40,14 +41,13 @@ interface NextPatientIdResponse {
 }
 
 interface CreatePatientResponse {
-  success: boolean;
+  message?: string;
   patient: {
     _id: string;
     patientId: string;
     firstName: string;
     lastName: string;
   };
-  message?: string;
 }
 
 const stepKeys = [
@@ -68,6 +68,8 @@ const SubscriberRelationship = [
 const AddPatientComponent = () => {
   const { data: session } = useSession();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const fertilityRegistration = searchParams.get("source") === "ivf";
   const [currentStep, setCurrentStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [insuranceProviders, setInsuranceProviders] = useState<Array<{ value: string; label: string }>>([]);
@@ -248,6 +250,26 @@ const AddPatientComponent = () => {
       const successMsg = `Patient added successfully! Patient ID: ${response.patient?.patientId || ''}`;
       toast.success(successMsg);
 
+      if (fertilityRegistration && response.patient?._id) {
+        try {
+          const fert = await apiClient.post<{ profile: { _id: string } }>(
+            "/api/fertility/profiles",
+            { patientId: response.patient._id },
+            { showErrorToast: true }
+          );
+          const fid = fert.profile?._id;
+          if (fid) {
+            toast.success("IVF case file created — opening the case.");
+            router.push(`/fertility/patients/${fid}`);
+            return;
+          }
+        } catch {
+          toast.info("Patient saved. Open IVF patients and use Start fertility case to create the IVF file.");
+        }
+        router.push(all_routes.fertilityIvfPatients);
+        return;
+      }
+
       router.push(all_routes.allPatientsList);
     } catch (error) {
       console.error("Failed to add patient:", error);
@@ -272,24 +294,37 @@ const AddPatientComponent = () => {
         <div className="content">
           <div className="d-flex align-items-center justify-content-between gap-2 mb-4 flex-wrap">
             <div className="breadcrumb-arrow">
-              <h4 className="mb-1">Patients</h4>
+              <h4 className="mb-1">{fertilityRegistration ? "Add patient (IVF)" : "Patients"}</h4>
               <div className="text-end">
                 <ol className="breadcrumb m-0 py-0">
                   <li className="breadcrumb-item">
                     <Link href={all_routes.dashboard}>Home</Link>
                   </li>
+                  {fertilityRegistration ? (
+                    <li className="breadcrumb-item">
+                      <Link href={all_routes.fertilityIvfPatients}>IVF patients</Link>
+                    </li>
+                  ) : null}
                   <li className="breadcrumb-item active">Add Patient</li>
                 </ol>
               </div>
             </div>
             <Link
-              href={all_routes.patients}
+              href={fertilityRegistration ? all_routes.fertilityIvfPatients : all_routes.patients}
               className="fw-medium d-flex align-items-center"
             >
               <i className="ti ti-arrow-left me-1" />
-              Back to Patient
+              {fertilityRegistration ? "Back to IVF patients" : "Back to Patient"}
             </Link>
           </div>
+
+          {fertilityRegistration ? (
+            <div className="alert alert-primary border-0 mb-4" role="status">
+              <strong>IVF registration:</strong> this creates the hospital patient record, then opens the{" "}
+              <strong>IVF case file</strong> automatically so you can continue the guided fertility intake (not only the
+              general medical history tab).
+            </div>
+          ) : null}
 
           <div className="row vertical-tab">
             <div className="col-xl-3 col-lg-4">

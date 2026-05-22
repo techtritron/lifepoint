@@ -105,8 +105,9 @@ const PharmacySchema = new Schema<IPharmacy>({
   timestamps: true
 });
 
-PharmacySchema.index({ productId: 1 }, { unique: true });
+PharmacySchema.index({ productId: 1, branchId: 1 }, { unique: true });
 PharmacySchema.index({ branchId: 1 });
+PharmacySchema.index({ productName: 1, branchId: 1 });
 PharmacySchema.index({ expiryDate: 1 });
 PharmacySchema.index({ stock: 1 });
 

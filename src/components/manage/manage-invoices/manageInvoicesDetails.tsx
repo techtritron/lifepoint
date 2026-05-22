@@ -2,6 +2,7 @@
 
 import CommonFooter from "@/core/common-components/common-footer/commonFooter";
 import ImageWithBasePath from "@/core/common-components/image-with-base-path";
+import { BRAND_LOGO_IMAGE_SRC } from "@/lib/brandLogo";
 import { all_routes } from "@/router/all_routes";
 import Link from "next/link";
 
@@ -48,12 +49,12 @@ const ManageInvoicesDetails = () => {
                     <div className="d-flex align-items-center justify-content-between mb-4">
                       <div >
                         <ImageWithBasePath
-                          src="assets/img/lifepoint-logo-dark.svg"
+                          src={BRAND_LOGO_IMAGE_SRC}
                           className="invoice-logo"
                           alt="Life Point Medical Centre"
                         />
                         <ImageWithBasePath
-                          src="assets/img/lifepoint-logo.svg"
+                          src={BRAND_LOGO_IMAGE_SRC}
                           className="invoice-logo-white"
                           alt="Life Point Medical Centre"
                         />

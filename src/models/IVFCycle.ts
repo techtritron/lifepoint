@@ -2,6 +2,10 @@ import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IIVFCycle extends Document {
   patientId: mongoose.Types.ObjectId;
+  /** Optional bridge to hospital fertility profile (EMR workup) — keeps IVF ops loosely coupled. */
+  fertilityProfileId?: mongoose.Types.ObjectId;
+  /** IVF plan active when cycle opened (snapshot pointer). */
+  activePlanId?: mongoose.Types.ObjectId;
   encounterId?: mongoose.Types.ObjectId;
   branchId: mongoose.Types.ObjectId;
   doctorId?: mongoose.Types.ObjectId;
@@ -19,6 +23,8 @@ export interface IIVFCycle extends Document {
 const IVFCycleSchema = new Schema<IIVFCycle>(
   {
     patientId: { type: Schema.Types.ObjectId, ref: 'IVFPatient', required: true, index: true },
+    fertilityProfileId: { type: Schema.Types.ObjectId, ref: 'FertilityProfile', index: true },
+    activePlanId: { type: Schema.Types.ObjectId, ref: 'FertilityIVFPlan' },
     encounterId: { type: Schema.Types.ObjectId, ref: 'Encounter' },
     branchId: { type: Schema.Types.ObjectId, ref: 'Branch', required: true, index: true },
     doctorId: { type: Schema.Types.ObjectId, ref: 'User' },
@@ -41,6 +47,8 @@ const IVFCycleSchema = new Schema<IIVFCycle>(
   },
   { timestamps: true }
 );
+
+IVFCycleSchema.index({ fertilityProfileId: 1, status: 1 });
 
 export default mongoose.models.IVFCycle ||
   mongoose.model<IIVFCycle>('IVFCycle', IVFCycleSchema);

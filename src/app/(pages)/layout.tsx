@@ -36,6 +36,7 @@ export default function PagesLayout({
   const dir = themeSettings["dir"];
 
   const [previousPath, setPreviousPath] = useState(pathname);
+  const isTelemedMeetFullscreen = Boolean(pathname?.includes("/telemedicine-queue/video/"));
 
   // Reset mobile sidebar on route change
   useEffect(() => {
@@ -169,6 +170,10 @@ export default function PagesLayout({
       };
     }
   });
+
+  if (isTelemedMeetFullscreen) {
+    return <>{children}</>;
+  }
 
   return (
     <ClockInGuard>

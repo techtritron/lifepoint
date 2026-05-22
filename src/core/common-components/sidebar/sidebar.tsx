@@ -15,6 +15,7 @@ import { useSession } from "next-auth/react";
 import { UserRole, ModulePermission } from "@/types/emr";
 import { getDefaultModulesForRole } from "@/lib/permissions";
 import Link from "next/link";
+import { getEmrBrandLogo } from "@/lib/brandLogo";
 
 interface SidebarMenuItem {
   label: string;
@@ -23,6 +24,8 @@ interface SidebarMenuItem {
   icon?: string;
   submenuItems?: SidebarMenuItem[];
   relatedRoutes?: string[];
+  /** Treat pathname as active when it starts with one of these (e.g. dynamic /fertility/patients/[id]). */
+  relatedPathPrefixes?: string[];
   count?: number;
   adminOnly?: boolean;
   roles?: string[];
@@ -103,6 +106,7 @@ const Sidebar = () => {
   const isMenuItemActive = useCallback((item: SidebarMenuItem, pathname: string): boolean => {
     if (item.link && item.link !== "#" && item.link === pathname) return true;
     if (item.relatedRoutes && item.relatedRoutes.includes(pathname)) return true;
+    if (item.relatedPathPrefixes?.some((prefix) => pathname.startsWith(prefix))) return true;
     if (item.submenuItems && item.submenuItems.length > 0) {
       return item.submenuItems.some((child) => isMenuItemActive(child, pathname));
     }
@@ -135,6 +139,32 @@ const Sidebar = () => {
 
   const navigate = useRouter();
   const themeSettings = useAppSelector((state) => state.theme.themeSettings);
+
+  const { brandLogoSrc, brandLogoClassName, brandNormalW, brandNormalH, brandSmallW, brandSmallH } = useMemo(() => {
+    const theme = themeSettings["data-bs-theme"] === "dark" ? "dark" : "light";
+    const brand = getEmrBrandLogo(theme);
+    return {
+      brandLogoSrc: brand.src,
+      brandLogoClassName: brand.className,
+      brandNormalW: 42,
+      brandNormalH: 42,
+      brandSmallW: 36,
+      brandSmallH: 36,
+    };
+  }, [themeSettings]);
+
+  const sidebarScrollOptions = useMemo(
+    () => ({
+      scrollbars: {
+        visibility: "hidden" as const,
+        autoHide: "never" as const,
+      },
+      overflow: {
+        x: "hidden" as const,
+      },
+    }),
+    []
+  );
 
   const handleMiniSidebar = useCallback(() => {
     if (themeSettings["data-layout"] === "hidden") {
@@ -229,13 +259,31 @@ const Sidebar = () => {
         <div className="sidebar-logo">
           <div>
             <Link href={route.dashboard} className="logo logo-normal">
-              <ImageWithBasePath src="life-point-logo.png" alt="Life Point Medical Centre" width={50} height={50} />
+              <ImageWithBasePath
+                src={brandLogoSrc}
+                alt="Life Point Medical Centre"
+                width={brandNormalW}
+                height={brandNormalH}
+                className={brandLogoClassName}
+              />
             </Link>
             <Link href={route.dashboard} className="logo-small">
-              <ImageWithBasePath src="life-point-logo.png" alt="Life Point Medical Centre" width={36} height={36} />
+              <ImageWithBasePath
+                src={brandLogoSrc}
+                alt="Life Point Medical Centre"
+                width={brandSmallW}
+                height={brandSmallH}
+                className={brandLogoClassName}
+              />
             </Link>
             <Link href={route.dashboard} className="dark-logo">
-              <ImageWithBasePath src="life-point-logo.png" alt="Life Point Medical Centre" width={50} height={50} />
+              <ImageWithBasePath
+                src={brandLogoSrc}
+                alt="Life Point Medical Centre"
+                width={brandNormalW}
+                height={brandNormalH}
+                className={brandLogoClassName}
+              />
             </Link>
           </div>
           <button
@@ -252,13 +300,19 @@ const Sidebar = () => {
         </div>
 
         <div className="sidebar-inner" data-simplebar="">
-          <OverlayScrollbarsComponent style={{ height: "100%", width: "100%" }}>
+          <OverlayScrollbarsComponent
+            className="sidebar-scroll"
+            options={sidebarScrollOptions}
+            style={{ height: "100%", width: "100%" }}
+          >
             <div id="sidebar-menu" className="sidebar-menu">
               <ul>
                 {filteredSidebarData?.map((mainLabel, index) => (
                   <React.Fragment key={`main-${index}`}>
                     <li className="menu-title">
-                      <span>{t(`sidebarTitles.${mainLabel?.tittle}`)}</span>
+                      <span>
+                        {t(`sidebarTitles.${mainLabel?.tittle}`, { defaultValue: mainLabel?.tittle })}
+                      </span>
                     </li>
                     {mainLabel?.submenuItems?.map((title, i) => {
                       const isActive = isMenuItemActive(title, Location);
@@ -277,7 +331,7 @@ const Sidebar = () => {
                             tabIndex={0}
                           >
                             <i className={`ti ti-${title.icon}`}></i>
-                            <span>{t(`sidebar.${title?.label}`)}</span>
+                            <span>{t(`sidebar.${title?.label}`, { defaultValue: title?.label })}</span>
                             {title.label === "Changelog" && (
                               <span className="badge badge-sm bg-success" style={{ marginLeft: 8 }}>v1.0</span>
                             )}
@@ -313,7 +367,7 @@ const Sidebar = () => {
                                       }}
                                       tabIndex={0}
                                     >
-                                      {t(`sidebar.${item?.label}`)}
+                                      {t(`sidebar.${item?.label}`, { defaultValue: item?.label })}
                                       {item?.submenu && (
                                         <span className="menu-arrow custome-menu"></span>
                                       )}
@@ -333,7 +387,9 @@ const Sidebar = () => {
                                                 className={`${isSubSubActive ? "active" : ""}`}
                                                 tabIndex={0}
                                               >
-                                                {t(`sidebar.${items?.label}`)}
+                                                {t(`sidebar.${items?.label}`, {
+                                                  defaultValue: items?.label,
+                                                })}
                                               </Link>
                                             </li>
                                           );

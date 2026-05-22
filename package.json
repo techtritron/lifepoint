@@ -3,13 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack -p 3002",
-    "prebuild": "rm -rf .next && rm -rf node_modules/.cache",
-    "build": "NODE_ENV=production NODE_OPTIONS=--max-old-space-size=4096 NEXT_PRIVATE_WORKER_THREADS=1 next build --webpack",
-    "build:prod": "NODE_ENV=production NODE_OPTIONS=--max-old-space-size=4096 NEXT_PRIVATE_WORKER_THREADS=1 next build --webpack",
+    "dev": "next dev --webpack -p 3002",
+    "dev:webpack": "next dev --webpack -p 3002",
+    "dev:clean": "node -e \"const fs=require('fs');['.next','.turbo','node_modules/.cache'].forEach(p=>{try{fs.rmSync(p,{recursive:true,force:true})}catch(e){}})\" && next dev --webpack -p 3002",
+    "prebuild": "node -e \"const fs=require('fs');['.next','node_modules/.cache'].forEach(p=>{try{fs.rmSync(p,{recursive:true,force:true})}catch(e){}})\"",
+    "build": "next build --webpack",
+    "build:prod": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "type-check": "NODE_OPTIONS='--max-old-space-size=4096' tsc --noEmit"
+    "type-check": "NODE_OPTIONS='--max-old-space-size=4096' tsc --noEmit",
+    "check:env": "node scripts/check-env-db.mjs"
   },
   "dependencies": {
     "@ant-design/icons": "^6.0.0",
@@ -41,6 +44,7 @@
     "mongoose": "^8.18.3",
     "next": "^16.1.6",
     "next-auth": "^4.24.11",
+    "nodemailer": "^8.0.7",
     "overlayscrollbars": "^2.12.0",
     "overlayscrollbars-react": "^0.5.6",
     "quill": "^2.0.3",
@@ -69,6 +73,7 @@
     "@playwright/test": "^1.55.1",
     "@types/bootstrap": "^5.2.10",
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/react-window": "^1.8.8",

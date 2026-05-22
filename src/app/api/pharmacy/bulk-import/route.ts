@@ -3,6 +3,7 @@ import dbConnect from '@/lib/dbConnect';
 import Pharmacy from '@/models/Pharmacy';
 import { checkRole, UserRole } from '@/lib/middleware/auth';
 import { ValidationError } from '@/lib/bulk-import/schemas';
+import { resolveSessionBranchId } from '@/lib/pharmacy/helpers';
 
 interface ImportRow {
   productId: string;
@@ -29,7 +30,7 @@ interface ImportResult {
 }
 
 export async function POST(req: NextRequest) {
-  return checkRole([UserRole.ADMIN, UserRole.MANAGER])(
+  return checkRole([UserRole.ADMIN, UserRole.MANAGER, UserRole.PHARMACY])(
     req,
     async (req: NextRequest, session: any) => {
       try {
@@ -58,7 +59,13 @@ export async function POST(req: NextRequest) {
           errors: [],
         };
 
-        const branchId = session.user.branch._id;
+        const branchId = resolveSessionBranchId(session);
+        if (!branchId) {
+          return NextResponse.json(
+            { error: 'Your account has no branch assigned. Cannot import inventory.' },
+            { status: 400 }
+          );
+        }
         const userId = session.user.id;
 
         for (let i = 0; i < data.length; i++) {
@@ -246,6 +253,7 @@ export async function POST(req: NextRequest) {
 
             const existingProduct = await Pharmacy.findOne({
               productId: productData.productId,
+              branchId,
             });
 
             if (existingProduct) {

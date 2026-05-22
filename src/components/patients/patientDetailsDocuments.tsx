@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import PatientDetailsHeader from "./PatientDetailsHeader";
 import { all_routes } from "@/router/all_routes";
+import { patientProfileHref } from "@/lib/utils/patientDetailsLinks";
 import CommonFooter from "@/core/common-components/common-footer/commonFooter";
 import DocumentModal from "./modals/documentModal";
 import { documentService, PatientDocumentPopulated } from "@/lib/services/documentService";
@@ -26,7 +27,7 @@ const PatientDetailsDocumentsComponent = () => {
     if (patientId) {
       fetchDocuments();
     }
-  }, [patientId]);
+  }, [patientId, sortOrder]);
 
   const fetchDocuments = async () => {
     if (!patientId) return;
@@ -34,7 +35,13 @@ const PatientDetailsDocumentsComponent = () => {
     try {
       setLoading(true);
       const response = await documentService.getByPatient(patientId);
-      setDocuments(response.documents || []);
+      let docs = response.documents || [];
+      const docDate = (d: { createdAt?: string; uploadedAt?: string }) =>
+        new Date(d.uploadedAt || d.createdAt || 0).getTime();
+      docs = [...docs].sort((a, b) =>
+        sortOrder === 'newest' ? docDate(b) - docDate(a) : docDate(a) - docDate(b)
+      );
+      setDocuments(docs);
     } catch (error: any) {
       console.error("Error fetching documents:", error);
       toast.error("Failed to load documents");
@@ -146,11 +153,11 @@ const PatientDetailsDocumentsComponent = () => {
               </div>
             </div>
             <Link
-              href={all_routes.patients}
+              href={patientProfileHref(patientId)}
               className="fw-medium d-flex align-items-center"
             >
               <i className="ti ti-arrow-left me-1" />
-              Back to Patient
+              Back to profile
             </Link>
           </div>
 

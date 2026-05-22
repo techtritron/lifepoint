@@ -44,6 +44,7 @@ export const all_routes = {
   appointmentConsultation:"/appointment-consultation",
   patientDetailsVisitHistory:"/patient-details-visit-history",
   patientDetailsLabResults:"/patient-details-lab-results",
+  patientDetailsInsurance:"/patient-details-insurance",
   addPatient: "/add-patient",
   doctors: "/doctors",
   allDoctorsList:"/all-doctors-list",
@@ -66,6 +67,14 @@ export const all_routes = {
   medicalResults: "/medical-results",
   pharmacy: "/pharmacy",
   ivf: "/ivf",
+  ivfFertilityWorkflow: "/ivf-fertility-workflow",
+  fertilityIvfPatients: "/fertility/ivf-patients",
+  fertilityPatientIntake: "/fertility/patient-intake",
+  fertilityInvestigations: "/fertility/investigations",
+  fertilityIvfLab: "/fertility/ivf-lab",
+  fertilityCycle: "/fertility/cycle",
+  fertilityDonors: "/fertility/donors",
+  fertilityPlans: "/fertility/plans",
   ivfCycles: "/ivf-cycles",
   ivfStimulation: "/ivf-stimulation",
   ivfMonitoring: "/ivf-monitoring",
@@ -103,6 +112,10 @@ export const all_routes = {
   notificationsSettings: "/notifications-settings",
 
   // PAGES
+  /** Public customer telemedicine booking (no EMR sidebar) */
+  telemedicine: "/telemedicine",
+  /** Staff: confirm payment, assign doctor, send patient video link */
+  telemedicineQueue: "/telemedicine-queue",
   login: "/login",
   signUp: "/sign-up",
   forgotPassword: "/forgot-password",

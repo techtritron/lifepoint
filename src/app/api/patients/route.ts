@@ -4,6 +4,8 @@ import Patient from '@/models/Patient';
 import '@/models/Insurance';
 import { requireAuth, checkRole, UserRole } from '@/lib/middleware/auth';
 import { uploadPatientImage } from '@/lib/services/cloudinary';
+import { createSmtpTransport } from '@/lib/email/nodemailerTransport';
+import { sendPatientWelcomeEmail } from '@/lib/email/sendPatientEngagementEmails';
 import { 
   applyBranchFilter, 
   buildPaginationResponse 
@@ -88,6 +90,21 @@ export async function POST(req: NextRequest) {
         const populatedPatient = await Patient.findById(patient._id)
           .populate('branchId', 'name address city state')
           .populate('registeredBy', 'name email');
+
+        if (patient.email) {
+          try {
+            const mail = createSmtpTransport();
+            if (mail) {
+              await sendPatientWelcomeEmail(mail, {
+                to: patient.email,
+                firstName: patient.firstName,
+                patientId: patient.patientId,
+              });
+            }
+          } catch (welcomeErr) {
+            console.error('[patient welcome email]', welcomeErr);
+          }
+        }
 
         return NextResponse.json(
           { 

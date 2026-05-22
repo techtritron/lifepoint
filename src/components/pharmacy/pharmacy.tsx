@@ -67,6 +67,10 @@ const PharmacyComponent = () => {
     fetchProducts();
   }, [fetchProducts]);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
+
   const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setCurrentPage(1);

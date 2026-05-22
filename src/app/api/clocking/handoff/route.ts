@@ -7,6 +7,12 @@ import { requireAuth, UserRole } from '@/lib/middleware/auth';
 import { sendBulkNotifications, createInAppNotification } from '@/lib/services/notification';
 import { generateInvoiceFromVisit, checkExistingInvoice } from '@/lib/services/invoiceService';
 import { ModulePermission } from '@/types/emr';
+import {
+  ALLOWED_TRANSITIONS,
+  canUserPerformTransition,
+  isDoctorCallback,
+  type TransitionType,
+} from '@/lib/workflow/visitTransitions';
 
 const DEFAULT_STAGE_WORKFLOW: Record<string, string> = {
   'front_desk': 'nurse',
@@ -45,16 +51,6 @@ const STAGE_TO_QUEUE_MODULE: Record<string, ModulePermission[]> = {
   'pharmacy': [ModulePermission.QUEUE_PHARMACY],
   'billing': [ModulePermission.QUEUE_BILLING],
   'returned_to_front_desk': [ModulePermission.QUEUE_FRONT_DESK]
-};
-
-const ALLOWED_TRANSITIONS: Record<string, string[]> = {
-  'front_desk': ['nurse', 'lab', 'pharmacy'],
-  'nurse': ['doctor', 'returned_to_front_desk'],
-  'doctor': ['nurse', 'lab', 'pharmacy', 'billing'],
-  'lab': ['doctor', 'pharmacy', 'billing'],
-  'pharmacy': ['billing', 'doctor'], // Allow callback to doctor
-  'billing': ['returned_to_front_desk'],
-  'returned_to_front_desk': ['doctor', 'nurse', 'lab', 'pharmacy', 'billing', 'completed']
 };
 
 function getStageFieldName(stage: string): string {
@@ -117,53 +113,22 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const allowedNextStages = ALLOWED_TRANSITIONS[currentStage] || [];
-      if (!allowedNextStages.includes(nextStage)) {
+      const transitionType = (body.transitionType as TransitionType) || undefined;
+      const auth = canUserPerformTransition(userRole, currentStage, nextStage, {
+        labClockedIn: Boolean(visit.stages?.lab?.clockedInAt),
+        effectiveModules: (session.user.effectiveModules || []) as ModulePermission[],
+      });
+
+      if (!auth.allowed) {
         return NextResponse.json(
-          { error: `Cannot transition from ${currentStage} to ${nextStage}. Allowed transitions: ${allowedNextStages.join(', ')}` },
-          { status: 400 }
+          { error: auth.reason || `Cannot transition from ${currentStage} to ${nextStage}` },
+          { status: 403 }
         );
       }
 
-      // Special authorization: Only doctors can callback patients from pharmacy or lab
-      // BUT: Lab staff can send completed results directly to doctor
-      if ((currentStage === 'pharmacy' || currentStage === 'lab') && nextStage === 'doctor') {
-        // Allow lab staff to handoff to doctor if they've clocked in (completed their work)
-        const canLabSendToDoctor = currentStage === 'lab' && 
-          userRole === UserRole.LAB && 
-          visit.stages?.lab?.clockedInAt;
-        
-        if (userRole !== UserRole.DOCTOR && userRole !== UserRole.ADMIN && !canLabSendToDoctor) {
-          return NextResponse.json(
-            { error: `Only doctors can callback patients from ${currentStage}, or lab staff can send completed results to doctor` },
-            { status: 403 }
-          );
-        }
-        // For pharmacy callback, verify prescriptions if needed
-        if (currentStage === 'pharmacy') {
-          const Prescription = (await import('@/models/Prescription')).default;
-          const prescriptions = await Prescription.find({ visit: visit._id, status: { $ne: 'cancelled' } });
-          if (prescriptions.length > 0) {
-            const prescriptionDoctorIds = prescriptions.map(p => p.doctor?.toString()).filter(Boolean);
-            if (prescriptionDoctorIds.length > 0 && !prescriptionDoctorIds.includes(session.user.id)) {
-              // Allow if no prescriptions or if doctor is the prescribing doctor
-              // For now, we'll allow any doctor to callback (can be made stricter if needed)
-            }
-          }
-        }
-        // For lab callback, verify lab tests if needed
-        if (currentStage === 'lab') {
-          const LabTest = (await import('@/models/LabTest')).default;
-          const labTests = await LabTest.find({ visit: visit._id, status: { $ne: 'cancelled' } });
-          if (labTests.length > 0) {
-            const labTestDoctorIds = labTests.map(t => t.doctor?.toString()).filter(Boolean);
-            if (labTestDoctorIds.length > 0 && !labTestDoctorIds.includes(session.user.id)) {
-              // Allow if no lab tests or if doctor is the ordering doctor
-              // For now, we'll allow any doctor to callback (can be made stricter if needed)
-            }
-          }
-        }
-      }
+      const callbackToDoctor =
+        isDoctorCallback(currentStage, nextStage) ||
+        transitionType === 'callback';
 
       const currentStageField = getStageFieldName(visit.currentStage);
       const updateData: any = {
@@ -192,7 +157,9 @@ export async function POST(req: NextRequest) {
         updateData[`stages.${nextStageField}.clockedOutBy`] = null;
       }
 
-      if (currentStage === 'doctor' && nextStage !== 'doctor' && nextStage !== 'completed') {
+      if (callbackToDoctor) {
+        updateData.encounterStatus = 'open';
+      } else if (currentStage === 'doctor' && nextStage !== 'doctor' && nextStage !== 'completed') {
         updateData.encounterStatus = 'submitted';
       }
 

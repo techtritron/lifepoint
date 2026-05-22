@@ -140,6 +140,25 @@ export async function POST(
           );
         }
 
+        const generalReport =
+          (typeof body.generalReport === 'string' && body.generalReport.trim()) ||
+          [
+            body.patientCondition && `Patient condition: ${body.patientCondition}`,
+            body.handoverNotes && `Handover: ${body.handoverNotes}`,
+            body.treatmentGiven && `Treatment: ${body.treatmentGiven}`,
+            body.medicationsAdministered && `Medications: ${body.medicationsAdministered}`,
+          ]
+            .filter(Boolean)
+            .join('\n\n') ||
+          body.handoverNotes;
+
+        if (!generalReport?.trim()) {
+          return NextResponse.json(
+            { error: 'Report summary is required (patient condition and handover notes)' },
+            { status: 400 }
+          );
+        }
+
         const report = await NursingReport.create({
           admissionId: id,
           patientId: admission.patientId,
@@ -149,6 +168,7 @@ export async function POST(
           shiftDate: new Date(body.shiftDate),
           shiftStartTime: body.shiftStartTime,
           shiftEndTime: body.shiftEndTime,
+          generalReport: generalReport.trim(),
           patientCondition: body.patientCondition,
           vitalSignsSummary: body.vitalSignsSummary,
           treatmentGiven: body.treatmentGiven,
@@ -156,7 +176,7 @@ export async function POST(
           patientResponse: body.patientResponse,
           concerns: body.concerns,
           recommendations: body.recommendations,
-          handoverNotes: body.handoverNotes
+          handoverNotes: body.handoverNotes,
         });
 
         const populatedReport = await NursingReport.findById(report._id)
@@ -166,7 +186,7 @@ export async function POST(
         return NextResponse.json({
           message: 'Nursing report created successfully',
           report: populatedReport
-        });
+        }, { status: 201 });
 
       } catch (error: any) {
         console.error('Create nursing report error:', error);

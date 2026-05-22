@@ -201,6 +201,19 @@ const NursingReportsComponent = () => {
     setFormData(prev => ({ ...prev, patientsAttended: values }));
   };
 
+  const shiftTimesFor = (shiftType: string) => {
+    switch (shiftType) {
+      case "MORNING":
+        return { shiftStartTime: "06:00", shiftEndTime: "14:00" };
+      case "AFTERNOON":
+        return { shiftStartTime: "14:00", shiftEndTime: "22:00" };
+      case "NIGHT":
+        return { shiftStartTime: "22:00", shiftEndTime: "06:00" };
+      default:
+        return { shiftStartTime: "", shiftEndTime: "" };
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -214,9 +227,21 @@ const NursingReportsComponent = () => {
       return;
     }
 
+    const times =
+      formData.shiftStartTime && formData.shiftEndTime
+        ? { shiftStartTime: formData.shiftStartTime, shiftEndTime: formData.shiftEndTime }
+        : shiftTimesFor(formData.shiftType);
+
     setSubmitting(true);
     try {
-      await apiClient.post('/api/nursing-reports', formData, {
+      await apiClient.post(
+        '/api/nursing-reports',
+        {
+          ...formData,
+          ...times,
+          generalReport: formData.generalReport.trim(),
+        },
+        {
         successMessage: 'Nursing report submitted successfully'
       });
       

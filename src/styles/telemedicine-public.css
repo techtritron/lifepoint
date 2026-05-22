@@ -1,0 +1,777 @@
+/* Patient-facing telemedicine (booking + join). Loaded from (public)/telemedicine/layout. */
+
+.telemed-app-root {
+  font-family: var(--font-space-grotesk, 'Segoe UI'), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.telemed-app-root h1,
+.telemed-app-root h2,
+.telemed-app-root .telemed-display {
+  font-family: var(--font-space-grotesk, 'Segoe UI'), system-ui, sans-serif;
+  letter-spacing: -0.03em;
+}
+
+@keyframes telemed-hero-gradient {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes telemed-float-a {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(12px, -18px) scale(1.05);
+  }
+}
+
+@keyframes telemed-float-b {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(-16px, 14px) scale(1.08);
+  }
+}
+
+@keyframes telemed-float-c {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(-10px, -22px);
+  }
+}
+
+@keyframes telemed-bounce-hint {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translateY(6px);
+    opacity: 1;
+  }
+}
+
+@keyframes telemed-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes telemed-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.telemed-root {
+  min-height: 100vh;
+  background: #f0fdfa;
+}
+
+/* —— Brand logo (full width on hero) —— */
+.telemed-brand-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin-bottom: clamp(1.25rem, 3vw, 2rem);
+}
+
+.telemed-brand-logo {
+  width: min(72px, 18vw);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 50%;
+  background: #fff;
+  padding: 4px;
+  filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.3));
+}
+
+/* —— Landing hero (top “half”) —— */
+.telemed-landing-hero {
+  position: relative;
+  min-height: min(78vh, 880px);
+  padding: clamp(2rem, 5vw, 4rem) 0 clamp(3.5rem, 9vw, 6rem);
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(
+    155deg,
+    #020617 0%,
+    #042f2e 28%,
+    #0f766e 58%,
+    #115e59 82%,
+    #0d9488 100%
+  );
+  background-size: 240% 240%;
+  animation: telemed-hero-gradient 20s ease infinite;
+  border-bottom: none;
+}
+
+.telemed-hero-mesh-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.45;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+}
+
+.telemed-hero-visual {
+  position: relative;
+  min-height: 280px;
+}
+
+.telemed-hero-visual-pulse {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(100%, 360px);
+  height: auto;
+  transform: translate(-50%, -52%);
+  opacity: 0.55;
+  animation: telemed-float-a 16s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.telemed-hero-visual-device {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 420px);
+  height: auto;
+  margin: 0 auto;
+  display: block;
+  filter: drop-shadow(0 24px 48px rgba(0, 0, 0, 0.45));
+  animation: telemed-fade-up 0.8s ease-out both;
+}
+
+.telemed-hero-scanline {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 3px,
+    rgba(255, 255, 255, 0.015) 3px,
+    rgba(255, 255, 255, 0.015) 4px
+  );
+  opacity: 0.6;
+}
+
+.telemed-hero-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 85% 60% at 12% 18%, rgba(45, 212, 191, 0.42) 0%, transparent 55%),
+    radial-gradient(ellipse 55% 45% at 92% 12%, rgba(255, 255, 255, 0.12) 0%, transparent 50%),
+    radial-gradient(ellipse 50% 45% at 68% 88%, rgba(20, 184, 166, 0.28) 0%, transparent 55%),
+    radial-gradient(ellipse 40% 35% at 50% 50%, rgba(94, 234, 212, 0.08) 0%, transparent 70%);
+}
+
+.telemed-hero-orbs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.telemed-hero-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(48px);
+  opacity: 0.55;
+}
+
+.telemed-hero-orb--a {
+  width: min(42vw, 380px);
+  height: min(42vw, 380px);
+  background: rgba(45, 212, 191, 0.55);
+  top: -8%;
+  right: -5%;
+  animation: telemed-float-a 14s ease-in-out infinite;
+}
+
+.telemed-hero-orb--b {
+  width: min(55vw, 480px);
+  height: min(55vw, 480px);
+  background: rgba(6, 182, 212, 0.25);
+  bottom: -15%;
+  left: -12%;
+  animation: telemed-float-b 18s ease-in-out infinite;
+}
+
+.telemed-hero-orb--c {
+  width: min(28vw, 220px);
+  height: min(28vw, 220px);
+  background: rgba(255, 255, 255, 0.14);
+  top: 42%;
+  left: 35%;
+  animation: telemed-float-c 12s ease-in-out infinite;
+}
+
+.telemed-hero-orb--d {
+  width: min(22vw, 180px);
+  height: min(22vw, 180px);
+  background: rgba(103, 232, 249, 0.22);
+  bottom: 18%;
+  right: 22%;
+  animation: telemed-float-b 11s ease-in-out infinite reverse;
+}
+
+.telemed-hero-pattern {
+  position: absolute;
+  inset: 0;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  pointer-events: none;
+}
+
+.telemed-hero-inner {
+  position: relative;
+  z-index: 1;
+  max-width: min(1400px, 96vw);
+  margin-inline: auto;
+}
+
+.telemed-hero-wave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: clamp(72px, 10vw, 120px);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.telemed-hero-wave svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.telemed-pill {
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  padding: 0.4rem 0.95rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.15);
+  backdrop-filter: blur(6px);
+}
+
+.telemed-hero-kicker {
+  font-size: clamp(2rem, 4.5vw, 3.25rem);
+  line-height: 1.08;
+  font-weight: 700;
+  text-shadow: 0 2px 40px rgba(0, 0, 0, 0.25);
+}
+
+.telemed-hero-lead {
+  color: rgba(255, 255, 255, 0.88);
+  font-size: clamp(1.05rem, 2.2vw, 1.2rem);
+  line-height: 1.65;
+  max-width: 38rem;
+}
+
+.telemed-trust-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  margin-top: 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.telemed-trust-strip li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.telemed-trust-strip i {
+  color: #5eead4;
+  font-size: 1.05rem;
+}
+
+.telemed-hero-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+@media (max-width: 575.98px) {
+  .telemed-hero-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+.telemed-hero-stat {
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  text-align: center;
+}
+
+.telemed-hero-stat strong {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #ecfdf5;
+  line-height: 1.2;
+}
+
+.telemed-hero-stat span {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.telemed-hero-cards {
+  margin-top: 2rem;
+}
+
+.telemed-hero-mini-card {
+  height: 100%;
+  padding: 1.15rem 1.25rem;
+  border-radius: 1.1rem;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(10px);
+  transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+}
+
+.telemed-hero-mini-card:hover {
+  transform: translateY(-3px);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(94, 234, 212, 0.45);
+}
+
+.telemed-hero-mini-card .ti {
+  font-size: 1.5rem;
+  color: #99f6e4;
+  margin-bottom: 0.35rem;
+}
+
+.telemed-hero-mini-card h3 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin: 0 0 0.35rem;
+  color: #fff;
+}
+
+.telemed-hero-mini-card p {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.telemed-scroll-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 2.25rem;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.telemed-scroll-hint i {
+  font-size: 1.5rem;
+  animation: telemed-bounce-hint 2s ease-in-out infinite;
+  color: #5eead4;
+}
+
+/* —— Form zone (bottom “half”) —— */
+.telemed-form-zone {
+  position: relative;
+  z-index: 3;
+  margin-top: -3.5rem;
+  padding: 0 clamp(0.75rem, 2vw, 1.5rem) clamp(2.5rem, 5vw, 4rem);
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 767.98px) {
+  .telemed-form-zone {
+    margin-top: -2rem;
+  }
+}
+
+.telemed-form-deck {
+  width: min(1400px, 96vw);
+  max-width: 100%;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 3.5vw, 2.75rem);
+  background: linear-gradient(180deg, #ffffff 0%, #f0fdfa 100%);
+  border-radius: 1.75rem 1.75rem 0 0;
+  border: 1px solid rgba(13, 148, 136, 0.18);
+  border-bottom: none;
+  box-shadow:
+    0 -16px 64px rgba(2, 6, 23, 0.14),
+    0 0 0 1px rgba(255, 255, 255, 0.8) inset;
+  animation: telemed-fade-up 0.65s ease-out both;
+}
+
+.telemed-feature-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.telemed-feature-icon {
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 0.85rem;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(8px);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.telemed-feature-icon:hover {
+  transform: translateY(-2px);
+  border-color: rgba(94, 234, 212, 0.55);
+}
+
+.telemed-feature-icon img {
+  width: 1.65rem;
+  height: 1.65rem;
+  object-fit: contain;
+  opacity: 0.95;
+}
+
+.telemed-form-deck::before {
+  content: '';
+  display: block;
+  height: 4px;
+  margin: -1px -1px 1.25rem;
+  border-radius: 1.75rem 1.75rem 0 0;
+  background: linear-gradient(90deg, #0d9488, #14b8a6, #2dd4bf, #0d9488);
+  background-size: 200% auto;
+  animation: telemed-shimmer 4s linear infinite;
+}
+
+.telemed-form-head {
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+.telemed-form-head h2 {
+  font-size: clamp(1.35rem, 3vw, 1.65rem);
+  font-weight: 700;
+  color: #134e4a;
+  margin: 0 0 0.35rem;
+}
+
+.telemed-form-head p {
+  margin: 0;
+  font-size: 0.95rem;
+  color: #64748b;
+  max-width: 48rem;
+  margin-inline: auto;
+}
+
+.telemed-main {
+  max-width: none;
+}
+
+.telemed-steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.telemed-step {
+  border: 1px solid #e7e5e0;
+  background: #fff;
+  border-radius: 999px;
+  padding: 0.45rem 1rem 0.45rem 0.45rem;
+  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: #64748b;
+  cursor: default;
+  box-shadow: 0 2px 8px rgba(15, 41, 34, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.telemed-step.active {
+  transform: translateY(-1px);
+  border-color: #0d9488;
+  color: #0f766e;
+  background: linear-gradient(180deg, #ecfdf5 0%, #f0fdfa 100%);
+  box-shadow: 0 8px 24px rgba(13, 148, 136, 0.15);
+}
+
+.telemed-step.done {
+  border-color: #22c55e;
+  color: #166534;
+  background: #f0fdf4;
+}
+
+.telemed-step-num {
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.telemed-step.active .telemed-step-num {
+  background: #0d9488;
+  color: #fff;
+}
+
+.telemed-step.done .telemed-step-num {
+  background: #22c55e;
+  color: #fff;
+}
+
+.telemed-panel {
+  background: #fff;
+  border-radius: 1.35rem;
+  border: 1px solid #e7e5e0;
+  box-shadow: 0 12px 40px rgba(15, 41, 34, 0.06);
+  animation: telemed-fade-up 0.5s ease-out both;
+  animation-delay: 0.08s;
+}
+
+.telemed-type-card {
+  border: 2px solid #e7e5e0;
+  border-radius: 1.1rem;
+  padding: 1.35rem;
+  background: #fffefb;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+
+.telemed-type-card:hover {
+  border-color: #99f6e4;
+  box-shadow: 0 12px 32px rgba(13, 148, 136, 0.1);
+  transform: translateY(-2px);
+}
+
+.telemed-type-card.selected {
+  border-color: #0d9488;
+  box-shadow: 0 14px 36px rgba(13, 148, 136, 0.18);
+  background: linear-gradient(180deg, #ffffff 0%, #f0fdfa 100%);
+}
+
+.telemed-type-icon {
+  width: 2.65rem;
+  height: 2.65rem;
+  border-radius: 0.85rem;
+  background: linear-gradient(135deg, #ccfbf1, #cffafe);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #0f766e;
+  font-size: 1.3rem;
+}
+
+.telemed-bank-card {
+  background: linear-gradient(135deg, #f8fafc 0%, #ecfeff 100%);
+  border: 1px solid #a5f3fc;
+  border-radius: 1.1rem;
+}
+
+.telemed-summary {
+  background: linear-gradient(165deg, #ffffff 0%, #f8faf9 100%);
+  border-radius: 1.35rem;
+  border: 1px solid #e7e5e0;
+  box-shadow: 0 12px 36px rgba(15, 41, 34, 0.08);
+  top: 1.5rem;
+}
+
+.telemed-footer {
+  border-top: 1px solid rgba(13, 148, 136, 0.15);
+  background: linear-gradient(180deg, #f0fdfa 0%, #ecfeff 100%);
+  padding-bottom: 2rem !important;
+  color: #0f766e;
+}
+
+.telemed-footer .text-muted {
+  color: #5b7c7a !important;
+}
+
+.telemed-shell {
+  min-height: 70vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.telemed-shell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(145deg, #0f2922 0%, #134e4a 50%, #115e59 100%);
+  opacity: 0.35;
+}
+
+.telemed-card {
+  position: relative;
+  z-index: 1;
+  max-width: 540px;
+  background: linear-gradient(155deg, #134e4a 0%, #0f172a 100%);
+  border-radius: 1.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.38);
+}
+
+.telemed-success-icon {
+  font-size: 4rem;
+  color: #5eead4;
+  line-height: 1;
+  animation: telemed-bounce-hint 2.2s ease-in-out infinite;
+}
+
+.telemed-ref-box {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px dashed rgba(255, 255, 255, 0.28);
+  border-radius: 1.1rem;
+  padding: 1.35rem 1rem;
+  max-width: 100%;
+}
+
+.telemed-success-lead {
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.telemed-ref-label {
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.telemed-success-muted {
+  color: rgba(255, 255, 255, 0.74);
+}
+
+/* Join room */
+.telemed-join-root {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #0f2922 0%, #f4f1ec 55%);
+  padding: 2rem 1rem 3rem;
+}
+
+.telemed-join-shell {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.telemed-join-card {
+  background: #fffefb;
+  border-radius: 1.35rem;
+  border: 1px solid #e7e5e0;
+  box-shadow: 0 20px 60px rgba(15, 41, 34, 0.1);
+  overflow: hidden;
+}
+
+.telemed-join-header {
+  background: linear-gradient(135deg, #115e59 0%, #0f766e 100%);
+  color: #fff;
+  padding: 1.5rem 1.75rem;
+}
+
+.telemed-join-frame-wrap {
+  background: #0f172a;
+  min-height: 520px;
+}
+
+.telemed-join-frame-wrap iframe {
+  width: 100%;
+  min-height: 560px;
+  border: 0;
+  display: block;
+}
+
+.telemed-app-root .btn-primary {
+  background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%);
+  border-color: #0f766e;
+  box-shadow: 0 8px 24px rgba(13, 148, 136, 0.35);
+}
+.telemed-app-root .btn-primary:hover,
+.telemed-app-root .btn-primary:focus {
+  background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+  border-color: #115e59;
+  box-shadow: 0 10px 28px rgba(13, 148, 136, 0.45);
+}
+
+.telemed-app-root .text-primary {
+  color: #0d9488 !important;
+}
+.telemed-app-root .btn-success {
+  background-color: #059669;
+  border-color: #047857;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .telemed-landing-hero,
+  .telemed-hero-orb--a,
+  .telemed-hero-orb--b,
+  .telemed-hero-orb--c,
+  .telemed-scroll-hint i,
+  .telemed-form-deck::before,
+  .telemed-success-icon {
+    animation: none !important;
+  }
+  .telemed-form-deck,
+  .telemed-panel {
+    animation: none !important;
+  }
+}

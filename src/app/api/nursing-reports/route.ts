@@ -2,9 +2,36 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import NursingReport, { ShiftType } from '@/models/NursingReport';
 import Patient from '@/models/Patient';
+import Branch from '@/models/Branch';
 import { checkRole, UserRole } from '@/lib/middleware/auth';
-import { getBranchFilter } from '@/lib/utils/queryHelpers';
+import { getBranchFilter, getUserBranchId } from '@/lib/utils/queryHelpers';
 import mongoose from 'mongoose';
+
+const SHIFT_DEFAULT_TIMES: Record<ShiftType, { start: string; end: string }> = {
+  [ShiftType.MORNING]: { start: '06:00', end: '14:00' },
+  [ShiftType.AFTERNOON]: { start: '14:00', end: '22:00' },
+  [ShiftType.NIGHT]: { start: '22:00', end: '06:00' },
+};
+
+async function resolveBranchIdForReport(
+  session: { user: { role: string; branch?: { _id?: unknown } | string } },
+  bodyBranchId?: string
+): Promise<string | null> {
+  let branchId = getUserBranchId(session.user);
+  if (branchId) return branchId;
+
+  if (session.user.role === UserRole.ADMIN) {
+    if (bodyBranchId && mongoose.Types.ObjectId.isValid(bodyBranchId)) {
+      return bodyBranchId;
+    }
+    const fallback = (await Branch.findOne({ isActive: true }).select('_id').lean()) as {
+      _id?: unknown;
+    } | null;
+    return fallback?._id != null ? String(fallback._id) : null;
+  }
+
+  return null;
+}
 
 export async function GET(req: NextRequest) {
   return checkRole([UserRole.DOCTOR, UserRole.NURSE, UserRole.ADMIN, UserRole.MANAGER])(
@@ -108,6 +135,21 @@ export async function POST(req: NextRequest) {
           );
         }
 
+        const shiftDefaults = SHIFT_DEFAULT_TIMES[body.shiftType as ShiftType];
+        const shiftStartTime = body.shiftStartTime || shiftDefaults.start;
+        const shiftEndTime = body.shiftEndTime || shiftDefaults.end;
+
+        const branchId = await resolveBranchIdForReport(session, body.branchId);
+        if (!branchId) {
+          return NextResponse.json(
+            {
+              error:
+                'No branch is linked to your account. Ask an administrator to assign a branch, or contact support.',
+            },
+            { status: 400 }
+          );
+        }
+
         if (body.patientsAttended && body.patientsAttended.length > 0) {
           const validPatientIds = body.patientsAttended.filter(
             (id: string) => mongoose.Types.ObjectId.isValid(id)
@@ -134,15 +176,15 @@ export async function POST(req: NextRequest) {
 
         const report = await NursingReport.create({
           nurseId: session.user.id,
-          branchId: session.user.branchId,
+          branchId,
           shiftType: body.shiftType,
           shiftDate: new Date(body.shiftDate),
-          shiftStartTime: body.shiftStartTime,
-          shiftEndTime: body.shiftEndTime,
+          shiftStartTime,
+          shiftEndTime,
           patientsAttended: body.patientsAttended || [],
-          generalReport: body.generalReport,
+          generalReport: body.generalReport.trim(),
           concerns: body.concerns,
-          recommendations: body.recommendations
+          recommendations: body.recommendations,
         });
 
         const populatedReport = await NursingReport.findById(report._id)

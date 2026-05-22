@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import PatientDetailsHeader from "./PatientDetailsHeader";
 import { all_routes } from "@/router/all_routes";
+import { patientProfileHref } from "@/lib/utils/patientDetailsLinks";
 import CommonFooter from "@/core/common-components/common-footer/commonFooter";
 import { vitalSignService, VitalSignRecord } from "@/lib/services/vitalSignService";
 import { toast } from "react-toastify";
@@ -105,11 +106,11 @@ const PatientDetailsVitalSignsComponent = () => {
               </div>
             </div>
             <Link
-              href={all_routes.patients}
+              href={patientProfileHref(patientId)}
               className="fw-medium d-flex align-items-center"
             >
               <i className="ti ti-arrow-left me-1" />
-              Back to Patient
+              Back to profile
             </Link>
           </div>
 
