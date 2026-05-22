@@ -85,7 +85,7 @@ export async function GET(req: NextRequest) {
         filter._id = { $gt: new mongoose.Types.ObjectId(after) };
       }
 
-      const signals = (await TelemedicineRtcSignal.find(filter).sort({ _id: 1 }).limit(50).lean()) as unknown as Array<{
+      const signals = (await TelemedicineRtcSignal.find(filter).sort({ _id: 1 }).limit(200).lean()) as unknown as Array<{
         _id: unknown;
         roomId: string;
         type: string;

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import TelemedicineBooking, { type ITelemedicineBooking } from '@/models/TelemedicineBooking';
 import TelemedicineRtcSignal from '@/models/TelemedicineRtcSignal';
-import { telemedicineRtcRoomId } from '@/lib/telemedicine/telemedRtcRoomId';
+import { telemedicineRtcRoomIdForBooking } from '@/lib/telemedicine/telemedRtcRoomId';
 
 const SIGNAL_TYPES = ['ring', 'offer', 'answer', 'candidate', 'hangup', 'chat', 'reaction'] as const;
 
@@ -16,7 +16,7 @@ async function resolveRoom(joinToken: string) {
     .select('_id')
     .lean()) as { _id: unknown } | null;
   if (!b) return null;
-  return telemedicineRtcRoomId(token);
+  return telemedicineRtcRoomIdForBooking(String(b._id));
 }
 
 export async function POST(req: NextRequest) {
@@ -49,6 +49,7 @@ export async function POST(req: NextRequest) {
         media: media === 'audio' ? 'audio' : 'video',
         ...(typeof payload === 'object' && payload ? payload : {}),
       };
+      await TelemedicineRtcSignal.deleteMany({ roomId });
     }
 
     await TelemedicineRtcSignal.create(doc);
@@ -84,7 +85,7 @@ export async function GET(req: NextRequest) {
       filter._id = { $gt: new (await import('mongoose')).default.Types.ObjectId(after) };
     }
 
-    const signals = (await TelemedicineRtcSignal.find(filter).sort({ _id: 1 }).limit(50).lean()) as unknown as Array<{
+    const signals = (await TelemedicineRtcSignal.find(filter).sort({ _id: 1 }).limit(200).lean()) as unknown as Array<{
       _id: unknown;
       roomId: string;
       type: string;

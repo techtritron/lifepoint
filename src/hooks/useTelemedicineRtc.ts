@@ -84,6 +84,11 @@ function scheduleConnectionFailure(ctx: TelemedPcHandlerCtx, pc: RTCPeerConnecti
   }, 22000);
 }
 
+/** True while SDP from the other peer has not been applied yet (normal to see ICE/PC "failed" here). */
+function isWaitingForRemoteSdp(pc: RTCPeerConnection): boolean {
+  return !pc.remoteDescription;
+}
+
 function tryRecoverIce(ctx: TelemedPcHandlerCtx, pc: RTCPeerConnection, bound: RTCPeerConnection) {
   if (bound !== ctx.pcRef.current) return false;
   if (ctx.iceRestartRef.current < 2) {
@@ -136,6 +141,7 @@ function attachTelemedPcHandlers(pc: RTCPeerConnection, ctx: TelemedPcHandlerCtx
   pc.oniceconnectionstatechange = () => {
     if (bound !== ctx.pcRef.current) return;
     if (pc.iceConnectionState === 'failed') {
+      if (isWaitingForRemoteSdp(pc)) return;
       if (!tryRecoverIce(ctx, pc, bound)) {
         ctx.setError('Media connection failed. Both sides should join the room; try again.');
         ctx.setCallPhase('error');
@@ -155,6 +161,7 @@ function attachTelemedPcHandlers(pc: RTCPeerConnection, ctx: TelemedPcHandlerCtx
   pc.onconnectionstatechange = () => {
     if (bound !== ctx.pcRef.current) return;
     if (pc.connectionState === 'failed') {
+      if (isWaitingForRemoteSdp(pc)) return;
       if (!ctx.everLiveRef.current && tryRecoverIce(ctx, pc, bound)) return;
       if (!ctx.everLiveRef.current) {
         scheduleConnectionFailure(ctx, pc, bound);
@@ -171,6 +178,7 @@ function attachTelemedPcHandlers(pc: RTCPeerConnection, ctx: TelemedPcHandlerCtx
       handlePeerConnected(ctx);
     }
     if (pc.connectionState === 'disconnected') {
+      if (isWaitingForRemoteSdp(pc)) return;
       ctx.clearDisconnectTimer();
       ctx.disconnectTimerRef.current = setTimeout(() => {
         if (bound === ctx.pcRef.current && bound.connectionState === 'disconnected') void ctx.endCall(true);
@@ -456,13 +464,44 @@ export function useTelemedicinePatientRtc(joinToken: string | undefined) {
         await endCall(false);
         return;
       }
-      if (sig.type === 'ring') return;
+      if (sig.type === 'ring') {
+        clearFailGraceTimer({
+          pcRef,
+          everLiveRef,
+          iceRestartRef,
+          failGraceRef,
+          disconnectTimerRef,
+          setRemoteStream,
+          setError,
+          setCallPhase,
+          endCall,
+          clearDisconnectTimer,
+          postSig,
+          waitingForPeerMessage: '',
+        });
+        return;
+      }
 
       if (sig.type === 'answer' && sig.payload) {
         try {
-          if (pc.signalingState !== 'have-local-offer') return;
+          const state = pc.signalingState;
+          if (state !== 'have-local-offer' && state !== 'stable') return;
           await pc.setRemoteDescription(new RTCSessionDescription(sig.payload as RTCSessionDescriptionInit));
           await flushPendingIce(pc);
+          clearFailGraceTimer({
+            pcRef,
+            everLiveRef,
+            iceRestartRef,
+            failGraceRef,
+            disconnectTimerRef,
+            setRemoteStream,
+            setError,
+            setCallPhase,
+            endCall,
+            clearDisconnectTimer,
+            postSig,
+            waitingForPeerMessage: '',
+          });
         } catch (e: unknown) {
           const msg = e instanceof Error ? e.message : 'Could not apply clinician answer';
           setError(msg);
@@ -806,7 +845,10 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
         await endCall(false);
         return;
       }
-      if (sig.type === 'ring') return;
+      if (sig.type === 'ring') {
+        clearFailGraceTimer(staffPcCtx());
+        return;
+      }
 
       if (sig.type === 'offer' && sig.payload) {
         try {
@@ -818,6 +860,7 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
           const ld = pc.localDescription;
           if (!ld?.sdp) throw new Error('Could not create answer (no SDP).');
           await postSig('answer', { type: ld.type, sdp: ld.sdp });
+          clearFailGraceTimer(staffPcCtx());
         } catch (e: unknown) {
           const msg = e instanceof Error ? e.message : 'Could not answer the patient offer';
           setError(msg);
@@ -839,7 +882,7 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
         }
       }
     },
-    [endCall, flushPendingIce, postSig]
+    [endCall, flushPendingIce, postSig, staffPcCtx]
   );
 
   const runPollTick = useCallback(async () => {
@@ -851,8 +894,12 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
         afterSignalIdRef.current = s.id;
         await processInbound(s);
       }
-    } catch {
-      /* ignore */
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : 'Signaling failed';
+      if (/401|403|forbidden|unauthorized|cannot access|not found/i.test(msg)) {
+        setError(msg);
+        setCallPhase('error');
+      }
     }
   }, [fetchSig, processInbound]);
 
@@ -888,6 +935,8 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
         stream.getTracks().forEach((t) => pc.addTrack(t, stream));
 
         startPolling();
+        await postSig('ring', { role: 'staff' }, media);
+        await runPollTick();
         await runPollTick();
       } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : 'Could not join visit';
@@ -896,7 +945,7 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
         await endCall(false);
       }
     },
-    [attachPcHandlers, bookingId, endCall, runPollTick, staffPcCtx, startPolling]
+    [attachPcHandlers, bookingId, endCall, postSig, runPollTick, staffPcCtx, startPolling]
   );
 
   useEffect(() => {

@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import TelemedicineBooking, { type ITelemedicineBooking } from '@/models/TelemedicineBooking';
 import { UserRole } from '@/types/emr';
-import { telemedicineRtcRoomId } from '@/lib/telemedicine/telemedRtcRoomId';
+import { telemedicineRtcRoomIdForBooking } from '@/lib/telemedicine/telemedRtcRoomId';
 
 /** Roles that may open staff video rooms (matches video-room API). */
 export const TELEMED_VIDEO_STAFF_ROLES: UserRole[] = [
@@ -43,5 +43,5 @@ export async function resolveTelemedicineStaffRtcRoom(
 ): Promise<string | null> {
   const booking = await loadTelemedicineBookingForStaff(bookingId, user, 'joinToken status assignedDoctorId');
   if (!booking?.joinToken) return null;
-  return telemedicineRtcRoomId(String(booking.joinToken));
+  return telemedicineRtcRoomIdForBooking(bookingId);
 }

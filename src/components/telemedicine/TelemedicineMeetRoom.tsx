@@ -137,7 +137,9 @@ export default function TelemedicineMeetRoom({
     rtc.callPhase === 'live'
       ? 'Live'
       : rtc.callPhase === 'connecting'
-        ? 'Connecting…'
+        ? isStaff
+          ? 'Connecting… (waiting for patient)'
+          : 'Connecting… (waiting for clinician)'
         : inMeeting
           ? 'In call'
           : 'Ready';
@@ -217,8 +219,10 @@ export default function TelemedicineMeetRoom({
               </p>
               <p className="mb-0 small opacity-75">
                 {rtc.callPhase === 'connecting'
-                  ? 'Setting up secure video…'
-                  : 'They will appear here when they join from their link.'}
+                  ? isStaff
+                    ? 'Ask the patient to open their email link and tap Join now.'
+                    : 'Your clinician should open the video room from Telemedicine Queue and tap Join meeting.'
+                  : 'They will appear here when both sides have joined.'}
               </p>
             </div>
           )}
