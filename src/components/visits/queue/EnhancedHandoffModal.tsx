@@ -125,43 +125,42 @@ export default function EnhancedHandoffModal({
     }
   };
 
-  const fetchLabStaff = async () => {
-    setLoadingLab(true);
+  const fetchStaffByRole = async (
+    role: 'LAB' | 'PHARMACY' | 'BILLING',
+    setStaff: React.Dispatch<React.SetStateAction<Staff[]>>,
+    setLoading: React.Dispatch<React.SetStateAction<boolean>>
+  ) => {
+    setLoading(true);
     try {
-      const response = await apiClient.get<{ staff: Staff[] }>(
-        '/api/staff?role=LAB&limit=1000&clockedIn=true&includeModuleAccess=true',
-        { showErrorToast: true }
-      );
-      let filteredLab = response.staff || [];
-      if (isReassignment && userId) {
-        filteredLab = filteredLab.filter(l => l._id !== userId);
+      const baseUrl = `/api/staff?role=${role}&limit=1000&includeModuleAccess=true`;
+      let staff: Staff[] = [];
+      try {
+        const clockedInRes = await apiClient.get<{ staff: Staff[] }>(
+          `${baseUrl}&clockedIn=true`,
+          { showErrorToast: false }
+        );
+        staff = clockedInRes.staff || [];
+      } catch {
+        // fall through to all staff
       }
-      setLabStaff(filteredLab);
+      if (staff.length === 0) {
+        const allRes = await apiClient.get<{ staff: Staff[] }>(baseUrl, { showErrorToast: true });
+        staff = allRes.staff || [];
+      }
+      if (isReassignment && userId) {
+        staff = staff.filter((s) => s._id !== userId);
+      }
+      setStaff(staff);
     } catch (error) {
-      console.error('Failed to fetch lab staff:', error);
+      console.error(`Failed to fetch ${role} staff:`, error);
+      setStaff([]);
     } finally {
-      setLoadingLab(false);
+      setLoading(false);
     }
   };
 
-  const fetchPharmacyStaff = async () => {
-    setLoadingPharmacy(true);
-    try {
-      const response = await apiClient.get<{ staff: Staff[] }>(
-        '/api/staff?role=PHARMACY&limit=1000&clockedIn=true&includeModuleAccess=true',
-        { showErrorToast: true }
-      );
-      let filteredPharmacy = response.staff || [];
-      if (isReassignment && userId) {
-        filteredPharmacy = filteredPharmacy.filter(p => p._id !== userId);
-      }
-      setPharmacyStaff(filteredPharmacy);
-    } catch (error) {
-      console.error('Failed to fetch pharmacy staff:', error);
-    } finally {
-      setLoadingPharmacy(false);
-    }
-  };
+  const fetchLabStaff = () => fetchStaffByRole('LAB', setLabStaff, setLoadingLab);
+  const fetchPharmacyStaff = () => fetchStaffByRole('PHARMACY', setPharmacyStaff, setLoadingPharmacy);
 
   const fetchBillingStaff = async () => {
     setLoadingBilling(true);
@@ -742,7 +741,7 @@ export default function EnhancedHandoffModal({
                 {!isReassignment && selectedStage === 'lab' && (
                   <div className="mb-3">
                     <label className="form-label">
-                      Assigned Lab Technician <span className="text-danger">*</span>
+                      Assigned Lab Technician <span className="text-muted">(Optional)</span>
                     </label>
                     <select
                       className="form-select"
@@ -769,7 +768,7 @@ export default function EnhancedHandoffModal({
                 {!isReassignment && selectedStage === 'pharmacy' && (
                   <div className="mb-3">
                     <label className="form-label">
-                      Assigned Pharmacist <span className="text-danger">*</span>
+                      Assigned Pharmacist <span className="text-muted">(Optional)</span>
                     </label>
                     <select
                       className="form-select"
@@ -921,8 +920,6 @@ export default function EnhancedHandoffModal({
                     (currentStage === 'nurse' && selectedStage === 'doctor' && !selectedDoctor) ||
                     (currentStage === 'pharmacy' && selectedStage === 'doctor' && !selectedDoctor) ||
                     (currentStage === 'lab' && selectedStage === 'doctor' && !selectedDoctor) ||
-                    (selectedStage === 'lab' && !selectedLab) ||
-                    (selectedStage === 'pharmacy' && !selectedPharmacy) ||
                     (selectedStage === 'billing' && !selectedBilling)
                   ))}
               >

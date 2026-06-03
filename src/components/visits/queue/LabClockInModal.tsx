@@ -97,19 +97,19 @@ export default function LabClockInModal({
     const newErrors: Record<string, string> = {};
 
     // Check if at least one lab result is filled
-    const hasLabResults = labResults.some(result => 
-      result.labTestId.trim() || result.result.trim()
+    const hasLabResults = labResults.some(
+      (result) =>
+        (result.labTestId.trim() || result.testName.trim()) && result.result.trim()
     );
 
     if (!hasLabResults) {
-      newErrors.general = 'Please add at least one lab test result';
+      newErrors.general = 'Please add at least one lab test with a result';
     }
 
-    // Validate each lab result that has data
     labResults.forEach((result, index) => {
-      if (result.labTestId || result.result || result.normalRange || result.remarks) {
-        if (!result.labTestId.trim()) {
-          newErrors[`labResult_${index}_testName`] = 'Please select a test';
+      if (result.labTestId || result.testName || result.result || result.normalRange || result.remarks) {
+        if (!result.labTestId.trim() && !result.testName.trim()) {
+          newErrors[`labResult_${index}_testName`] = 'Select or enter a test name';
         }
         if (!result.result.trim()) {
           newErrors[`labResult_${index}_result`] = 'Result is required';
@@ -130,14 +130,17 @@ export default function LabClockInModal({
 
     setLoading(true);
     try {
-      const filledLabResults = labResults.filter(
-        r => r.labTestId.trim() && r.result.trim()
-      ).map(r => ({
-        labTestId: r.labTestId,
-        result: r.result,
-        normalRange: r.normalRange || undefined,
-        remarks: r.remarks || undefined,
-      }));
+      const filledLabResults = labResults
+        .filter(
+          (r) => (r.labTestId.trim() || r.testName.trim()) && r.result.trim()
+        )
+        .map((r) => ({
+          labTestId: r.labTestId || undefined,
+          testName: r.testName.trim() || undefined,
+          result: r.result,
+          normalRange: r.normalRange || undefined,
+          remarks: r.remarks || undefined,
+        }));
 
       await apiClient.post(
         '/api/clocking/lab-clock-in',
@@ -513,12 +516,14 @@ export default function LabClockInModal({
                           ))}
                         </select>
                       ) : (
-                        <div className="alert alert-info py-2 mb-0">
-                          <small>
-                            <i className="ti ti-info-circle me-1"></i>
-                            No pending lab tests found. The doctor needs to order tests first.
-                          </small>
-                        </div>
+                        <input
+                          type="text"
+                          className={`form-control ${errors[`labResult_${index}_testName`] ? 'is-invalid' : ''}`}
+                          placeholder="Enter test name (e.g. Full Blood Count)"
+                          value={result.testName}
+                          onChange={(e) => handleLabResultChange(index, 'testName', e.target.value)}
+                          disabled={loading}
+                        />
                       )}
                       {errors[`labResult_${index}_testName`] && (
                         <div className="invalid-feedback">{errors[`labResult_${index}_testName`]}</div>

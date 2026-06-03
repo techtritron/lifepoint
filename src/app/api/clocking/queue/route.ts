@@ -85,18 +85,8 @@ export async function GET(req: NextRequest) {
           } else if (userRole === UserRole.DOCTOR) {
             // Doctors can view all doctor-queue cases for awareness/collaboration.
             // Edit/clock-in ownership is still enforced in doctor-clock-in API.
-          } else if (userRole === UserRole.LAB) {
-            query.$or = [
-              { assignedLab: userId },
-              { assignedLab: null },
-              { assignedLab: { $exists: false } }
-            ];
-          } else if (userRole === UserRole.PHARMACY) {
-            query.$or = [
-              { assignedPharmacy: userId },
-              { assignedPharmacy: null },
-              { assignedPharmacy: { $exists: false } }
-            ];
+          } else if (userRole === UserRole.LAB || userRole === UserRole.PHARMACY) {
+            // Lab and pharmacy see all patients at their stage (assignment is advisory only)
           } else if (userRole === UserRole.BILLING) {
             query.$or = [
               { assignedBilling: userId },

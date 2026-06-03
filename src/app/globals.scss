@@ -991,7 +991,7 @@ p{
   }
   .file-line {
     span {
-      color: $dark !important;
+      color: var(--body-color) !important;
     }
   }
 
@@ -1014,10 +1014,10 @@ p{
   .nav-tabs {
     .nav-link {
         &:hover {
-            color: $dark !important;
+            color: var(--primary) !important;
         }
         &.active {
-            color: $dark !important;
+            color: var(--primary) !important;
         }
     }
   }
@@ -1462,8 +1462,8 @@ p{
 
 
 .file-line {
-  span{
-    color: $gray-200 !important;
+  span {
+    color: var(--body-color) !important;
   }
 }
 
@@ -1485,79 +1485,115 @@ p{
 }
 }
 
-/* ===== Futuristic UI global overrides ===== */
-html,
-body {
-  color-scheme: dark;
+/* ===== Dark-mode glass UI (scoped — do not bleed into light mode) ===== */
+[data-bs-theme="dark"] {
+  html,
+  body {
+    color-scheme: dark;
+  }
+
+  .modal-content,
+  .dropdown-menu,
+  .ant-picker-dropdown,
+  .ant-select-dropdown,
+  .choices__list--dropdown {
+    border: 1px solid rgba(var(--white-rgb), 0.18) !important;
+    border-radius: 12px !important;
+    background: linear-gradient(155deg, rgba(var(--light-rgb), 0.94), rgba(var(--white-rgb), 0.9)) !important;
+    backdrop-filter: blur(14px);
+  }
+
+  .Toastify__toast {
+    border: 1px solid rgba(var(--white-rgb), 0.2);
+    border-radius: 12px;
+    background: linear-gradient(150deg, rgba(var(--light-rgb), 0.95), rgba(var(--white-rgb), 0.88));
+    color: var(--gray-800);
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.42);
+  }
+
+  .Toastify__progress-bar {
+    background: linear-gradient(90deg, rgba(var(--primary-rgb), 0.95), rgba(var(--secondary-rgb), 0.95));
+  }
+
+  .ant-table-wrapper .ant-table-thead > tr > th {
+    background: rgba(var(--white-rgb), 0.22) !important;
+    color: var(--gray-900) !important;
+  }
+
+  .ant-table-wrapper .ant-table-tbody > tr > td {
+    border-bottom: 1px solid rgba(var(--white-rgb), 0.14) !important;
+  }
+
+  .ant-table-wrapper .ant-table-tbody > tr:hover > td {
+    background: rgba(var(--primary-rgb), 0.09) !important;
+  }
+
+  .calendar-accordion,
+  .calendar-external-event {
+    background: rgba(var(--white-rgb), 0.2) !important;
+    border-color: rgba(var(--white-rgb), 0.18) !important;
+    color: var(--gray-800) !important;
+  }
+
+  .fc .fc-button-primary,
+  .fc .fc-button-active {
+    border-color: rgba(var(--primary-rgb), 0.5) !important;
+    background: rgba(var(--primary-rgb), 0.22) !important;
+    color: var(--gray-900) !important;
+  }
+
+  .fc .fc-daygrid-day.fc-day-today,
+  .fc .fc-timegrid-col.fc-day-today {
+    background-color: rgba(var(--primary-rgb), 0.1) !important;
+  }
+
+  .text-muted {
+    color: #b2c4dd !important;
+  }
+
+  .file-line span {
+    color: var(--body-color) !important;
+  }
 }
 
-.bg-white,
-.bg-light,
-.card-bg,
-.content,
-.dropdown-menu,
-.ant-table-wrapper .ant-table,
-.ant-picker,
-.ant-select-selector {
-  background-color: transparent !important;
-}
+/* Light mode: solid surfaces and readable secondary text */
+[data-bs-theme="light"] {
+  html,
+  body {
+    color-scheme: light;
+  }
 
-.text-muted {
-  color: var(--gray-500) !important;
-}
+  .card,
+  .card-bg,
+  .content .card {
+    background-color: #ffffff !important;
+  }
 
-.modal-content,
-.dropdown-menu,
-.ant-picker-dropdown,
-.ant-select-dropdown,
-.choices__list--dropdown {
-  border: 1px solid rgba(var(--white-rgb), 0.18) !important;
-  border-radius: 12px !important;
-  background: linear-gradient(155deg, rgba(var(--light-rgb), 0.94), rgba(var(--white-rgb), 0.9)) !important;
-  backdrop-filter: blur(14px);
-}
+  .bg-white,
+  .bg-light {
+    background-color: #ffffff !important;
+  }
 
-.Toastify__toast {
-  border: 1px solid rgba(var(--white-rgb), 0.2);
-  border-radius: 12px;
-  background: linear-gradient(150deg, rgba(var(--light-rgb), 0.95), rgba(var(--white-rgb), 0.88));
-  color: var(--gray-800);
-  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.42);
-}
+  .text-muted,
+  small.text-muted,
+  .form-text {
+    color: #475569 !important;
+  }
 
-.Toastify__progress-bar {
-  background: linear-gradient(90deg, rgba(var(--primary-rgb), 0.95), rgba(var(--secondary-rgb), 0.95));
-}
+  .file-line span {
+    color: #475569 !important;
+  }
 
-.ant-table-wrapper .ant-table-thead > tr > th {
-  background: rgba(var(--white-rgb), 0.22) !important;
-  color: var(--gray-900) !important;
-}
+  input::placeholder,
+  textarea::placeholder {
+    color: #64748b !important;
+    opacity: 1;
+  }
 
-.ant-table-wrapper .ant-table-tbody > tr > td {
-  border-bottom: 1px solid rgba(var(--white-rgb), 0.14) !important;
-}
-
-.ant-table-wrapper .ant-table-tbody > tr:hover > td {
-  background: rgba(var(--primary-rgb), 0.09) !important;
-}
-
-.calendar-accordion,
-.calendar-external-event {
-  background: rgba(var(--white-rgb), 0.2) !important;
-  border-color: rgba(var(--white-rgb), 0.18) !important;
-  color: var(--gray-800) !important;
-}
-
-.fc .fc-button-primary,
-.fc .fc-button-active {
-  border-color: rgba(var(--primary-rgb), 0.5) !important;
-  background: rgba(var(--primary-rgb), 0.22) !important;
-  color: var(--gray-900) !important;
-}
-
-.fc .fc-daygrid-day.fc-day-today,
-.fc .fc-timegrid-col.fc-day-today {
-  background-color: rgba(var(--primary-rgb), 0.1) !important;
+  .modal-content,
+  .dropdown-menu {
+    background-color: #ffffff !important;
+    border-color: var(--border-color) !important;
+  }
 }
 

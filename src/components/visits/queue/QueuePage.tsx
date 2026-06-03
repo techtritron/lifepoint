@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -21,6 +21,7 @@ import { canAccessStage, STAGE_TO_MODULE } from '@/lib/constants/stages';
 import { PatientVisit, Patient, UserRole, ModulePermission } from '@/types/emr';
 import { differenceInMinutes } from 'date-fns';
 import { apiClient } from '@/lib/services/api-client';
+import { useQueueUpdateListener } from '@/lib/utils/queue-events';
 
 interface QueuePageProps {
   requiredRole: string;
@@ -47,6 +48,12 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
     countdown,
     toggleAutoRefresh,
   } = useQueue({ stage: stageName });
+
+  const refreshQueue = useCallback(() => {
+    fetchQueue(currentPage, searchTerm);
+  }, [fetchQueue, currentPage, searchTerm]);
+
+  useQueueUpdateListener(refreshQueue);
 
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [sortBy, setSortBy] = useState<'waitTime' | 'arrival' | 'name'>('waitTime');

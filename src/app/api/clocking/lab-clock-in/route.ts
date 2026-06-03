@@ -105,11 +105,36 @@ export async function POST(req: NextRequest) {
         .populate('stages.returnedToFrontDesk.clockedInBy', 'firstName lastName email role')
         .populate('stages.returnedToFrontDesk.clockedOutBy', 'firstName lastName email role');
 
-      // Update LabTest documents with results
+      const doctorId =
+        visit.assignedDoctor?.toString?.() ||
+        visit.stages?.doctor?.clockedInBy?.toString?.() ||
+        session.user.id;
+
       for (const labResult of body.labResults) {
-        if (labResult.labTestId) {
+        let labTestId = labResult.labTestId;
+
+        if (!labTestId && labResult.testName?.trim()) {
+          const labTestCount = await LabTest.countDocuments();
+          const testNumber = `LAB${String(labTestCount + 1).padStart(6, '0')}`;
+          const created = await LabTest.create({
+            testNumber,
+            patient: visit.patient,
+            doctor: doctorId,
+            visit: body.visitId,
+            branchId: visit.branchId,
+            testName: labResult.testName.trim(),
+            testCategory: labResult.testCategory || 'laboratory',
+            status: 'pending',
+            priority: 'routine',
+            requestedBy: session.user.id,
+            requestedAt: new Date(),
+          });
+          labTestId = created._id.toString();
+        }
+
+        if (labTestId) {
           await LabTest.findByIdAndUpdate(
-            labResult.labTestId,
+            labTestId,
             {
               status: 'completed',
               result: {

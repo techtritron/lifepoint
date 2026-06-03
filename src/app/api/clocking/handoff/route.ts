@@ -3,6 +3,8 @@ import dbConnect from '@/lib/dbConnect';
 import PatientVisit from '@/models/PatientVisit';
 import Appointment from '@/models/Appointment';
 import User from '@/models/User';
+import LabTest from '@/models/LabTest';
+import ServiceCharge from '@/models/ServiceCharge';
 import { requireAuth, UserRole } from '@/lib/middleware/auth';
 import { sendBulkNotifications, createInAppNotification } from '@/lib/services/notification';
 import { generateInvoiceFromVisit, checkExistingInvoice } from '@/lib/services/invoiceService';
@@ -52,6 +54,76 @@ const STAGE_TO_QUEUE_MODULE: Record<string, ModulePermission[]> = {
   'billing': [ModulePermission.QUEUE_BILLING],
   'returned_to_front_desk': [ModulePermission.QUEUE_FRONT_DESK]
 };
+
+async function ensureLabTestsForVisit(visit: any, requestedBy: string): Promise<void> {
+  const labOrders = visit.stages?.doctor?.labOrders;
+  if (!labOrders || !Array.isArray(labOrders) || labOrders.length === 0) return;
+
+  const existing = await LabTest.find({
+    visit: visit._id,
+    status: { $in: ['pending', 'in_progress'] },
+  }).select('testName');
+  const existingNames = new Set(
+    existing.map((t) => t.testName.toLowerCase().trim())
+  );
+
+  const labTestCount = await LabTest.countDocuments();
+  let createdCount = 0;
+
+  for (const labOrder of labOrders) {
+    const testName =
+      typeof labOrder === 'string'
+        ? labOrder
+        : labOrder?.testName || labOrder?.name;
+    if (!testName || typeof testName !== 'string') continue;
+
+    const testNameLower = testName.toLowerCase().trim();
+    if (existingNames.has(testNameLower)) continue;
+
+    const testNumber = `LAB${String(labTestCount + createdCount + 1).padStart(6, '0')}`;
+    let serviceChargeId = null;
+    let testCategory =
+      typeof labOrder === 'object' ? labOrder.category || 'laboratory' : 'laboratory';
+    let description = '';
+
+    if (typeof labOrder === 'object' && labOrder.serviceChargeId) {
+      try {
+        const serviceCharge = await ServiceCharge.findById(labOrder.serviceChargeId);
+        if (serviceCharge) {
+          serviceChargeId = serviceCharge._id;
+          testCategory = serviceCharge.category || testCategory;
+          description = serviceCharge.description || '';
+        }
+      } catch {
+        // non-blocking
+      }
+    }
+
+    const doctorId =
+      visit.assignedDoctor?.toString?.() ||
+      visit.stages?.doctor?.clockedInBy?.toString?.() ||
+      requestedBy;
+
+    await LabTest.create({
+      testNumber,
+      patient: visit.patient,
+      doctor: doctorId,
+      visit: visit._id,
+      branchId: visit.branchId,
+      testName,
+      testCategory,
+      description,
+      serviceCharge: serviceChargeId,
+      status: 'pending',
+      priority: 'routine',
+      requestedBy,
+      requestedAt: new Date(),
+    });
+
+    existingNames.add(testNameLower);
+    createdCount++;
+  }
+}
 
 function getStageFieldName(stage: string): string {
   const stageMap: Record<string, string> = {
@@ -240,6 +312,10 @@ export async function POST(req: NextRequest) {
           { status: 'COMPLETED' },
           { new: true }
         );
+      }
+
+      if (nextStage === 'lab') {
+        await ensureLabTestsForVisit(visit, session.user.id);
       }
 
       console.log('Handoff update data:', {
