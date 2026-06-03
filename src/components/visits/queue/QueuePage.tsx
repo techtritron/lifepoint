@@ -50,8 +50,8 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
   } = useQueue({ stage: stageName });
 
   const refreshQueue = useCallback(() => {
-    fetchQueue(currentPage, searchTerm);
-  }, [fetchQueue, currentPage, searchTerm]);
+    fetchQueue();
+  }, [fetchQueue]);
 
   useQueueUpdateListener(refreshQueue);
 
