@@ -10,6 +10,12 @@ import ClientStoreProvider from "@/core/redux/clientStore";
 import ErrorBoundary from "@/core/common-components/common-error-boundary/ErrorBoundary";
 import ToastProvider from "@/components/ui-intrerface/ToastProvider";
 import NotificationListener from "@/core/common-components/NotificationListener/NotificationListener";
+import { useThemeSettings } from "@/hooks/useThemeSettings";
+
+function ThemeSettingsSync() {
+  useThemeSettings();
+  return null;
+}
 
 function GlobalTooltipInit() {
   const pathname = usePathname();
@@ -52,6 +58,7 @@ export default function ClientProviders({
       <I18nextProvider i18n={i18n}>
         <SessionProvider>
           <ClientStoreProvider>
+            <ThemeSettingsSync />
             <GlobalTooltipInit />
             <ToastProvider />
             <NotificationListener />

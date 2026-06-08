@@ -34,7 +34,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={spaceGrotesk.variable}>
+    <html lang="en" data-bs-theme="light" data-scroll-behavior="smooth" className={spaceGrotesk.variable}>
       <body suppressHydrationWarning className={spaceGrotesk.className}>
         <ClientProviders>{children}</ClientProviders>
         <BootstrapJs/>

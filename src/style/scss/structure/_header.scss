@@ -332,15 +332,29 @@ html[data-bs-theme="dark"] {
     }
 
     .navbar-header .topbar-menu .header-item .topbar-link {
-        border-color: var(--topbar-item-border);
-        background-color: var(--topbar-icon-bg);
-        color: var(--topbar-item-color);
+        border: 1px solid #94a3b8 !important;
+        background-color: #ffffff !important;
+        color: #334155 !important;
+    }
+
+    .navbar-header .topbar-menu .header-item .topbar-link i,
+    .navbar-header .topbar-menu .header-item .topbar-link .ti,
+    .navbar-header .topbar-menu .header-item .topbar-link .ti::before {
+        color: #334155 !important;
+        -webkit-text-fill-color: #334155 !important;
     }
 
     .navbar-header .topbar-menu .header-item .topbar-link:hover {
-        background-color: var(--topbar-item-hover-bg);
-        border-color: var(--border-color);
-        color: var(--topbar-item-hover-color);
+        background-color: #ecfdf5 !important;
+        border-color: #0d9488 !important;
+        color: #0d9488 !important;
+    }
+
+    .navbar-header .topbar-menu .header-item .topbar-link:hover i,
+    .navbar-header .topbar-menu .header-item .topbar-link:hover .ti,
+    .navbar-header .topbar-menu .header-item .topbar-link:hover .ti::before {
+        color: #0d9488 !important;
+        -webkit-text-fill-color: #0d9488 !important;
     }
 
     .nav-user {

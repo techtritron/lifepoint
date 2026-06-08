@@ -1,0 +1,102 @@
+/* Patients page icon buttons — independent of Bootstrap .btn theme conflicts */
+
+.lp-icon-toolbar-btn {
+  box-sizing: border-box;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  width: auto !important;
+  min-width: 38px !important;
+  padding: 0 12px !important;
+  margin: 0 !important;
+  border-radius: 8px !important;
+  border: 2px solid #1e293b !important;
+  background-color: #1e293b !important;
+  color: #ffffff !important;
+  cursor: pointer !important;
+  text-decoration: none !important;
+  flex-shrink: 0;
+  line-height: 1 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  position: relative !important;
+  z-index: 2 !important;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.lp-icon-toolbar-label {
+  color: inherit !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+.lp-icon-toolbar-btn svg,
+.lp-icon-card-btn svg {
+  display: block !important;
+  flex-shrink: 0 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+.lp-icon-toolbar-btn:hover,
+.lp-icon-toolbar-btn:focus-visible {
+  background-color: #0d9488 !important;
+  border-color: #0d9488 !important;
+  color: #ffffff !important;
+  outline: none !important;
+}
+
+.lp-icon-toolbar-btn.is-active {
+  background-color: #0d9488 !important;
+  border-color: #0d9488 !important;
+  color: #ffffff !important;
+}
+
+.lp-icon-card-btn {
+  box-sizing: border-box;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 6px !important;
+  border: 1px solid #1e293b !important;
+  background-color: #1e293b !important;
+  color: #ffffff !important;
+  cursor: pointer !important;
+  text-decoration: none !important;
+  line-height: 1 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  position: relative !important;
+  z-index: 2 !important;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.lp-icon-card-btn:hover,
+.lp-icon-card-btn:focus-visible {
+  border-color: #0d9488 !important;
+  background-color: #0d9488 !important;
+  color: #ffffff !important;
+  outline: none !important;
+}
+
+.patients-hero-actions,
+.patient-card-actions {
+  position: relative;
+  z-index: 2;
+}

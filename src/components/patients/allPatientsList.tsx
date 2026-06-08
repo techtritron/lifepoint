@@ -1,6 +1,13 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import "./patients-actions.css";
+import {
+  PatientCardButton,
+  PatientCardLink,
+  PatientToolbarButton,
+  PatientToolbarLink,
+} from "./PatientIconButtons";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { apiClient } from "@/lib/services/api-client";
@@ -155,7 +162,7 @@ const AllPatientsListComponent = () => {
 
   return (
     <>
-      <div className="page-wrapper">
+      <div className="page-wrapper patients-redesign-page">
         <div className="content">
           <div className="d-flex align-items-center justify-content-between gap-2 mb-4 flex-wrap">
             <div className="breadcrumb-arrow">
@@ -170,36 +177,9 @@ const AllPatientsListComponent = () => {
               </div>
             </div>
             <div className="gap-2 d-flex align-items-center flex-wrap">
-              <Link
-                href={all_routes.patients}
-                className="btn btn-icon btn-white"
-                data-bs-toggle="tooltip"
-                data-bs-placement="top"
-                aria-label="Grid"
-                data-bs-original-title="Grid View"
-              >
-                <i className="ti ti-layout-grid" />
-              </Link>
-              <Link
-                href={all_routes.allPatientsList}
-                className="btn btn-icon btn-white active"
-                data-bs-toggle="tooltip"
-                data-bs-placement="top"
-                aria-label="List"
-                data-bs-original-title="List View"
-              >
-                <i className="ti ti-layout-list" />
-              </Link>
-              <button
-                onClick={fetchPatients}
-                className="btn btn-icon btn-white"
-                data-bs-toggle="tooltip"
-                data-bs-placement="top"
-                aria-label="Refresh"
-                data-bs-original-title="Refresh"
-              >
-                <i className="ti ti-refresh" />
-              </button>
+              <PatientToolbarLink href={all_routes.patients} label="Grid view" icon="grid" />
+              <PatientToolbarLink href={all_routes.allPatientsList} active label="List view" icon="list" />
+              <PatientToolbarButton onClick={fetchPatients} label="Refresh patients" />
               <Link href={all_routes.addPatient} className="btn btn-primary">
                 <i className="ti ti-square-rounded-plus me-1" />
                 Add New Patient
@@ -304,32 +284,22 @@ const AllPatientsListComponent = () => {
                           )}
                           <td className="text-end">
                             <div className="d-flex gap-2 justify-content-end">
-                              <Link
+                              <PatientCardLink
                                 href={`${all_routes.patientDetails}?id=${patient._id}`}
-                                className="btn btn-sm btn-icon btn-light"
-                                data-bs-toggle="tooltip"
-                                title="View Details"
-                              >
-                                <i className="ti ti-eye" />
-                              </Link>
-                              <Link
+                                label="View details"
+                                icon="eye"
+                              />
+                              <PatientCardLink
                                 href={`${all_routes.editPatient}?id=${patient._id}`}
-                                className="btn btn-sm btn-icon btn-light"
-                                data-bs-toggle="tooltip"
-                                title="Edit"
-                              >
-                                <i className="ti ti-edit" />
-                              </Link>
+                                label="Edit patient"
+                                icon="edit"
+                              />
                               {isAdmin && (
-                                <button
+                                <PatientCardButton
                                   onClick={() => setDeleteConfirmId(patient._id || null)}
-                                  className="btn btn-sm btn-icon btn-light"
-                                  data-bs-toggle="modal"
-                                  data-bs-target="#delete_modal"
-                                  title="Delete"
-                                >
-                                  <i className="ti ti-trash" />
-                                </button>
+                                  label="Delete patient"
+                                  modalTarget="#delete_modal"
+                                />
                               )}
                             </div>
                           </td>

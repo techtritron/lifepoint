@@ -64,32 +64,39 @@
 	border-color: $border-color;
 	color: $gray-900;
 }
-.btn-check:checked+.btn, .btn.active, .btn.show, .btn:first-child:active, :not(.btn-check)+.btn:active {
-	background-color: $white;
-	border-color: $border-color;
-	color: $gray-900;
-}
 @each $state in map.keys($theme-colors) {
-	.btn-#{$state} {
-		color: #fff;
-		background-color: var(--#{$state});
-		border-color: var(--#{$state});
-		&:hover, &:active, &.active, &.disabled, &:disabled, &.show {
+	@if $state != "light" {
+		.btn-#{$state} {
 			color: #fff;
+			background-color: var(--#{$state});
+			border-color: var(--#{$state});
+			&:hover, &:active, &.active, &.disabled, &:disabled, &.show {
+				color: #fff;
+				background-color: var(--#{$state}-hover);
+				border-color: var(--#{$state}-hover);
+			}
+		}
+		.btn-check:checked + .btn-#{$state},  .btn-#{$state}:first-child:active, :not(.btn-check) + .btn-#{$state}:active, .btn-check+.btn-#{$state}:hover {
 			background-color: var(--#{$state}-hover);
 			border-color: var(--#{$state}-hover);
+			color: #fff;
 		}
-	}
-	.btn-check:checked + .btn-#{$state},  .btn-#{$state}:first-child:active, :not(.btn-check) + .btn-#{$state}:active, .btn-check+.btn-#{$state}:hover {
-		background-color: var(--#{$state}-hover);
-		border-color: var(--#{$state}-hover);
-		color: #fff;
 	}
 }
 .btn-light {
-	color: $gray-900 !important;
-	&:hover, &:active, &.active, &.disabled, &:disabled {
-		color: $gray-900 !important;
+	--bs-btn-color: #0f172a;
+	--bs-btn-bg: #f1f5f9;
+	--bs-btn-border-color: #cbd5e1;
+	--bs-btn-hover-color: #0d9488;
+	--bs-btn-hover-bg: #ecfdf5;
+	--bs-btn-hover-border-color: #0d9488;
+	color: #0f172a !important;
+	background-color: #f1f5f9 !important;
+	border-color: #cbd5e1 !important;
+	&:hover, &:active, &.active, &.disabled, &:disabled, &.show {
+		color: #0d9488 !important;
+		background-color: #ecfdf5 !important;
+		border-color: #0d9488 !important;
 	}
 }
 .btn-dark {
@@ -101,16 +108,27 @@
 	}
 }
 .btn-white {
-	background-color: $white;
+	--bs-btn-color: #0f172a;
+	--bs-btn-bg: #ffffff;
+	--bs-btn-border-color: #{$border-color};
+	--bs-btn-hover-color: #0d9488;
+	--bs-btn-hover-bg: #f0fdfa;
+	--bs-btn-hover-border-color: #0d9488;
+	background-color: #ffffff;
 	border-color: $border-color;
-	color: $gray-900;
-	&:hover,  &.disabled, &:disabled {
-		color: $gray-900;
-		background-color: $light;
-		border-color: $border-color;
+	color: #0f172a !important;
+
+	:is(i, .ti) {
+		color: currentColor !important;
+	}
+
+	&:hover, &.disabled, &:disabled {
+		color: #0d9488 !important;
+		background-color: #f0fdfa;
+		border-color: #0d9488;
 	}
 	&:active, &.active {
-		color: #fff;
+		color: #fff !important;
 		background-color: $primary;
 		border-color: $primary;
 	}

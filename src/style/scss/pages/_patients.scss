@@ -108,9 +108,6 @@
     .patients-hero {
         padding: 1rem 1.1rem;
         border-radius: 14px;
-        border: 1px solid rgba($white-rgb, 0.14);
-        background: linear-gradient(120deg, rgba($light-rgb, 0.9), rgba($white-rgb, 0.82));
-        box-shadow: 0 12px 30px rgba($dark-rgb, 0.12);
     }
 
     .patients-hero-actions .patients-view-btn {
@@ -118,8 +115,7 @@
     }
 
     .patients-toolbar-card {
-        border: 1px solid rgba($white-rgb, 0.14);
-        background: linear-gradient(145deg, rgba($light-rgb, 0.88), rgba($white-rgb, 0.8));
+        border-radius: 14px;
     }
 
     .patients-count-badge {
@@ -137,14 +133,11 @@
     }
 
     .patient-profile-card {
-        border: 1px solid rgba($white-rgb, 0.14);
-        background: linear-gradient(150deg, rgba($white-rgb, 0.82), rgba($light-rgb, 0.85));
         transition: transform 0.2s ease, box-shadow 0.2s ease;
         overflow: hidden;
 
         &:hover {
             transform: translateY(-4px);
-            box-shadow: 0 14px 26px rgba($primary-rgb, 0.2);
         }
     }
 
@@ -167,8 +160,7 @@
     }
 
     .patient-info-strip {
-        border-color: rgba($white-rgb, 0.2) !important;
-        background: rgba($white-rgb, 0.08);
+        border-radius: 8px;
     }
 
     .patient-clockin-btn {
@@ -245,6 +237,35 @@
 
         .patient-avatar-icon {
             color: rgba($body-color-rgb, 0.95);
+        }
+    }
+}
+
+[data-bs-theme="dark"] {
+    .patients-redesign-page {
+        .patients-hero {
+            border: 1px solid rgba($white-rgb, 0.14);
+            background: linear-gradient(120deg, rgba($light-rgb, 0.9), rgba($white-rgb, 0.82));
+            box-shadow: 0 12px 30px rgba($dark-rgb, 0.12);
+        }
+
+        .patients-toolbar-card {
+            border: 1px solid rgba($white-rgb, 0.14);
+            background: linear-gradient(145deg, rgba($light-rgb, 0.88), rgba($white-rgb, 0.8));
+        }
+
+        .patient-profile-card {
+            border: 1px solid rgba($white-rgb, 0.14);
+            background: linear-gradient(150deg, rgba($white-rgb, 0.82), rgba($light-rgb, 0.85));
+
+            &:hover {
+                box-shadow: 0 14px 26px rgba($primary-rgb, 0.2);
+            }
+        }
+
+        .patient-info-strip {
+            border-color: rgba($white-rgb, 0.2) !important;
+            background: rgba($white-rgb, 0.08);
         }
     }
 }
@@ -344,21 +365,22 @@
             background: #f8fafc;
         }
 
-        .patients-hero-actions .patients-view-btn {
-            color: #334155 !important;
+        .patients-hero-actions .patients-view-btn,
+        .patients-hero-actions .btn-outline-primary {
+            color: #0d9488 !important;
             background-color: #ffffff !important;
-            border: 1px solid #cbd5e1 !important;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+            border: 1px solid #0d9488 !important;
 
             i,
-            .ti {
-                color: inherit !important;
+            .ti,
+            .ti::before {
+                color: currentColor !important;
             }
 
             &:hover,
             &:focus-visible {
-                color: #0d9488 !important;
-                background-color: #f0fdfa !important;
+                color: #ffffff !important;
+                background-color: #0d9488 !important;
                 border-color: #0d9488 !important;
             }
 
@@ -369,14 +391,16 @@
             }
         }
 
-        .patient-action-btn {
+        .patient-action-btn,
+        .patient-card-actions .btn-outline-secondary {
             color: #475569 !important;
-            background-color: #f1f5f9 !important;
-            border: 1px solid #cbd5e1 !important;
+            background-color: #f8fafc !important;
+            border: 1px solid #94a3b8 !important;
 
             i,
-            .ti {
-                color: inherit !important;
+            .ti,
+            .ti::before {
+                color: currentColor !important;
             }
 
             &:hover,
