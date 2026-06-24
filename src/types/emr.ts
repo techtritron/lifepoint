@@ -10,6 +10,9 @@ export enum UserRole {
   ACCOUNTING = 'ACCOUNTING'
 }
 
+/** Display label for the LAB role in UI (enum value stays `LAB`). */
+export const LAB_ROLE_LABEL = 'Lab Scientist';
+
 export enum ClockStatus {
   CLOCKED_IN = 'CLOCKED_IN',
   WITH_NURSE = 'WITH_NURSE',

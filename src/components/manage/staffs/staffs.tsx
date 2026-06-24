@@ -7,7 +7,7 @@ import { all_routes } from "@/router/all_routes";
 import Link from "next/link";
 import { Suspense, lazy } from "react";
 import { apiClient } from "@/lib/services/api-client";
-import { Staff, PaginationInfo, Branch, UserRole } from "@/types/emr";
+import { Staff, PaginationInfo, Branch, UserRole, LAB_ROLE_LABEL } from "@/types/emr";
 import { usePermissions } from "@/hooks/usePermissions";
 import BulkImportExport from "@/components/common/BulkImportExport";
 import { staffSchema, ValidationError } from "@/lib/bulk-import/schemas";
@@ -192,7 +192,7 @@ const StaffsComponent = () => {
       [UserRole.FRONT_DESK]: "Front Desk",
       [UserRole.NURSE]: "Nurse",
       [UserRole.DOCTOR]: "Doctor",
-      [UserRole.LAB]: "Lab Technician",
+      [UserRole.LAB]: LAB_ROLE_LABEL,
       [UserRole.PHARMACY]: "Pharmacy",
       [UserRole.BILLING]: "Billing",
       [UserRole.ACCOUNTING]: "Accounting",
@@ -318,7 +318,7 @@ const StaffsComponent = () => {
                   <option value={UserRole.FRONT_DESK}>Front Desk</option>
                   <option value={UserRole.NURSE}>Nurse</option>
                   <option value={UserRole.DOCTOR}>Doctor</option>
-                  <option value={UserRole.LAB}>Lab Technician</option>
+                  <option value={UserRole.LAB}>{LAB_ROLE_LABEL}</option>
                   <option value={UserRole.PHARMACY}>Pharmacy</option>
                   <option value={UserRole.BILLING}>Billing</option>
                   <option value={UserRole.ACCOUNTING}>Accounting</option>

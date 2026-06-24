@@ -4,7 +4,7 @@ import { useSession } from 'next-auth/react';
 import { apiClient } from '@/lib/services/api-client';
 import { useHandoff } from './useHandoff';
 import { getAllowedTransitions, getStageLabel } from '@/lib/constants/stages';
-import { PatientVisit, Patient } from '@/types/emr';
+import { PatientVisit, Patient, LAB_ROLE_LABEL } from '@/types/emr';
 import { formatDistanceToNow } from 'date-fns';
 import { toast } from 'react-toastify';
 
@@ -361,7 +361,7 @@ export default function EnhancedHandoffModal({
     switch (currentStage) {
       case 'nurse': return 'Nurse';
       case 'doctor': return 'Doctor';
-      case 'lab': return 'Lab Technician';
+      case 'lab': return LAB_ROLE_LABEL;
       case 'pharmacy': return 'Pharmacist';
       case 'billing': return 'Billing Staff';
       default: return 'Colleague';
@@ -598,7 +598,7 @@ export default function EnhancedHandoffModal({
                 {(isReassignment && currentStage === 'lab') && (
                   <div className="mb-3">
                     <label className="form-label">
-                      Reassign to Lab Technician <span className="text-danger">*</span>
+                      Reassign to {LAB_ROLE_LABEL} <span className="text-danger">*</span>
                     </label>
                     <select
                       className="form-select"
@@ -606,7 +606,7 @@ export default function EnhancedHandoffModal({
                       onChange={(e) => setSelectedLab(e.target.value)}
                       disabled={loadingLab || loading}
                     >
-                      <option value="">-- Select a Lab Technician --</option>
+                      <option value="">-- Select a {LAB_ROLE_LABEL} --</option>
                       {labStaff.map((staff) => (
                         <option key={staff._id} value={staff._id}>
                           {staff.firstName} {staff.lastName}
@@ -616,7 +616,7 @@ export default function EnhancedHandoffModal({
                     {labStaff.length === 0 && !loadingLab && (
                       <div className="mt-2 small text-warning">
                         <i className="ti ti-alert-circle me-1"></i>
-                        No other lab technicians are currently available
+                        No other lab scientists are currently available
                       </div>
                     )}
                   </div>
@@ -679,7 +679,7 @@ export default function EnhancedHandoffModal({
                 {!isReassignment && ((currentStage === 'front_desk' && selectedStage === 'nurse') || (currentStage === 'doctor' && selectedStage === 'nurse')) && (
                   <div className="mb-3">
                     <label className="form-label">
-                      Assigned Nurse <span className="text-danger">*</span>
+                      Assigned Nurse <span className="text-muted">(Optional)</span>
                     </label>
                     {currentStage === 'doctor' && (
                       <div className="alert alert-info mb-2 py-2">
@@ -741,7 +741,7 @@ export default function EnhancedHandoffModal({
                 {!isReassignment && selectedStage === 'lab' && (
                   <div className="mb-3">
                     <label className="form-label">
-                      Assigned Lab Technician <span className="text-muted">(Optional)</span>
+                      Assigned {LAB_ROLE_LABEL} <span className="text-muted">(Optional)</span>
                     </label>
                     <select
                       className="form-select"
@@ -749,7 +749,7 @@ export default function EnhancedHandoffModal({
                       onChange={(e) => setSelectedLab(e.target.value)}
                       disabled={loadingLab || loading}
                     >
-                      <option value="">-- Select a Lab Technician --</option>
+                      <option value="">-- Select a {LAB_ROLE_LABEL} --</option>
                       {labStaff.map((staff) => (
                         <option key={staff._id} value={staff._id}>
                           {staff.firstName} {staff.lastName}
@@ -795,7 +795,7 @@ export default function EnhancedHandoffModal({
                 {!isReassignment && selectedStage === 'billing' && (
                   <div className="mb-3">
                     <label className="form-label">
-                      Assigned Billing Staff <span className="text-danger">*</span>
+                      Assigned Billing Staff <span className="text-muted">(Optional)</span>
                     </label>
                     <select
                       className="form-select"
@@ -865,7 +865,7 @@ export default function EnhancedHandoffModal({
                       <li><strong>Doctor:</strong> Dr. {selectedDoctorInfo.firstName} {selectedDoctorInfo.lastName}</li>
                     )}
                     {labStaff.find(s => s._id === selectedLab) && (
-                      <li><strong>Lab Technician:</strong> {labStaff.find(s => s._id === selectedLab)?.firstName} {labStaff.find(s => s._id === selectedLab)?.lastName}</li>
+                      <li><strong>{LAB_ROLE_LABEL}:</strong> {labStaff.find(s => s._id === selectedLab)?.firstName} {labStaff.find(s => s._id === selectedLab)?.lastName}</li>
                     )}
                     {pharmacyStaff.find(s => s._id === selectedPharmacy) && (
                       <li><strong>Pharmacist:</strong> {pharmacyStaff.find(s => s._id === selectedPharmacy)?.firstName} {pharmacyStaff.find(s => s._id === selectedPharmacy)?.lastName}</li>
@@ -912,15 +912,6 @@ export default function EnhancedHandoffModal({
                     (currentStage === 'lab' && !selectedLab) ||
                     (currentStage === 'pharmacy' && !selectedPharmacy) ||
                     (currentStage === 'billing' && !selectedBilling)
-                  )) ||
-                  (!isReassignment && (
-                    (currentStage === 'returned_to_front_desk' && !selectedDoctor) ||
-                    (currentStage === 'front_desk' && selectedStage === 'nurse' && !selectedNurse) ||
-                    (currentStage === 'doctor' && selectedStage === 'nurse' && !selectedNurse) ||
-                    (currentStage === 'nurse' && selectedStage === 'doctor' && !selectedDoctor) ||
-                    (currentStage === 'pharmacy' && selectedStage === 'doctor' && !selectedDoctor) ||
-                    (currentStage === 'lab' && selectedStage === 'doctor' && !selectedDoctor) ||
-                    (selectedStage === 'billing' && !selectedBilling)
                   ))}
               >
                 {loading ? (

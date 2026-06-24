@@ -549,10 +549,8 @@ export function IVFModuleWorkspace({
     workspaceInner
   ) : (
     <>
-      <div className="page-wrapper">
-        <div className="content">{workspaceInner}</div>
-        <CommonFooter />
-      </div>
+      {workspaceInner}
+      <CommonFooter />
     </>
   );
 }

@@ -162,7 +162,7 @@ const LabDashboard = ({ departmentSwitcher }: LabDashboardProps) => {
               )}
               <span className="badge" style={{ backgroundColor: '#6F42C1', color: 'white', padding: '6px 12px', fontSize: '13px' }}>
                 <i className="ti ti-test-pipe-2 me-1" />
-                Lab Technician
+                Lab Scientist
               </span>
             </div>
             <h4 className="mb-1 d-flex align-items-center gap-2">

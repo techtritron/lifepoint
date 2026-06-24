@@ -6,7 +6,7 @@ import ImageWithBasePath from "@/core/common-components/image-with-base-path";
 import { all_routes } from "@/router/all_routes";
 import Link from "next/link";
 import { apiClient } from "@/lib/services/api-client";
-import { UserRole } from "@/types/emr";
+import { UserRole, LAB_ROLE_LABEL } from "@/types/emr";
 
 interface StaffMember {
   _id: string;
@@ -102,7 +102,7 @@ const StaffDirectory = () => {
       [UserRole.FRONT_DESK]: "Front Desk",
       [UserRole.NURSE]: "Nurse",
       [UserRole.DOCTOR]: "Doctor",
-      [UserRole.LAB]: "Lab Technician",
+      [UserRole.LAB]: LAB_ROLE_LABEL,
       [UserRole.PHARMACY]: "Pharmacy",
       [UserRole.BILLING]: "Billing",
       [UserRole.ACCOUNTING]: "Accounting",
@@ -203,7 +203,7 @@ const StaffDirectory = () => {
                   <option value={UserRole.FRONT_DESK}>Front Desk</option>
                   <option value={UserRole.NURSE}>Nurse</option>
                   <option value={UserRole.DOCTOR}>Doctor</option>
-                  <option value={UserRole.LAB}>Lab Technician</option>
+                  <option value={UserRole.LAB}>{LAB_ROLE_LABEL}</option>
                   <option value={UserRole.PHARMACY}>Pharmacy</option>
                   <option value={UserRole.BILLING}>Billing</option>
                   <option value={UserRole.ACCOUNTING}>Accounting</option>

@@ -284,7 +284,7 @@ export default function QueueTable({
             <button
               className="btn btn-sm btn-outline-warning"
               onClick={() => onOpenReassignModal(visit)}
-              title="Reassign to another lab technician"
+              title="Reassign to another lab scientist"
             >
               <i className="ti ti-user-share me-1"></i>
               Reassign

@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { apiClient } from "@/lib/services/api-client";
-import { Staff, Branch, UserRole, ModulePermission } from "@/types/emr";
+import { Staff, Branch, UserRole, ModulePermission, LAB_ROLE_LABEL } from "@/types/emr";
 import { getDefaultModulesForRole, getAllModules, MODULE_DISPLAY_NAMES, MODULE_CATEGORIES } from "@/lib/permissions";
 
 interface StaffsModalProps {
@@ -264,7 +264,7 @@ const StaffsModal = ({ type, staff, onClose, onSuccess }: StaffsModalProps) => {
       [UserRole.FRONT_DESK]: "Front Desk",
       [UserRole.NURSE]: "Nurse",
       [UserRole.DOCTOR]: "Doctor",
-      [UserRole.LAB]: "Lab Technician",
+      [UserRole.LAB]: LAB_ROLE_LABEL,
       [UserRole.PHARMACY]: "Pharmacy",
       [UserRole.BILLING]: "Billing",
       [UserRole.ACCOUNTING]: "Accounting",
@@ -589,7 +589,7 @@ const StaffsModal = ({ type, staff, onClose, onSuccess }: StaffsModalProps) => {
                     <option value={UserRole.FRONT_DESK}>Front Desk</option>
                     <option value={UserRole.NURSE}>Nurse</option>
                     <option value={UserRole.DOCTOR}>Doctor</option>
-                    <option value={UserRole.LAB}>Lab Technician</option>
+                    <option value={UserRole.LAB}>{LAB_ROLE_LABEL}</option>
                     <option value={UserRole.PHARMACY}>Pharmacy</option>
                     <option value={UserRole.BILLING}>Billing</option>
                     <option value={UserRole.ACCOUNTING}>Accounting</option>
