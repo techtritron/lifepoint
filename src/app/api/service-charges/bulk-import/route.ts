@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
           errors: [],
         };
 
-        const branchId = session.user.branch._id;
+        const branchId = session.user.branch?._id || session.user.branch;
         const userId = session.user.id;
 
         const validCategories = [

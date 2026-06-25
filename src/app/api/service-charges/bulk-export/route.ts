@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
       const isActive = searchParams.get('isActive');
 
       const query: any = {
-        branch: session.user.branch._id,
+        branch: session.user.branch?._id || session.user.branch,
       };
 
       if (category) {

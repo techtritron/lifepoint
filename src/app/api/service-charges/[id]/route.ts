@@ -90,7 +90,7 @@ export async function PUT(
             _id: { $ne: id },
             serviceName: { $regex: new RegExp(`^${serviceName}$`, 'i') },
             category: category || serviceCharge.category,
-            branch: session.user.branch._id
+            branch: session.user.branch?._id || session.user.branch
           });
 
           if (existingService) {

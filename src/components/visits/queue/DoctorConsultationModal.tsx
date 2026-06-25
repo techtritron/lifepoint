@@ -667,7 +667,7 @@ export default function DoctorConsultationModal({
             </div>
             
             {prescriptions.map((prescription, index) => (
-              <div key={index} className="card mb-2">
+              <div key={index} className="card mb-2" style={{ overflow: 'visible', backdropFilter: 'none' }}>
                 <div className="card-body">
                   <div className="d-flex justify-content-between align-items-center mb-2">
                     <h6 className="mb-0">Prescription {index + 1}</h6>
@@ -842,7 +842,7 @@ export default function DoctorConsultationModal({
             </div>
             
             {labOrders.map((order, index) => (
-              <div key={index} className="card mb-2">
+              <div key={index} className="card mb-2" style={{ overflow: 'visible', backdropFilter: 'none' }}>
                 <div className="card-body p-3">
                   <div className="d-flex justify-content-between align-items-center mb-2">
                     <h6 className="mb-0">Lab Test {index + 1}</h6>

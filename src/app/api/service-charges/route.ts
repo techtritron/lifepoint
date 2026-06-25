@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
       const search = searchParams.get('search');
 
       const query: any = {
-        branch: session.user.branch._id
+        branch: session.user.branch?._id || session.user.branch
       };
 
       if (category) {
@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
         const existingService = await ServiceCharge.findOne({
           serviceName: { $regex: new RegExp(`^${serviceName}$`, 'i') },
           category,
-          branch: session.user.branch._id
+          branch: session.user.branch?._id || session.user.branch
         });
 
         if (existingService) {
@@ -131,7 +131,7 @@ export async function POST(req: NextRequest) {
           price,
           description,
           isActive: isActive !== undefined ? isActive : true,
-          branch: session.user.branch._id,
+          branch: session.user.branch?._id || session.user.branch,
           createdBy: session.user.id
         });
 
