@@ -48,7 +48,7 @@ export const STAGE_PERMISSIONS: Record<string, string[]> = {
   'doctor': ['DOCTOR', 'ADMIN'],
   'lab': ['LAB', 'ADMIN'],
   'pharmacy': ['PHARMACY', 'ADMIN'],
-  'billing': ['BILLING', 'ADMIN']
+  'billing': ['BILLING', 'FRONT_DESK', 'ADMIN']
 };
 
 export const ROLE_TO_STAGE: Record<string, string> = {

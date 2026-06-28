@@ -6,7 +6,7 @@ export const ALLOWED_TRANSITIONS: Record<string, string[]> = {
   doctor: ['nurse', 'lab', 'pharmacy', 'billing', 'returned_to_front_desk'],
   lab: ['doctor', 'nurse', 'pharmacy', 'billing', 'returned_to_front_desk'],
   pharmacy: ['doctor', 'nurse', 'lab', 'billing', 'returned_to_front_desk'],
-  billing: ['doctor', 'nurse', 'lab', 'pharmacy', 'returned_to_front_desk'],
+  billing: ['doctor', 'nurse', 'lab', 'pharmacy', 'returned_to_front_desk', 'completed'],
   returned_to_front_desk: ['doctor', 'nurse', 'lab', 'pharmacy', 'billing', 'completed'],
 };
 
@@ -47,10 +47,10 @@ export function canUserPerformTransition(
   }
 
   if (to === 'completed') {
-    if ([UserRole.FRONT_DESK, UserRole.ADMIN].includes(userRole)) {
+    if ([UserRole.FRONT_DESK, UserRole.BILLING, UserRole.ADMIN].includes(userRole)) {
       return { allowed: true };
     }
-    return { allowed: false, reason: 'Only front desk or admin can complete a visit' };
+    return { allowed: false, reason: 'Only front desk, billing, or admin can complete a visit' };
   }
 
   if (isDoctorCallback(from, to)) {

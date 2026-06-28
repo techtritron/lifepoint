@@ -582,7 +582,7 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
     } else if (canAccessBilling && visit.currentStage === 'billing') {
       canClockIn = !hasBillingClockedIn;
       hasClocked = hasBillingClockedIn;
-      canHandoff = hasBillingClockedIn;
+      canHandoff = false;
       onClockIn = () => handleOpenBillingModal(visit);
     } else if (canAccessFrontDesk && visit.currentStage === 'returned_to_front_desk') {
       canHandoff = true;

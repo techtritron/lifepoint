@@ -40,6 +40,8 @@ export default function QueuePatientCard({
   canHandoff
 }: QueuePatientCardProps) {
   const patient = typeof visit.patient === 'string' ? null : visit.patient as Patient;
+  const canManageBilling = userRole === UserRole.BILLING || userRole === UserRole.FRONT_DESK || userRole === UserRole.ADMIN;
+  const isBillingStage = visit.currentStage === 'billing';
   
   const getPatientName = () => {
     if (!patient) return 'Unknown';
@@ -186,7 +188,7 @@ export default function QueuePatientCard({
             </button>
           )}
 
-          {canClockIn && onClockIn && (
+          {canClockIn && onClockIn && !(canManageBilling && isBillingStage) && (
             <button
               className="btn btn-sm btn-success"
               onClick={onClockIn}
@@ -194,6 +196,17 @@ export default function QueuePatientCard({
             >
               <i className="ti ti-stethoscope me-1"></i>
               Clock In
+            </button>
+          )}
+
+          {canManageBilling && isBillingStage && onClockIn && (
+            <button
+              className="btn btn-sm btn-success"
+              onClick={onClockIn}
+              style={{ backgroundColor: '#F59E0B', borderColor: '#F59E0B' }}
+            >
+              <i className="ti ti-receipt me-1"></i>
+              {hasClocked ? 'Process Payment / Clock Out' : 'Clock In'}
             </button>
           )}
 
@@ -219,7 +232,7 @@ export default function QueuePatientCard({
             </button>
           )}
 
-          {canHandoff && (
+          {canHandoff && !isBillingStage && (
             <button
               className="btn btn-sm btn-primary"
               onClick={onHandoff}

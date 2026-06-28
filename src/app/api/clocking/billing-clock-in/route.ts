@@ -60,7 +60,12 @@ export async function POST(req: NextRequest) {
       const effectiveModules = (session.user.effectiveModules || []) as ModulePermission[];
       const hasBillingPermission = effectiveModules.includes(ModulePermission.QUEUE_BILLING);
 
-      if (userRole !== UserRole.BILLING && userRole !== UserRole.ADMIN && !hasBillingPermission) {
+      if (
+        userRole !== UserRole.BILLING &&
+        userRole !== UserRole.FRONT_DESK &&
+        userRole !== UserRole.ADMIN &&
+        !hasBillingPermission
+      ) {
         console.error('[Billing Clock-In] Unauthorized role:', userRole, 'effectiveModules:', effectiveModules);
         return NextResponse.json(
           { error: 'Only staff with billing permissions can clock in for billing' },
@@ -281,9 +286,21 @@ export async function POST(req: NextRequest) {
       if (newBalance <= 0) {
         updateData['stages.billing.clockedOutBy'] = session.user.id;
         updateData['stages.billing.clockedOutAt'] = now;
-        updateData.currentStage = 'returned_to_front_desk';
-        updateData['stages.returnedToFrontDesk.clockedInBy'] = session.user.id;
-        updateData['stages.returnedToFrontDesk.clockedInAt'] = now;
+        updateData.currentStage = 'completed';
+        updateData.status = 'completed';
+        updateData.encounterStatus = 'completed_locked';
+        updateData['finalClockOut.clockedOutBy'] = session.user.id;
+        updateData['finalClockOut.clockedOutAt'] = now;
+
+        // Also update appointment status if there is one
+        if (visit.appointment) {
+          const Appointment = (await import('@/models/Appointment')).default;
+          await Appointment.findByIdAndUpdate(
+            visit.appointment,
+            { status: 'COMPLETED' },
+            { new: true }
+          );
+        }
       } else {
         updateData.currentStage = 'billing';
       }

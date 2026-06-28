@@ -150,6 +150,7 @@ export default function QueueTable({
     const isPharmacy = userRole === UserRole.PHARMACY;
     const isBilling = userRole === UserRole.BILLING;
     const isFrontDesk = userRole === UserRole.FRONT_DESK;
+    const canManageBilling = isBilling || isFrontDesk || userRole === UserRole.ADMIN;
     const hasNurseClockedIn =
       !!visit.stages.nurse?.clockedInAt && !visit.stages.nurse?.clockedOutAt;
     const hasDoctorClockedIn =
@@ -340,7 +341,7 @@ export default function QueueTable({
     }
 
     // Billing queue - show clock in if not clocked in yet
-    if (isBilling && visit.currentStage === 'billing' && !hasBillingClockedIn) {
+    if (canManageBilling && visit.currentStage === 'billing' && !hasBillingClockedIn) {
       const isAssignedToMe = isAssignedToCurrentUser(visit);
       return (
         <>
@@ -476,7 +477,7 @@ export default function QueueTable({
       );
     }
 
-    if (isBilling && visit.currentStage === 'billing' && hasBillingClockedIn) {
+    if (canManageBilling && visit.currentStage === 'billing' && hasBillingClockedIn) {
       return (
         <>
           <button
@@ -488,12 +489,13 @@ export default function QueueTable({
             Record
           </button>
           <button
-            className="btn btn-sm btn-primary"
-            onClick={() => onOpenHandoffModal?.(visit)}
-            title="Transfer to next stage"
+            className="btn btn-sm btn-success"
+            onClick={() => onOpenBillingModal?.(visit)}
+            style={{ backgroundColor: '#F59E0B', borderColor: '#F59E0B' }}
+            title="Process payment and clock out"
           >
-            <i className="ti ti-arrow-right me-1"></i>
-            Transfer
+            <i className="ti ti-receipt me-1"></i>
+            Process Payment / Clock Out
           </button>
         </>
       );
