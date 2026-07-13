@@ -15,6 +15,7 @@ import { all_routes } from "@/router/all_routes";
 import ImageWithBasePath from "@/core/common-components/image-with-base-path";
 import CreateLabVisitModal from "../CreateLabVisitModal";
 import HandoffButton from "@/components/visits/handoff/HandoffButton";
+import BillingClockInModal from "@/components/visits/queue/BillingClockInModal";
 
 const PredefinedDatePicker = dynamic(
   () => import("@/core/common-components/common-date-range-picker/PredefinedDatePicker"),
@@ -50,6 +51,7 @@ interface PendingCheckIn {
   visitStatus?: string;
   isWalkIn?: boolean;
   isReturnedPatient?: boolean;
+  isBillingPatient?: boolean;
 }
 
 interface DashboardStats {
@@ -85,6 +87,8 @@ const FrontDeskDashboard = ({ departmentSwitcher }: FrontDeskDashboardProps) => 
   const [error, setError] = useState<string | null>(null);
   const [startingVisit, setStartingVisit] = useState<string | null>(null);
   const [showLabVisitModal, setShowLabVisitModal] = useState(false);
+  const [showBillingModal, setShowBillingModal] = useState(false);
+  const [selectedBillingVisit, setSelectedBillingVisit] = useState<any>(null);
   const isRefreshingRef = useRef(false);
   const mountedRef = useRef(true);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -251,6 +255,25 @@ const FrontDeskDashboard = ({ departmentSwitcher }: FrontDeskDashboardProps) => 
           variant="primary"
           size="sm"
         />
+      );
+    }
+
+    // BILLING STAGE - Show Clock In / Bill or Confirm Payment button
+    if (appointment.currentStage === 'billing' && appointment.visitStatus === 'in_progress') {
+      const isBillingClockedIn = Boolean(appointment.visit?.stages?.billing?.clockedInAt);
+      return (
+        <button
+          onClick={() => {
+            setSelectedBillingVisit(appointment.visit);
+            setShowBillingModal(true);
+          }}
+          className="btn btn-sm btn-warning"
+          style={{ backgroundColor: '#F59E0B', color: 'white', borderColor: '#F59E0B' }}
+          disabled={isLoading}
+        >
+          <i className="ti ti-receipt me-1"></i>
+          {isBillingClockedIn ? 'Confirm Payment / Clock Out' : 'Clock In / Bill'}
+        </button>
       );
     }
 
@@ -518,14 +541,15 @@ const FrontDeskDashboard = ({ departmentSwitcher }: FrontDeskDashboardProps) => 
                         {stats.pendingAppointments.filter(appointment => {
                           const hasPatient = appointment.patient || appointment.patientId;
                           const hasActiveVisit = appointment.visit && (appointment.visit.status === 'in_progress' || appointment.visit.status === 'completed');
-                          const isWalkInOrReturned = appointment.isWalkIn || appointment.isReturnedPatient;
-                          return hasPatient && (hasActiveVisit || isWalkInOrReturned);
+                          const isWalkInOrReturnedOrBilling = appointment.isWalkIn || appointment.isReturnedPatient || appointment.isBillingPatient;
+                          return hasPatient && (hasActiveVisit || isWalkInOrReturnedOrBilling);
                         }).map((appointment) => {
                           const patient = appointment.patient || appointment.patientId;
                           return (
                             <tr key={appointment._id} style={{
                               backgroundColor: 
                                 appointment.currentStage === 'returned_to_front_desk' ? '#FFF3CD' : 
+                                appointment.currentStage === 'billing' ? '#FEF3C7' : 
                                 appointment.visitStatus === 'completed' ? '#D4EDDA' : 'transparent'
                             }}>
                               <td>
@@ -582,6 +606,12 @@ const FrontDeskDashboard = ({ departmentSwitcher }: FrontDeskDashboardProps) => 
                                           Ready for Checkout
                                         </span>
                                       )}
+                                      {appointment.currentStage === 'billing' && (
+                                        <span className="badge ms-2" style={{ backgroundColor: '#F59E0B', color: 'white' }}>
+                                          <i className="ti ti-receipt me-1"></i>
+                                          Billing
+                                        </span>
+                                      )}
                                     </div>
                                   </div>
                                 </div>
@@ -619,6 +649,26 @@ const FrontDeskDashboard = ({ departmentSwitcher }: FrontDeskDashboardProps) => 
           fetchDashboardStats();
         }}
       />
+
+      {selectedBillingVisit && (
+        <BillingClockInModal
+          visit={selectedBillingVisit}
+          patientInfo={{
+            name: `${selectedBillingVisit.patient?.firstName} ${selectedBillingVisit.patient?.lastName}`,
+            patientId: selectedBillingVisit.patient?.patientId || 'N/A',
+          }}
+          onSuccess={async () => {
+            setShowBillingModal(false);
+            setSelectedBillingVisit(null);
+            await fetchDashboardStats();
+          }}
+          show={showBillingModal}
+          onHide={() => {
+            setShowBillingModal(false);
+            setSelectedBillingVisit(null);
+          }}
+        />
+      )}
     </div>
   );
 };

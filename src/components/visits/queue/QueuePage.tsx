@@ -524,17 +524,7 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
     
     const hasStageAccess = (stage: string): boolean => {
       if (userRole === 'ADMIN') return true;
-      const stageModule = STAGE_TO_MODULE[stage];
-      if (stageModule && effectiveModules.includes(stageModule)) return true;
-      const roleStageMap: Record<string, string> = {
-        [UserRole.NURSE]: 'nurse',
-        [UserRole.DOCTOR]: 'doctor',
-        [UserRole.LAB]: 'lab',
-        [UserRole.PHARMACY]: 'pharmacy',
-        [UserRole.BILLING]: 'billing',
-        [UserRole.FRONT_DESK]: 'front_desk',
-      };
-      return userRole ? roleStageMap[userRole] === stage : false;
+      return canAccessStage(userRole || '', stage, effectiveModules);
     };
 
     const canAccessNurse = hasStageAccess('nurse');
@@ -584,7 +574,7 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
       hasClocked = hasBillingClockedIn;
       canHandoff = false;
       onClockIn = () => handleOpenBillingModal(visit);
-    } else if (canAccessFrontDesk && visit.currentStage === 'returned_to_front_desk') {
+    } else if (canAccessFrontDesk && (visit.currentStage === 'returned_to_front_desk' || visit.currentStage === 'front_desk')) {
       canHandoff = true;
     }
 

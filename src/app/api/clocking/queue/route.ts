@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
 
       const targetStage = requestedStage || userStage;
       const isNativeRoleAccess = !requestedStage || requestedStage === userStage;
-      const isFrontDeskStage = targetStage === 'front_desk' || targetStage === 'returned_to_front_desk';
+      const isFrontDeskStage = targetStage === 'front_desk' || targetStage === 'returned_to_front_desk' || targetStage === 'billing';
 
       if (requestedStage && userRole !== UserRole.ADMIN && requestedStage !== userStage) {
         if (!isFrontDeskStage || userRole !== UserRole.FRONT_DESK) {
@@ -66,7 +66,7 @@ export async function GET(req: NextRequest) {
       const shouldApplyAssignmentFilter = isNativeRoleAccess && userRole !== UserRole.ADMIN && userRole !== UserRole.FRONT_DESK;
 
       if (isFrontDeskStage || (userRole === UserRole.FRONT_DESK && isNativeRoleAccess)) {
-        query.currentStage = { $in: ['front_desk', 'returned_to_front_desk'] };
+        query.currentStage = { $in: ['front_desk', 'returned_to_front_desk', 'billing'] };
       } else if (targetStage) {
         // Doctors can see doctor queue, pharmacy queue, and lab queue (for callback functionality)
         if (userRole === UserRole.DOCTOR && targetStage === 'doctor') {

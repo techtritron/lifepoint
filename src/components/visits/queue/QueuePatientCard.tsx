@@ -236,10 +236,13 @@ export default function QueuePatientCard({
             <button
               className="btn btn-sm btn-primary"
               onClick={onHandoff}
-              style={{ backgroundColor: '#003366', borderColor: '#003366' }}
+              style={{ 
+                backgroundColor: visit.currentStage === 'returned_to_front_desk' ? '#09800F' : '#003366', 
+                borderColor: visit.currentStage === 'returned_to_front_desk' ? '#09800F' : '#003366' 
+              }}
             >
-              <i className="ti ti-arrow-right me-1"></i>
-              Transfer
+              <i className={`ti ${visit.currentStage === 'returned_to_front_desk' ? 'ti-logout' : 'ti-arrow-right'} me-1`}></i>
+              {visit.currentStage === 'returned_to_front_desk' ? 'Clock Out' : 'Transfer'}
             </button>
           )}
         </div>

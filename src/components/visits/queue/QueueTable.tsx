@@ -513,12 +513,13 @@ export default function QueueTable({
             Record
           </button>
           <button
-            className="btn btn-sm btn-primary"
+            className="btn btn-sm btn-success"
             onClick={() => onOpenHandoffModal?.(visit)}
-            title="Transfer to next stage"
+            style={{ backgroundColor: '#09800F', borderColor: '#09800F' }}
+            title="Clock out patient"
           >
-            <i className="ti ti-arrow-right me-1"></i>
-            Transfer
+            <i className="ti ti-logout me-1"></i>
+            Clock Out
           </button>
         </>
       );

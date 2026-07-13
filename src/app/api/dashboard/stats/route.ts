@@ -589,12 +589,25 @@ async function getAccountingDashboardStats(_userId: string, branchFilter: any, t
 }
 
 async function getFrontDeskDashboardStats(userId: string, branchFilter: any, today: Date, _lastMonth: Date, _calculatePercentageChange: (current: number, previous: number) => number) {
+  // Ensure Insurance model is registered before populate
+  await import('@/models/Insurance');
+
+  const patientPopulateOption = {
+    path: 'patient',
+    select: 'patientId firstName lastName phoneNumber email dateOfBirth gender insurance profileImage',
+    populate: {
+      path: 'insurance.insuranceId',
+      select: 'name type code coveragePercentage'
+    }
+  };
+
   const [
     appointmentsToday,
     newPatientsToday,
     todayAppointments,
     patientsReturnedToFrontDesk,
     walkInPatientsInFrontDesk,
+    patientsInBilling,
   ] = await Promise.all([
     Appointment.countDocuments({
       ...branchFilter,
@@ -619,7 +632,7 @@ async function getFrontDeskDashboardStats(userId: string, branchFilter: any, tod
       currentStage: 'returned_to_front_desk',
       status: 'in_progress'
     })
-      .populate('patient', 'firstName lastName profileImage patientId')
+      .populate(patientPopulateOption)
       .populate('assignedDoctor', 'firstName lastName')
       .sort({ visitDate: 1 })
       .limit(10)
@@ -629,7 +642,17 @@ async function getFrontDeskDashboardStats(userId: string, branchFilter: any, tod
       currentStage: 'front_desk',
       status: 'in_progress'
     })
-      .populate('patient', 'firstName lastName profileImage patientId')
+      .populate(patientPopulateOption)
+      .populate('assignedDoctor', 'firstName lastName')
+      .sort({ visitDate: 1 })
+      .limit(10)
+      .lean(),
+    PatientVisit.find({
+      ...branchFilter,
+      currentStage: 'billing',
+      status: 'in_progress'
+    })
+      .populate(patientPopulateOption)
       .populate('assignedDoctor', 'firstName lastName')
       .sort({ visitDate: 1 })
       .limit(10)
@@ -641,7 +664,9 @@ async function getFrontDeskDashboardStats(userId: string, branchFilter: any, tod
   const visits = await PatientVisit.find({
     appointment: { $in: appointmentIds },
     status: 'in_progress'
-  }).lean();
+  })
+    .populate(patientPopulateOption)
+    .lean();
 
   // Create a map of appointment ID to visit
   const visitMap = new Map();
@@ -710,8 +735,32 @@ async function getFrontDeskDashboardStats(userId: string, branchFilter: any, tod
     };
   });
 
-  // Combine appointments with returned patients and walk-ins
-  const allPendingItems = [...enhancedAppointments, ...returnedPatientsFormatted, ...walkInPatientsFormatted];
+  // Format billing patients
+  const billingPatientsFormatted = patientsInBilling.map((visit: any) => {
+    const visitDate = new Date(visit.visitDate);
+    const hours = visitDate.getHours();
+    const minutes = visitDate.getMinutes();
+    const appointmentTime = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+    
+    return {
+      _id: visit._id,
+      patientId: visit.patient,
+      patient: visit.patient,
+      doctorId: visit.assignedDoctor,
+      appointmentNumber: visit.visitNumber,
+      appointmentDate: visit.visitDate,
+      appointmentTime,
+      reasonForVisit: 'Billing / Confirm Payment',
+      status: 'IN_PROGRESS',
+      visit: visit,
+      currentStage: visit.currentStage,
+      visitStatus: visit.status,
+      isBillingPatient: true
+    };
+  });
+
+  // Combine appointments with returned patients, walk-ins, and billing patients
+  const allPendingItems = [...enhancedAppointments, ...returnedPatientsFormatted, ...walkInPatientsFormatted, ...billingPatientsFormatted];
 
   const pendingCheckIns = enhancedAppointments.filter((apt: any) => 
     apt.status === 'SCHEDULED' || apt.status === 'CONFIRMED'
@@ -736,6 +785,11 @@ async function getFrontDeskDashboardStats(userId: string, branchFilter: any, tod
     },
     patientsReturnedToFrontDesk: {
       total: patientsReturnedToFrontDesk.length,
+      change: 0,
+      isIncrease: false
+    },
+    patientsInBilling: {
+      total: patientsInBilling.length,
       change: 0,
       isIncrease: false
     },
