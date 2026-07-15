@@ -34,6 +34,101 @@ interface LabResult {
   remarks: string;
 }
 
+const LAB_TEMPLATES = {
+  urinalysis: {
+    name: 'Urinalysis',
+    fields: [
+      { testName: 'Urinalysis - Color/Appearance', normalRange: 'Amber/Clear', testCategory: 'Urinalysis' },
+      { testName: 'Urinalysis - pH', normalRange: '4.6 - 8.0', testCategory: 'Urinalysis' },
+      { testName: 'Urinalysis - S.G', normalRange: '1.005 - 1.030', testCategory: 'Urinalysis' },
+      { testName: 'Urinalysis - Nitrite', normalRange: 'Negative', testCategory: 'Urinalysis' },
+      { testName: 'Urinalysis - Protein', normalRange: 'Negative', testCategory: 'Urinalysis' },
+      { testName: 'Urinalysis - Leukocyte', normalRange: 'Negative', testCategory: 'Urinalysis' },
+      { testName: 'Urinalysis - Urobilinogen', normalRange: 'Normal (<1 mg/dL)', testCategory: 'Urinalysis' },
+      { testName: 'Urinalysis - Ketone', normalRange: 'Negative', testCategory: 'Urinalysis' },
+      { testName: 'Urinalysis - Glucose', normalRange: 'Negative', testCategory: 'Urinalysis' },
+      { testName: 'Urinalysis - Blood', normalRange: 'Negative', testCategory: 'Urinalysis' }
+    ]
+  },
+  fbc: {
+    name: 'Full Blood Count (FBC) / Haematology',
+    fields: [
+      { testName: 'Haematology - Hb (Haemoglobin)', normalRange: '12 - 18 g/dl', testCategory: 'Haematology' },
+      { testName: 'Haematology - PCV', normalRange: '35 - 54 %', testCategory: 'Haematology' },
+      { testName: 'Haematology - RBC', normalRange: '4.5 - 5.5 x10^12/l', testCategory: 'Haematology' },
+      { testName: 'Haematology - MCV', normalRange: '76 - 93 Fl', testCategory: 'Haematology' },
+      { testName: 'Haematology - MCH', normalRange: '27 - 31 Pg', testCategory: 'Haematology' },
+      { testName: 'Haematology - MCHC', normalRange: '31 - 35 g/dl', testCategory: 'Haematology' },
+      { testName: 'Haematology - WBC', normalRange: '4.8 - 10.8 x10^9/l', testCategory: 'Haematology' },
+      { testName: 'Haematology - Platelets', normalRange: '140 - 500 x10^9/l', testCategory: 'Haematology' },
+      { testName: 'Haematology - Retics', normalRange: '0.2 - 2.0 %', testCategory: 'Haematology' },
+      { testName: 'Haematology - ESR', normalRange: '0 - 10 mm/hr (Wester Gren)', testCategory: 'Haematology' },
+      { testName: 'Haematology - Differentials: GRAN %', normalRange: '40 - 70 %', testCategory: 'Haematology' },
+      { testName: 'Haematology - Differentials: LYMP %', normalRange: '20 - 40 %', testCategory: 'Haematology' },
+      { testName: 'Haematology - Differentials: MID %', normalRange: '2 - 10 %', testCategory: 'Haematology' },
+      { testName: 'Haematology - Differentials: EOSINO %', normalRange: '1 - 6 %', testCategory: 'Haematology' },
+      { testName: 'Haematology - Differentials: BASP %', normalRange: '0 - 1 %', testCategory: 'Haematology' },
+      { testName: 'Haematology - Differentials: RDW-CV', normalRange: '11.0 - 16.0 %', testCategory: 'Haematology' }
+    ]
+  },
+  hormones: {
+    name: 'Hormone & Fertility Profile',
+    fields: [
+      { testName: 'Hormone - TSH', normalRange: 'Men: 1.1-14.4, Women: Follicular 3.2-12.7, Ovulation 3.2-12.7, Luteal 4.5-22.8, Post-Men: 1.2-8.9 mIU/mL', testCategory: 'Hormone' },
+      { testName: 'Hormone - LH', normalRange: 'Men: 1.5-9.6, Women: Follicular 2.1-12.7, Ovulation 2.1-12.7, Luteal 14-105, Post-Men: 1-12 mIU/mL', testCategory: 'Hormone' },
+      { testName: 'Hormone - AMH', normalRange: 'Men: 1.37-12.5, Women: 2.56-17.41 ng/mL', testCategory: 'Hormone' },
+      { testName: 'Hormone - Prolactin', normalRange: 'Men: 2.3-17.5, Women: 2.9-25.8 ng/mL', testCategory: 'Hormone' },
+      { testName: 'Hormone - PSA Quantitative', normalRange: 'Normal: 0.0 - 4.0, Positive: > 4.0 ng/mL', testCategory: 'Hormone' }
+    ]
+  },
+  chemistry: {
+    name: 'Chemistry Profile (KFT, LFT, Lipid, Sugars)',
+    fields: [
+      { testName: 'Kidney - Sodium (Na+)', normalRange: '135 - 155 mmol/L', testCategory: 'Chemistry' },
+      { testName: 'Kidney - Potassium (K+)', normalRange: '3.5 - 5.3 mmol/L', testCategory: 'Chemistry' },
+      { testName: 'Kidney - Bicarbonate (HCO3-)', normalRange: '22 - 32 mmol/L', testCategory: 'Chemistry' },
+      { testName: 'Kidney - Chloride (Cl-)', normalRange: '96 - 108 mmol/L', testCategory: 'Chemistry' },
+      { testName: 'Kidney - Blood Urea', normalRange: '15 - 50 mg/dL', testCategory: 'Chemistry' },
+      { testName: 'Kidney - Calcium (Ca2+)', normalRange: '8.4 - 10.4 mg/dL', testCategory: 'Chemistry' },
+      { testName: 'Kidney - Phosphorus', normalRange: '2.5 - 5.0 mg/dL', testCategory: 'Chemistry' },
+      { testName: 'Kidney - Plasma Creatinine', normalRange: '0.7 - 1.5 mg/dL', testCategory: 'Chemistry' },
+      { testName: 'Kidney - Uric Acid', normalRange: '2.0 - 7.2 mg/dL', testCategory: 'Chemistry' },
+      { testName: 'Kidney - Albumin', normalRange: '3.2 - 5.5 g/dL', testCategory: 'Chemistry' },
+      
+      { testName: 'Liver - ALP', normalRange: '20 - 141 U/L', testCategory: 'Chemistry' },
+      { testName: 'Liver - ALT', normalRange: '0 - 40 U/L', testCategory: 'Chemistry' },
+      { testName: 'Liver - AST', normalRange: '0 - 49 U/L', testCategory: 'Chemistry' },
+      { testName: 'Liver - T-BIL (Total Bilirubin)', normalRange: '0.2 - 1.3 mg/dL', testCategory: 'Chemistry' },
+      { testName: 'Liver - DIL-BIL (Direct Bilirubin)', normalRange: '0 - 0.3 mg/dL', testCategory: 'Chemistry' },
+      { testName: 'Liver - Albumin', normalRange: '3.2 - 5.5 g/dL', testCategory: 'Chemistry' },
+      
+      { testName: 'Lipid - Total Cholesterol', normalRange: '120 - 200 mg/dL', testCategory: 'Chemistry' },
+      { testName: 'Lipid - Triglycerides', normalRange: '65 - 165 mg/dL', testCategory: 'Chemistry' },
+      { testName: 'Lipid - HDL Cholesterol', normalRange: '35 - 65 mg/dL', testCategory: 'Chemistry' },
+      { testName: 'Lipid - LDL Cholesterol', normalRange: '50 - 150 mg/dL', testCategory: 'Chemistry' },
+      
+      { testName: 'Sugar - FBS', normalRange: '70 - 100 mg/dL', testCategory: 'Chemistry' },
+      { testName: 'Sugar - RBS', normalRange: '80 - 140 mg/dL', testCategory: 'Chemistry' },
+      { testName: 'Sugar - HbA1c', normalRange: '4.0 - 6.5 %', testCategory: 'Chemistry' }
+    ]
+  },
+  microbiology: {
+    name: 'Microbiology Culture & Sensitivity',
+    fields: [
+      { testName: 'Microbiology - Isolated Organism', normalRange: 'No growth after 48 hrs', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Ampicillin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Cloxacillin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Erythromycin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Gentamicin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Penicillin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Streptomycin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Tetracycline', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Ciprofloxacin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Ceftriaxone', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' }
+    ]
+  }
+};
+
 export default function LabClockInModal({
   visit,
   patientInfo,
@@ -48,11 +143,47 @@ export default function LabClockInModal({
     notes: '',
     sendToDoctor: false, // New option to send results directly to doctor
   });
-  const [labResults, setLabResults] = useState<LabResult[]>([
-    { labTestId: '', testName: '', result: '', normalRange: '', remarks: '' }
+  const [labResults, setLabResults] = useState<any[]>([
+    { labTestId: '', testName: '', result: '', normalRange: '', remarks: '', testCategory: 'laboratory' }
   ]);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [activeTemplate, setActiveTemplate] = useState<string>('');
+  const [linkedTestId, setLinkedTestId] = useState<string>('');
   const { handoff } = useHandoff();
+
+  const handleTemplateChange = (templateKey: string) => {
+    setActiveTemplate(templateKey);
+    if (!templateKey) {
+      setLabResults([{ labTestId: '', testName: '', result: '', normalRange: '', remarks: '', testCategory: 'laboratory' }]);
+      setLinkedTestId('');
+      return;
+    }
+
+    const template = LAB_TEMPLATES[templateKey as keyof typeof LAB_TEMPLATES];
+    if (template) {
+      const defaultTestId = linkedTestId || (pendingLabTests.length > 0 ? pendingLabTests[0]._id : '');
+      const newResults = template.fields.map(field => ({
+        labTestId: defaultTestId,
+        testName: field.testName,
+        result: '',
+        normalRange: field.normalRange,
+        remarks: '',
+        testCategory: field.testCategory
+      }));
+      setLabResults(newResults);
+      if (!linkedTestId && defaultTestId) {
+        setLinkedTestId(defaultTestId);
+      }
+    }
+  };
+
+  const handleLinkedTestChange = (testId: string) => {
+    setLinkedTestId(testId);
+    setLabResults(prev => prev.map(item => ({
+      ...item,
+      labTestId: testId
+    })));
+  };
 
   // Fetch pending lab tests when modal opens
   useEffect(() => {
@@ -107,12 +238,21 @@ export default function LabClockInModal({
     }
 
     labResults.forEach((result, index) => {
-      if (result.labTestId || result.testName || result.result || result.normalRange || result.remarks) {
-        if (!result.labTestId.trim() && !result.testName.trim()) {
-          newErrors[`labResult_${index}_testName`] = 'Select or enter a test name';
-        }
-        if (!result.result.trim()) {
+      if (activeTemplate) {
+        // For templates, we only validate parameters where the user entered something
+        const hasInput = (result.result || '').trim() || (result.remarks || '').trim();
+        if (hasInput && !(result.result || '').trim()) {
           newErrors[`labResult_${index}_result`] = 'Result is required';
+        }
+      } else {
+        // Custom manual mode validation
+        if (result.labTestId || result.testName || result.result || result.normalRange || result.remarks) {
+          if (!result.labTestId.trim() && !result.testName.trim()) {
+            newErrors[`labResult_${index}_testName`] = 'Select or enter a test name';
+          }
+          if (!result.result.trim()) {
+            newErrors[`labResult_${index}_result`] = 'Result is required';
+          }
         }
       }
     });
@@ -130,17 +270,32 @@ export default function LabClockInModal({
 
     setLoading(true);
     try {
+      let linkedTestUsed = false;
       const filledLabResults = labResults
         .filter(
-          (r) => (r.labTestId.trim() || r.testName.trim()) && r.result.trim()
+          (r) => (r.result || '').trim()
         )
-        .map((r) => ({
-          labTestId: r.labTestId || undefined,
-          testName: r.testName.trim() || undefined,
-          result: r.result,
-          normalRange: r.normalRange || undefined,
-          remarks: r.remarks || undefined,
-        }));
+        .map((r) => {
+          let testId = r.labTestId;
+          
+          if (activeTemplate && linkedTestId) {
+            if (!linkedTestUsed) {
+              testId = linkedTestId;
+              linkedTestUsed = true;
+            } else {
+              testId = '';
+            }
+          }
+
+          return {
+            labTestId: testId || undefined,
+            testName: r.testName.trim(),
+            result: r.result.trim(),
+            normalRange: r.normalRange || undefined,
+            remarks: r.remarks || undefined,
+            testCategory: r.testCategory || undefined,
+          };
+        });
 
       await apiClient.post(
         '/api/clocking/lab-clock-in',
@@ -193,10 +348,12 @@ export default function LabClockInModal({
       sendToDoctor: false,
     });
     setLabResults([
-      { labTestId: '', testName: '', result: '', normalRange: '', remarks: '' }
+      { labTestId: '', testName: '', result: '', normalRange: '', remarks: '', testCategory: 'laboratory' }
     ]);
     setPendingLabTests([]);
     setErrors({});
+    setActiveTemplate('');
+    setLinkedTestId('');
     onHide();
   };
 
@@ -439,23 +596,65 @@ export default function LabClockInModal({
           </div>
 
           <hr />
-
-          {/* Lab Results Entry */}
+          {/* Lab Results Entry */}
           <div className="mb-3">
-            <div className="d-flex justify-content-between align-items-center mb-3">
+            <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
               <h6 className="mb-0">
                 <i className="ti ti-test-pipe me-2" style={{ color: '#6F42C1' }}></i>
                 Lab Test Results
               </h6>
-              <button
-                type="button"
-                className="btn btn-sm btn-outline-primary"
-                onClick={addLabResult}
-                disabled={loading}
-              >
-                <i className="ti ti-plus me-1"></i>
-                Add Test
-              </button>
+              
+              {!activeTemplate && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-primary"
+                  onClick={addLabResult}
+                  disabled={loading}
+                >
+                  <i className="ti ti-plus me-1"></i>
+                  Add Test
+                </button>
+              )}
+            </div>
+
+            {/* Template selector UI */}
+            <div className="bg-light p-3 rounded mb-3 border">
+              <div className="row g-3">
+                <div className="col-12 col-md-6">
+                  <label className="form-label small fw-bold">Select Lab Result Template</label>
+                  <select
+                    className="form-select form-select-sm"
+                    value={activeTemplate}
+                    onChange={(e) => handleTemplateChange(e.target.value)}
+                    disabled={loading}
+                  >
+                    <option value="">-- Manual/Custom (No Template) --</option>
+                    <option value="fbc">Full Blood Count (FBC) / Haematology</option>
+                    <option value="urinalysis">Urinalysis (Urine analysis)</option>
+                    <option value="chemistry">Chemistry Profile (LFT, KFT, Lipids, Glucose)</option>
+                    <option value="hormones">Hormone &amp; Fertility Profile</option>
+                    <option value="microbiology">Microbiology Culture &amp; Sensitivity</option>
+                  </select>
+                </div>
+                {activeTemplate && pendingLabTests.length > 0 && (
+                  <div className="col-12 col-md-6">
+                    <label className="form-label small fw-bold">Link Template Results to Doctor Order</label>
+                    <select
+                      className="form-select form-select-sm"
+                      value={linkedTestId}
+                      onChange={(e) => handleLinkedTestChange(e.target.value)}
+                      disabled={loading}
+                    >
+                      <option value="">-- Do not link to any order --</option>
+                      {pendingLabTests.map((test) => (
+                        <option key={test._id} value={test._id}>
+                          {test.testName} ({test.testNumber})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
             </div>
 
             {errors.general && (
@@ -465,115 +664,174 @@ export default function LabClockInModal({
               </div>
             )}
 
-            {labResults.map((result, index) => (
-              <div key={index} className="card mb-3 border">
-                <div className="card-body p-3">
-                  <div className="d-flex justify-content-between align-items-center mb-2">
-                    <h6 className="mb-0 small text-muted">Test #{index + 1}</h6>
-                    {labResults.length > 1 && (
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-link text-danger p-0"
-                        onClick={() => removeLabResult(index)}
-                        disabled={loading}
-                      >
-                        <i className="ti ti-trash"></i>
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="row">
-                    <div className="col-12 col-md-6 mb-3">
-                      <label className="form-label small">
-                        Test Name <span className="text-danger">*</span>
-                      </label>
-                      {labTestsLoading ? (
-                        <div className="form-control">
-                          <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                          Loading tests...
-                        </div>
-                      ) : pendingLabTests.length > 0 ? (
-                        <select
-                          className={`form-select ${errors[`labResult_${index}_testName`] ? 'is-invalid' : ''}`}
-                          value={result.labTestId}
-                          onChange={(e) => {
-                            const selectedTest = pendingLabTests.find(t => t._id === e.target.value);
-                            const newLabResults = [...labResults];
-                            newLabResults[index] = { 
-                              ...newLabResults[index], 
-                              labTestId: e.target.value,
-                              testName: selectedTest?.testName || ''
-                            };
-                            setLabResults(newLabResults);
-                          }}
+            {activeTemplate ? (
+              <div className="table-responsive border rounded bg-white">
+                <table className="table table-sm table-striped table-bordered align-middle mb-0">
+                  <thead className="table-light">
+                    <tr>
+                      <th style={{ width: '40%', fontSize: '0.85rem' }} className="py-2 px-3">Parameter / Test</th>
+                      <th style={{ width: '25%', fontSize: '0.85rem' }} className="py-2 px-3">Result <span className="text-danger">*</span></th>
+                      <th style={{ width: '20%', fontSize: '0.85rem' }} className="py-2 px-3">Normal Range</th>
+                      <th style={{ width: '15%', fontSize: '0.85rem' }} className="py-2 px-3">Remarks</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {labResults.map((result, index) => (
+                      <tr key={index}>
+                        <td className="py-2 px-3">
+                          <span className="fw-semibold text-dark d-block" style={{ fontSize: '0.85rem' }}>{result.testName}</span>
+                          <span className="text-muted small" style={{ fontSize: '0.75rem' }}>
+                            {result.testCategory || 'laboratory'}
+                          </span>
+                        </td>
+                        <td className="py-2 px-3">
+                          <input
+                            type="text"
+                            className={`form-control form-control-sm ${errors[`labResult_${index}_result`] ? 'is-invalid' : ''}`}
+                            placeholder="Enter finding..."
+                            value={result.result}
+                            onChange={(e) => handleLabResultChange(index, 'result', e.target.value)}
+                            disabled={loading}
+                          />
+                          {errors[`labResult_${index}_result`] && (
+                            <div className="invalid-feedback small">{errors[`labResult_${index}_result`]}</div>
+                          )}
+                        </td>
+                        <td className="py-2 px-3">
+                          <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            value={result.normalRange}
+                            onChange={(e) => handleLabResultChange(index, 'normalRange', e.target.value)}
+                            disabled={loading}
+                          />
+                        </td>
+                        <td className="py-2 px-3">
+                          <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            placeholder="e.g. Normal"
+                            value={result.remarks}
+                            onChange={(e) => handleLabResultChange(index, 'remarks', e.target.value)}
+                            disabled={loading}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              labResults.map((result, index) => (
+                <div key={index} className="card mb-3 border">
+                  <div className="card-body p-3">
+                    <div className="d-flex justify-content-between align-items-center mb-2">
+                      <h6 className="mb-0 small text-muted">Test #{index + 1}</h6>
+                      {labResults.length > 1 && (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-link text-danger p-0"
+                          onClick={() => removeLabResult(index)}
                           disabled={loading}
                         >
-                          <option value="">Select a test ordered by doctor...</option>
-                          {pendingLabTests.map((test) => (
-                            <option key={test._id} value={test._id}>
-                              {test.testName} ({test.testNumber})
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
+                          <i className="ti ti-trash"></i>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="row">
+                      <div className="col-12 col-md-6 mb-3">
+                        <label className="form-label small">
+                          Test Name <span className="text-danger">*</span>
+                        </label>
+                        {labTestsLoading ? (
+                          <div className="form-control">
+                            <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                            Loading tests...
+                          </div>
+                        ) : pendingLabTests.length > 0 ? (
+                          <select
+                            className={`form-select ${errors[`labResult_${index}_testName`] ? 'is-invalid' : ''}`}
+                            value={result.labTestId}
+                            onChange={(e) => {
+                              const selectedTest = pendingLabTests.find(t => t._id === e.target.value);
+                              const newLabResults = [...labResults];
+                              newLabResults[index] = { 
+                                ...newLabResults[index], 
+                                labTestId: e.target.value,
+                                testName: selectedTest?.testName || ''
+                              };
+                              setLabResults(newLabResults);
+                            }}
+                            disabled={loading}
+                          >
+                            <option value="">Select a test ordered by doctor...</option>
+                            {pendingLabTests.map((test) => (
+                              <option key={test._id} value={test._id}>
+                                {test.testName} ({test.testNumber})
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <input
+                            type="text"
+                            className={`form-control ${errors[`labResult_${index}_testName`] ? 'is-invalid' : ''}`}
+                            placeholder="Enter test name (e.g. Full Blood Count)"
+                            value={result.testName}
+                            onChange={(e) => handleLabResultChange(index, 'testName', e.target.value)}
+                            disabled={loading}
+                          />
+                        )}
+                        {errors[`labResult_${index}_testName`] && (
+                          <div className="invalid-feedback">{errors[`labResult_${index}_testName`]}</div>
+                        )}
+                      </div>
+
+                      <div className="col-12 col-md-6 mb-3">
+                        <label className="form-label small">
+                          Result <span className="text-danger">*</span>
+                        </label>
                         <input
                           type="text"
-                          className={`form-control ${errors[`labResult_${index}_testName`] ? 'is-invalid' : ''}`}
-                          placeholder="Enter test name (e.g. Full Blood Count)"
-                          value={result.testName}
-                          onChange={(e) => handleLabResultChange(index, 'testName', e.target.value)}
+                          className={`form-control ${errors[`labResult_${index}_result`] ? 'is-invalid' : ''}`}
+                          placeholder="e.g., WBC: 8.5 x10^9/L"
+                          value={result.result}
+                          onChange={(e) => handleLabResultChange(index, 'result', e.target.value)}
                           disabled={loading}
                         />
-                      )}
-                      {errors[`labResult_${index}_testName`] && (
-                        <div className="invalid-feedback">{errors[`labResult_${index}_testName`]}</div>
-                      )}
-                    </div>
+                        {errors[`labResult_${index}_result`] && (
+                          <div className="invalid-feedback">{errors[`labResult_${index}_result`]}</div>
+                        )}
+                      </div>
 
-                    <div className="col-12 col-md-6 mb-3">
-                      <label className="form-label small">
-                        Result <span className="text-danger">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        className={`form-control ${errors[`labResult_${index}_result`] ? 'is-invalid' : ''}`}
-                        placeholder="e.g., WBC: 8.5 x10^9/L"
-                        value={result.result}
-                        onChange={(e) => handleLabResultChange(index, 'result', e.target.value)}
-                        disabled={loading}
-                      />
-                      {errors[`labResult_${index}_result`] && (
-                        <div className="invalid-feedback">{errors[`labResult_${index}_result`]}</div>
-                      )}
-                    </div>
+                      <div className="col-12 col-md-6 mb-3">
+                        <label className="form-label small">Normal Range</label>
+                        <input
+                          type="text"
+                          className="form-control"
+                          placeholder="e.g., 4-11 x10^9/L"
+                          value={result.normalRange}
+                          onChange={(e) => handleLabResultChange(index, 'normalRange', e.target.value)}
+                          disabled={loading}
+                        />
+                      </div>
 
-                    <div className="col-12 col-md-6 mb-3">
-                      <label className="form-label small">Normal Range</label>
-                      <input
-                        type="text"
-                        className="form-control"
-                        placeholder="e.g., 4-11 x10^9/L"
-                        value={result.normalRange}
-                        onChange={(e) => handleLabResultChange(index, 'normalRange', e.target.value)}
-                        disabled={loading}
-                      />
-                    </div>
-
-                    <div className="col-12 col-md-6 mb-3">
-                      <label className="form-label small">Remarks</label>
-                      <input
-                        type="text"
-                        className="form-control"
-                        placeholder="e.g., Within normal limits"
-                        value={result.remarks}
-                        onChange={(e) => handleLabResultChange(index, 'remarks', e.target.value)}
-                        disabled={loading}
-                      />
+                      <div className="col-12 col-md-6 mb-3">
+                        <label className="form-label small">Remarks</label>
+                        <input
+                          type="text"
+                          className="form-control"
+                          placeholder="e.g., Within normal limits"
+                          value={result.remarks}
+                          onChange={(e) => handleLabResultChange(index, 'remarks', e.target.value)}
+                          disabled={loading}
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
 
           <div className="mb-3">

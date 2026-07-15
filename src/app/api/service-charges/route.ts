@@ -37,7 +37,11 @@ export async function GET(req: NextRequest) {
       };
 
       if (category) {
-        query.category = category;
+        if (category.includes(',')) {
+          query.category = { $in: category.split(',') };
+        } else {
+          query.category = category;
+        }
       }
 
       if (isActive !== null && isActive !== undefined) {

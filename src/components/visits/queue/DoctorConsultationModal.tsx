@@ -258,7 +258,7 @@ export default function DoctorConsultationModal({
     setLabTestsLoading(true);
     try {
       const response = await apiClient.get<{ serviceCharges: any[] }>(
-        '/api/service-charges?category=laboratory&limit=1000&isActive=true',
+        '/api/service-charges?category=laboratory,procedure,imaging&limit=1000&isActive=true',
         { showErrorToast: false }
       );
       // Transform service charges to LabTest format

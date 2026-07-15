@@ -14,6 +14,7 @@ import DoctorConsultationModal from './DoctorConsultationModal';
 import LabClockInModal from './LabClockInModal';
 import PharmacyClockInModal from './PharmacyClockInModal';
 import BillingClockInModal from './BillingClockInModal';
+import PrintReceiptModal from './PrintReceiptModal';
 import AdmitPatientModal from '@/components/visits/modal/AdmitPatientModal';
 import ViewDepartmentRecordModal from './ViewDepartmentRecordModal';
 import EnhancedHandoffModal from './EnhancedHandoffModal';
@@ -73,6 +74,18 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
   const [selectedBillingVisit, setSelectedBillingVisit] = useState<PatientVisit | null>(null);
   const [showAdmitModal, setShowAdmitModal] = useState(false);
   const [selectedVisitForAdmission, setSelectedVisitForAdmission] = useState<PatientVisit | null>(null);
+  const [showPrintModal, setShowPrintModal] = useState(false);
+  const [selectedPrintVisit, setSelectedPrintVisit] = useState<PatientVisit | null>(null);
+
+  const handleOpenPrintModal = (visit: PatientVisit) => {
+    setSelectedPrintVisit(visit);
+    setShowPrintModal(true);
+  };
+
+  const handleClosePrintModal = () => {
+    setShowPrintModal(false);
+    setSelectedPrintVisit(null);
+  };
   const [showRecordModal, setShowRecordModal] = useState(false);
   const [selectedVisitForRecord, setSelectedVisitForRecord] = useState<PatientVisit | null>(null);
   const [showEnhancedHandoffModal, setShowEnhancedHandoffModal] = useState(false);
@@ -730,6 +743,7 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
                           onSelectDoctor={visit.currentStage === 'returned_to_front_desk' ? () => handleOpenEnhancedHandoffModal(visit) : undefined}
                           onUpdateDoctor={handleUpdateDoctor}
                           onReassign={showReassign ? () => handleOpenReassignModal(visit) : undefined}
+                          onOpenPrintModal={() => handleOpenPrintModal(visit)}
                           hasClocked={hasClocked}
                           canClockIn={canClockIn}
                           canHandoff={canHandoff}
@@ -760,6 +774,7 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
                   onOpenHandoffModal={handleOpenEnhancedHandoffModal}
                   onRecallToDoctor={userRole === UserRole.DOCTOR ? handleQuickRecallToDoctor : undefined}
                   onOpenReassignModal={handleOpenReassignModal}
+                  onOpenPrintModal={handleOpenPrintModal}
                 />
               </div>
             </div>
@@ -879,6 +894,18 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
             onSuccess={handleReassignSuccess}
             onClose={handleCloseReassignModal}
             isReassignment={true}
+          />
+        )}
+
+        {selectedPrintVisit && (
+          <PrintReceiptModal
+            visit={selectedPrintVisit}
+            patientInfo={{
+              name: getPatientName(selectedPrintVisit.patient),
+              patientId: getPatientId(selectedPrintVisit.patient),
+            }}
+            show={showPrintModal}
+            onHide={handleClosePrintModal}
           />
         )}
       </div>

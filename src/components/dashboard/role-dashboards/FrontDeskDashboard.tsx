@@ -16,6 +16,7 @@ import ImageWithBasePath from "@/core/common-components/image-with-base-path";
 import CreateLabVisitModal from "../CreateLabVisitModal";
 import HandoffButton from "@/components/visits/handoff/HandoffButton";
 import BillingClockInModal from "@/components/visits/queue/BillingClockInModal";
+import PrintReceiptModal from "@/components/visits/queue/PrintReceiptModal";
 
 const PredefinedDatePicker = dynamic(
   () => import("@/core/common-components/common-date-range-picker/PredefinedDatePicker"),
@@ -89,6 +90,8 @@ const FrontDeskDashboard = ({ departmentSwitcher }: FrontDeskDashboardProps) => 
   const [showLabVisitModal, setShowLabVisitModal] = useState(false);
   const [showBillingModal, setShowBillingModal] = useState(false);
   const [selectedBillingVisit, setSelectedBillingVisit] = useState<any>(null);
+  const [showPrintModal, setShowPrintModal] = useState(false);
+  const [selectedPrintVisit, setSelectedPrintVisit] = useState<any>(null);
   const isRefreshingRef = useRef(false);
   const mountedRef = useRef(true);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -247,14 +250,29 @@ const FrontDeskDashboard = ({ departmentSwitcher }: FrontDeskDashboardProps) => 
     // RETURNED TO FRONT DESK - Show Handoff button
     if (appointment.currentStage === 'returned_to_front_desk' && appointment.visitStatus === 'in_progress') {
       return (
-        <HandoffButton
-          visitId={appointment.visit?._id}
-          currentStage="returned_to_front_desk"
-          patientName={patient ? `${patient.firstName} ${patient.lastName}` : 'Patient'}
-          onSuccess={fetchDashboardStats}
-          variant="primary"
-          size="sm"
-        />
+        <div className="d-flex gap-1 justify-content-end align-items-center">
+          {appointment.visit && (
+            <button
+              onClick={() => {
+                setSelectedPrintVisit(appointment.visit);
+                setShowPrintModal(true);
+              }}
+              className="btn btn-sm btn-outline-primary"
+              title="Print Bill"
+            >
+              <i className="ti ti-printer me-1"></i>
+              Print Bill
+            </button>
+          )}
+          <HandoffButton
+            visitId={appointment.visit?._id}
+            currentStage="returned_to_front_desk"
+            patientName={patient ? `${patient.firstName} ${patient.lastName}` : 'Patient'}
+            onSuccess={fetchDashboardStats}
+            variant="primary"
+            size="sm"
+          />
+        </div>
       );
     }
 
@@ -262,42 +280,72 @@ const FrontDeskDashboard = ({ departmentSwitcher }: FrontDeskDashboardProps) => 
     if (appointment.currentStage === 'billing' && appointment.visitStatus === 'in_progress') {
       const isBillingClockedIn = Boolean(appointment.visit?.stages?.billing?.clockedInAt);
       return (
-        <button
-          onClick={() => {
-            setSelectedBillingVisit(appointment.visit);
-            setShowBillingModal(true);
-          }}
-          className="btn btn-sm btn-warning"
-          style={{ backgroundColor: '#F59E0B', color: 'white', borderColor: '#F59E0B' }}
-          disabled={isLoading}
-        >
-          <i className="ti ti-receipt me-1"></i>
-          {isBillingClockedIn ? 'Confirm Payment / Clock Out' : 'Clock In / Bill'}
-        </button>
+        <div className="d-flex gap-1 justify-content-end align-items-center">
+          {appointment.visit && (
+            <button
+              onClick={() => {
+                setSelectedPrintVisit(appointment.visit);
+                setShowPrintModal(true);
+              }}
+              className="btn btn-sm btn-outline-primary"
+              title="Print Bill"
+            >
+              <i className="ti ti-printer me-1"></i>
+              Print Bill
+            </button>
+          )}
+          <button
+            onClick={() => {
+              setSelectedBillingVisit(appointment.visit);
+              setShowBillingModal(true);
+            }}
+            className="btn btn-sm btn-warning"
+            style={{ backgroundColor: '#F59E0B', color: 'white', borderColor: '#F59E0B' }}
+            disabled={isLoading}
+          >
+            <i className="ti ti-receipt me-1"></i>
+            {isBillingClockedIn ? 'Confirm Payment / Clock Out' : 'Clock In / Bill'}
+          </button>
+        </div>
       );
     }
 
     // VISIT COMPLETED (but appointment not checked out yet) - Show Check Out button
     if (appointment.visitStatus === 'completed' && appointment.status !== 'COMPLETED') {
       return (
-        <button
-          onClick={() => handleCheckOut(appointment)}
-          className="btn btn-sm"
-          style={{ backgroundColor: '#CC0000', color: 'white', borderColor: '#CC0000' }}
-          disabled={isLoading}
-        >
-          {isLoading ? (
-            <>
-              <span className="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
-              Checking Out...
-            </>
-          ) : (
-            <>
-              <i className="ti ti-check me-1"></i>
-              Check Out Patient
-            </>
+        <div className="d-flex gap-1 justify-content-end align-items-center">
+          {appointment.visit && (
+            <button
+              onClick={() => {
+                setSelectedPrintVisit(appointment.visit);
+                setShowPrintModal(true);
+              }}
+              className="btn btn-sm btn-outline-primary"
+              title="Print Bill"
+            >
+              <i className="ti ti-printer me-1"></i>
+              Print Bill
+            </button>
           )}
-        </button>
+          <button
+            onClick={() => handleCheckOut(appointment)}
+            className="btn btn-sm"
+            style={{ backgroundColor: '#CC0000', color: 'white', borderColor: '#CC0000' }}
+            disabled={isLoading}
+          >
+            {isLoading ? (
+              <>
+                <span className="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                Checking Out...
+              </>
+            ) : (
+              <>
+                <i className="ti ti-check me-1"></i>
+                Check Out Patient
+              </>
+            )}
+          </button>
+        </div>
       );
     }
 
@@ -352,6 +400,30 @@ const FrontDeskDashboard = ({ departmentSwitcher }: FrontDeskDashboardProps) => 
       'NO_SHOW': 'No Show'
     };
     
+    if (appointment.status === 'COMPLETED') {
+      return (
+        <div className="d-flex gap-1 justify-content-end align-items-center">
+          <span className="badge badge-soft-success">
+            <i className="ti ti-circle-check me-1"></i>
+            Completed
+          </span>
+          {appointment.visit && (
+            <button
+              onClick={() => {
+                setSelectedPrintVisit(appointment.visit);
+                setShowPrintModal(true);
+              }}
+              className="btn btn-sm btn-outline-primary"
+              title="Print Bill"
+            >
+              <i className="ti ti-printer me-1"></i>
+              Print Bill
+            </button>
+          )}
+        </div>
+      );
+    }
+
     return (
       <span className="badge badge-soft-secondary">
         {statusLabels[appointment.status] || appointment.status}
@@ -666,6 +738,21 @@ const FrontDeskDashboard = ({ departmentSwitcher }: FrontDeskDashboardProps) => 
           onHide={() => {
             setShowBillingModal(false);
             setSelectedBillingVisit(null);
+          }}
+        />
+      )}
+
+      {selectedPrintVisit && (
+        <PrintReceiptModal
+          visit={selectedPrintVisit}
+          patientInfo={{
+            name: `${selectedPrintVisit.patient?.firstName} ${selectedPrintVisit.patient?.lastName}`,
+            patientId: selectedPrintVisit.patient?.patientId || 'N/A',
+          }}
+          show={showPrintModal}
+          onHide={() => {
+            setShowPrintModal(false);
+            setSelectedPrintVisit(null);
           }}
         />
       )}

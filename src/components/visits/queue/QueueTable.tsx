@@ -24,6 +24,7 @@ interface QueueTableProps {
   /** Doctor: recall from lab/pharmacy and open consultation editor */
   onRecallToDoctor?: (visit: PatientVisit) => void;
   onOpenReassignModal?: (visit: PatientVisit) => void;
+  onOpenPrintModal?: (visit: PatientVisit) => void;
 }
 
 export default function QueueTable({ 
@@ -40,7 +41,8 @@ export default function QueueTable({
   onOpenRecordModal,
   onOpenHandoffModal,
   onRecallToDoctor,
-  onOpenReassignModal
+  onOpenReassignModal,
+  onOpenPrintModal
 }: QueueTableProps) {
   const { data: session } = useSession();
   const userRole = session?.user?.role as UserRole | undefined;
@@ -363,6 +365,16 @@ export default function QueueTable({
               Reassign
             </button>
           )}
+          {onOpenPrintModal && (
+            <button
+              className="btn btn-sm btn-outline-primary"
+              onClick={() => onOpenPrintModal(visit)}
+              title="Print Bill"
+            >
+              <i className="ti ti-printer me-1"></i>
+              Print Bill
+            </button>
+          )}
           <button
             className="btn btn-sm btn-success"
             onClick={() => onOpenBillingModal?.(visit)}
@@ -488,6 +500,16 @@ export default function QueueTable({
             <i className="ti ti-file-text me-1"></i>
             Record
           </button>
+          {onOpenPrintModal && (
+            <button
+              className="btn btn-sm btn-outline-primary"
+              onClick={() => onOpenPrintModal(visit)}
+              title="Print Bill"
+            >
+              <i className="ti ti-printer me-1"></i>
+              Print Bill
+            </button>
+          )}
           <button
             className="btn btn-sm btn-success"
             onClick={() => onOpenBillingModal?.(visit)}
@@ -512,6 +534,16 @@ export default function QueueTable({
             <i className="ti ti-file-text me-1"></i>
             Record
           </button>
+          {onOpenPrintModal && (
+            <button
+              className="btn btn-sm btn-outline-primary"
+              onClick={() => onOpenPrintModal(visit)}
+              title="Print Bill"
+            >
+              <i className="ti ti-printer me-1"></i>
+              Print Bill
+            </button>
+          )}
           <button
             className="btn btn-sm btn-success"
             onClick={() => onOpenHandoffModal?.(visit)}

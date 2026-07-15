@@ -22,6 +22,7 @@ interface QueuePatientCardProps {
   hasClocked: boolean;
   canClockIn: boolean;
   canHandoff: boolean;
+  onOpenPrintModal?: () => void;
 }
 
 export default function QueuePatientCard({
@@ -37,7 +38,8 @@ export default function QueuePatientCard({
   onReassign,
   hasClocked,
   canClockIn,
-  canHandoff
+  canHandoff,
+  onOpenPrintModal
 }: QueuePatientCardProps) {
   const patient = typeof visit.patient === 'string' ? null : visit.patient as Patient;
   const canManageBilling = userRole === UserRole.BILLING || userRole === UserRole.FRONT_DESK || userRole === UserRole.ADMIN;
@@ -175,6 +177,18 @@ export default function QueuePatientCard({
             <i className="ti ti-clipboard-list me-1"></i>
             Visit Record
           </button>
+          
+          {onOpenPrintModal && (visit.currentStage === 'returned_to_front_desk' || (canManageBilling && isBillingStage)) && (
+            <button
+              className="btn btn-sm btn-outline-primary"
+              onClick={onOpenPrintModal}
+              style={{ borderColor: '#003366', color: '#003366' }}
+              title="Print Bill"
+            >
+              <i className="ti ti-printer me-1"></i>
+              Print Bill
+            </button>
+          )}
           
           {canClockIn && onReassign && (
             <button
