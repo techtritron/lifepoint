@@ -30,6 +30,35 @@ const LabResultsModal = ({
   const [doctors, setDoctors] = useState<any[]>([]);
   const [visits, setVisits] = useState<any[]>([]);
   const [loadingDropdowns, setLoadingDropdowns] = useState(false);
+  const [allVisitTests, setAllVisitTests] = useState<any[]>([]);
+  const [loadingAllTests, setLoadingAllTests] = useState(false);
+
+  useEffect(() => {
+    if (selectedLabTest) {
+      const visitId = typeof selectedLabTest.visit === 'object' 
+        ? selectedLabTest.visit?._id || selectedLabTest.visit
+        : selectedLabTest.visit;
+      if (visitId) {
+        setLoadingAllTests(true);
+        fetch(`/api/lab-tests?visit=${visitId}`)
+          .then(res => res.json())
+          .then(data => {
+            setAllVisitTests(data.labTests || []);
+          })
+          .catch(err => {
+            console.error("Error fetching all tests for visit:", err);
+            setAllVisitTests([selectedLabTest]);
+          })
+          .finally(() => {
+            setLoadingAllTests(false);
+          });
+      } else {
+        setAllVisitTests([selectedLabTest]);
+      }
+    } else {
+      setAllVisitTests([]);
+    }
+  }, [selectedLabTest]);
 
   const [createFormData, setCreateFormData] = useState<CreateLabTestData>({
     patient: "",
@@ -799,29 +828,176 @@ const LabResultsModal = ({
                     </div>
                   )}
 
-                  {selectedLabTest.result && (
+                  {loadingAllTests ? (
+                    <div className="text-center py-3">
+                      <div className="spinner-border spinner-border-sm text-primary" role="status">
+                        <span className="visually-hidden">Loading visit tests...</span>
+                      </div>
+                      <span className="ms-2 text-muted small">Loading all results for this visit...</span>
+                    </div>
+                  ) : allVisitTests.length > 0 ? (
                     <>
                       <hr />
-                      <h6 className="mb-3">Test Results</h6>
-                      {selectedLabTest.result.findings && (
-                        <div className="mb-3">
-                          <p className="mb-1 text-muted">Findings</p>
-                          <p className="mb-0">{selectedLabTest.result.findings}</p>
-                        </div>
-                      )}
-                      {selectedLabTest.result.normalRange && (
-                        <div className="mb-3">
-                          <p className="mb-1 text-muted">Normal Range</p>
-                          <p className="mb-0">{selectedLabTest.result.normalRange}</p>
-                        </div>
-                      )}
-                      {selectedLabTest.result.remarks && (
-                        <div className="mb-3">
-                          <p className="mb-1 text-muted">Remarks</p>
-                          <p className="mb-0">{selectedLabTest.result.remarks}</p>
-                        </div>
-                      )}
+                      <div className="d-flex justify-content-between align-items-center mb-3">
+                        <h6 className="mb-0 fw-bold">
+                          <i className="ti ti-report-medical me-2 text-primary"></i>
+                          Visit Lab Report
+                        </h6>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-primary"
+                          onClick={() => {
+                            const printWindow = window.open('', '_blank');
+                            if (printWindow) {
+                              const patientName = `${selectedLabTest.patient?.firstName || ''} ${selectedLabTest.patient?.lastName || ''}`;
+                              const patientId = selectedLabTest.patient?.patientId || '';
+                              const doctorName = `Dr. ${selectedLabTest.doctor?.firstName || ''} ${selectedLabTest.doctor?.lastName || ''}`;
+                              const requestDate = formatDate(selectedLabTest.requestedAt);
+                              
+                              let rowsHtml = '';
+                              allVisitTests.forEach(test => {
+                                rowsHtml += `
+                                  <tr>
+                                    <td style="padding: 10px; border-bottom: 1px solid #ddd; font-weight: 500;">${test.testName}</td>
+                                    <td style="padding: 10px; border-bottom: 1px solid #ddd; font-weight: bold; color: #111;">${test.result?.findings || 'N/A'}</td>
+                                    <td style="padding: 10px; border-bottom: 1px solid #ddd; color: #666;">${test.result?.normalRange || 'N/A'}</td>
+                                    <td style="padding: 10px; border-bottom: 1px solid #ddd; color: #555;">${test.result?.remarks || 'N/A'}</td>
+                                  </tr>
+                                `;
+                              });
+
+                              printWindow.document.write(`
+                                <html>
+                                  <head>
+                                    <title>Lab Report - ${patientName}</title>
+                                    <style>
+                                      body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #333; margin: 40px; }
+                                      .header { text-align: center; border-bottom: 2px solid #30026e; padding-bottom: 20px; margin-bottom: 30px; }
+                                      .header h2 { margin: 0; color: #30026e; text-transform: uppercase; font-size: 26px; }
+                                      .header p { margin: 5px 0 0 0; color: #666; font-size: 14px; }
+                                      .info-table { width: 100%; margin-bottom: 30px; border-collapse: collapse; }
+                                      .info-table td { padding: 8px 0; font-size: 14px; }
+                                      .info-table td.label { color: #666; width: 15%; }
+                                      .info-table td.value { font-weight: bold; width: 35%; }
+                                      .results-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                                      .results-table th { background-color: #f5f5f7; color: #333; padding: 12px 10px; text-align: left; font-size: 14px; border-bottom: 2px solid #ddd; text-transform: uppercase; }
+                                      .footer { margin-top: 50px; border-top: 1px solid #ddd; padding-top: 20px; font-size: 12px; color: #888; text-align: center; }
+                                    </style>
+                                  </head>
+                                  <body>
+                                    <div class="header">
+                                      <h2>LIFE POINT Medical Centre Ltd.</h2>
+                                      <p>Laboratory Investigation Report</p>
+                                    </div>
+                                    <table class="info-table">
+                                      <tr>
+                                        <td class="label">Patient Name:</td>
+                                        <td class="value">${patientName}</td>
+                                        <td class="label">Date:</td>
+                                        <td class="value">${requestDate}</td>
+                                      </tr>
+                                      <tr>
+                                        <td class="label">Patient ID:</td>
+                                        <td class="value">${patientId}</td>
+                                        <td class="label">Referred By:</td>
+                                        <td class="value">${doctorName}</td>
+                                      </tr>
+                                    </table>
+                                    <table class="results-table">
+                                      <thead>
+                                        <tr>
+                                          <th style="width: 35%;">Investigation / Test</th>
+                                          <th style="width: 25%;">Result</th>
+                                          <th style="width: 20%;">Reference / Normal Range</th>
+                                          <th style="width: 20%;">Remarks</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody>
+                                        ${rowsHtml}
+                                      </tbody>
+                                    </table>
+                                    <div class="footer">
+                                      <p>Report generated electronically. Signed: MEDICAL LAB SCIENTIST</p>
+                                    </div>
+                                    <script>
+                                      window.onload = function() {
+                                        window.print();
+                                        window.onafterprint = function() { window.close(); };
+                                      }
+                                    </script>
+                                  </body>
+                                </html>
+                              `);
+                              printWindow.document.close();
+                            }
+                          }}
+                        >
+                          <i className="ti ti-printer me-1"></i>
+                          Print Full Report
+                        </button>
+                      </div>
+                      
+                      <div className="table-responsive border rounded bg-white mb-3">
+                        <table className="table table-sm table-striped table-bordered align-middle mb-0">
+                          <thead className="table-light">
+                            <tr>
+                              <th style={{ width: '40%', fontSize: '0.85rem' }} className="py-2 px-3">Investigation / Parameter</th>
+                              <th style={{ width: '25%', fontSize: '0.85rem' }} className="py-2 px-3">Result</th>
+                              <th style={{ width: '20%', fontSize: '0.85rem' }} className="py-2 px-3">Reference Range</th>
+                              <th style={{ width: '15%', fontSize: '0.85rem' }} className="py-2 px-3">Remarks</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {allVisitTests.map((test, index) => (
+                              <tr key={index}>
+                                <td className="py-2 px-3">
+                                  <span className="fw-semibold text-dark d-block" style={{ fontSize: '0.85rem' }}>{test.testName}</span>
+                                  {test.testCategory && (
+                                    <span className="text-muted small" style={{ fontSize: '0.75rem' }}>
+                                      {test.testCategory}
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="py-2 px-3 fw-bold text-dark" style={{ fontSize: '0.85rem' }}>
+                                  {test.result?.findings || <span className="text-muted fw-normal">Awaiting Result</span>}
+                                </td>
+                                <td className="py-2 px-3 text-muted" style={{ fontSize: '0.85rem' }}>
+                                  {test.result?.normalRange || '-'}
+                                </td>
+                                <td className="py-2 px-3 text-secondary" style={{ fontSize: '0.85rem' }}>
+                                  {test.result?.remarks || '-'}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
                     </>
+                  ) : (
+                    selectedLabTest.result && (
+                      <>
+                        <hr />
+                        <h6 className="mb-3">Test Results</h6>
+                        {selectedLabTest.result.findings && (
+                          <div className="mb-3">
+                            <p className="mb-1 text-muted">Findings</p>
+                            <p className="mb-0">{selectedLabTest.result.findings}</p>
+                          </div>
+                        )}
+                        {selectedLabTest.result.normalRange && (
+                          <div className="mb-3">
+                            <p className="mb-1 text-muted">Normal Range</p>
+                            <p className="mb-0">{selectedLabTest.result.normalRange}</p>
+                          </div>
+                        )}
+                        {selectedLabTest.result.remarks && (
+                          <div className="mb-3">
+                            <p className="mb-1 text-muted">Remarks</p>
+                            <p className="mb-0">{selectedLabTest.result.remarks}</p>
+                          </div>
+                        )}
+                      </>
+                    )
                   )}
 
                   <div className="modal-footer mt-4 px-0 pb-0">

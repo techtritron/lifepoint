@@ -240,6 +240,64 @@ const LabResultsComponent = () => {
     );
   };
 
+  // Group tests by visit for rendering
+  const getGroupedLabTests = () => {
+    const grouped: any[] = [];
+    const visitMap: Record<string, any[]> = {};
+    
+    labTests.forEach(test => {
+      const visitId = typeof test.visit === 'object' ? test.visit?._id || test.visit : test.visit;
+      if (visitId) {
+        if (!visitMap[visitId]) {
+          visitMap[visitId] = [];
+        }
+        visitMap[visitId].push(test);
+      } else {
+        grouped.push(test);
+      }
+    });
+    
+    Object.entries(visitMap).forEach(([visitId, tests]) => {
+      const mainTest = tests.find(t => t.status === 'completed') || tests[0];
+      
+      // Determine clean test names based on categories
+      const categories = Array.from(new Set(tests.map(t => t.testCategory || 'Laboratory')));
+      const testNamesString = categories.map(cat => {
+        const lowerCat = cat.toLowerCase();
+        if (lowerCat === 'haematology') return 'Full Blood Count (FBC)';
+        if (lowerCat === 'urinalysis') return 'Urinalysis Profile';
+        if (lowerCat === 'chemistry') return 'Chemistry Profile';
+        if (lowerCat === 'hormone') return 'Hormone & Fertility Profile';
+        if (lowerCat === 'microbiology') return 'Microbiology Culture';
+        return cat;
+      }).join(" + ");
+      
+      const allCompleted = tests.every(t => t.status === 'completed');
+      const anyCancelled = tests.some(t => t.status === 'cancelled');
+      const anyInProgress = tests.some(t => t.status === 'in_progress');
+      
+      let status = 'pending';
+      if (allCompleted) status = 'completed';
+      else if (anyCancelled) status = 'cancelled';
+      else if (anyInProgress) status = 'in_progress';
+      
+      grouped.push({
+        ...mainTest,
+        testName: testNamesString || mainTest.testName,
+        status: status,
+        isGroup: true,
+        tests: tests
+      });
+    });
+    
+    // Sort grouped results by requestedAt / createdAt descending (newest first)
+    return grouped.sort((a, b) => {
+      const dateA = new Date(a.requestedAt || a.createdAt || 0).getTime();
+      const dateB = new Date(b.requestedAt || b.createdAt || 0).getTime();
+      return dateB - dateA;
+    });
+  };
+
   return (
     <>
       <div className="page-wrapper">
@@ -506,7 +564,7 @@ const LabResultsComponent = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        {labTests.map((labTest: any) => (
+                        {getGroupedLabTests().map((labTest: any) => (
                           <tr key={labTest._id}>
                             <td>
                               <button
