@@ -38,16 +38,16 @@ const LAB_TEMPLATES = {
   urinalysis: {
     name: 'Urinalysis',
     fields: [
-      { testName: 'Urinalysis - Color/Appearance', normalRange: 'Amber/Clear', testCategory: 'Urinalysis' },
-      { testName: 'Urinalysis - pH', normalRange: '4.6 - 8.0', testCategory: 'Urinalysis' },
-      { testName: 'Urinalysis - S.G', normalRange: '1.005 - 1.030', testCategory: 'Urinalysis' },
-      { testName: 'Urinalysis - Nitrite', normalRange: 'Negative', testCategory: 'Urinalysis' },
-      { testName: 'Urinalysis - Protein', normalRange: 'Negative', testCategory: 'Urinalysis' },
-      { testName: 'Urinalysis - Leukocyte', normalRange: 'Negative', testCategory: 'Urinalysis' },
-      { testName: 'Urinalysis - Urobilinogen', normalRange: 'Normal (<1 mg/dL)', testCategory: 'Urinalysis' },
-      { testName: 'Urinalysis - Ketone', normalRange: 'Negative', testCategory: 'Urinalysis' },
-      { testName: 'Urinalysis - Glucose', normalRange: 'Negative', testCategory: 'Urinalysis' },
-      { testName: 'Urinalysis - Blood', normalRange: 'Negative', testCategory: 'Urinalysis' }
+      { testName: 'Urinalysis - Color/Appearance', normalRange: '', testCategory: 'Urinalysis' },
+      { testName: 'Urinalysis - pH', normalRange: '', testCategory: 'Urinalysis' },
+      { testName: 'Urinalysis - S.G', normalRange: '', testCategory: 'Urinalysis' },
+      { testName: 'Urinalysis - Nitrite', normalRange: '', testCategory: 'Urinalysis' },
+      { testName: 'Urinalysis - Protein', normalRange: '', testCategory: 'Urinalysis' },
+      { testName: 'Urinalysis - Leukocyte', normalRange: '', testCategory: 'Urinalysis' },
+      { testName: 'Urinalysis - Urobilinogen', normalRange: '', testCategory: 'Urinalysis' },
+      { testName: 'Urinalysis - Ketone', normalRange: '', testCategory: 'Urinalysis' },
+      { testName: 'Urinalysis - Glucose', normalRange: '', testCategory: 'Urinalysis' },
+      { testName: 'Urinalysis - Blood', normalRange: '', testCategory: 'Urinalysis' }
     ]
   },
   fbc: {
@@ -60,9 +60,9 @@ const LAB_TEMPLATES = {
       { testName: 'Haematology - MCH', normalRange: '27 - 31 Pg', testCategory: 'Haematology' },
       { testName: 'Haematology - MCHC', normalRange: '31 - 35 g/dl', testCategory: 'Haematology' },
       { testName: 'Haematology - WBC', normalRange: '4.8 - 10.8 x10^9/l', testCategory: 'Haematology' },
-      { testName: 'Haematology - Platelets', normalRange: '140 - 500 x10^9/l', testCategory: 'Haematology' },
+      { testName: 'Haematology - Platelets', normalRange: '140 - 500 %', testCategory: 'Haematology' },
       { testName: 'Haematology - Retics', normalRange: '0.2 - 2.0 %', testCategory: 'Haematology' },
-      { testName: 'Haematology - ESR', normalRange: '0 - 10 mm/hr (Wester Gren)', testCategory: 'Haematology' },
+      { testName: 'Haematology - ESR', normalRange: '0 - 10 Wester Gren mm/hr', testCategory: 'Haematology' },
       { testName: 'Haematology - Differentials: GRAN %', normalRange: '40 - 70 %', testCategory: 'Haematology' },
       { testName: 'Haematology - Differentials: LYMP %', normalRange: '20 - 40 %', testCategory: 'Haematology' },
       { testName: 'Haematology - Differentials: MID %', normalRange: '2 - 10 %', testCategory: 'Haematology' },
@@ -72,59 +72,113 @@ const LAB_TEMPLATES = {
     ]
   },
   hormones: {
-    name: 'Hormone & Fertility Profile',
+    name: 'Hormonal Profile',
     fields: [
-      { testName: 'Hormone - TSH', normalRange: 'Men: 1.1-14.4, Women: Follicular 3.2-12.7, Ovulation 3.2-12.7, Luteal 4.5-22.8, Post-Men: 1.2-8.9 mIU/mL', testCategory: 'Hormone' },
-      { testName: 'Hormone - LH', normalRange: 'Men: 1.5-9.6, Women: Follicular 2.1-12.7, Ovulation 2.1-12.7, Luteal 14-105, Post-Men: 1-12 mIU/mL', testCategory: 'Hormone' },
+      { testName: 'Hormone - FSH', normalRange: 'Men: 1.1-14.4, Women: Follicular 3.2-12.7, Ovulation 4.5-22.8, Luteal 1.2-8.9, Post-Menopause 22-146 mIU/mL', testCategory: 'Hormone' },
+      { testName: 'Hormone - LH', normalRange: 'Men: 1.5-9.6, Women: Follicular 2.1-12.7, Ovulation 14-105, Luteal 1-12, Post-Menopause 7.5-65 mIU/mL', testCategory: 'Hormone' },
       { testName: 'Hormone - AMH', normalRange: 'Men: 1.37-12.5, Women: 2.56-17.41 ng/mL', testCategory: 'Hormone' },
       { testName: 'Hormone - Prolactin', normalRange: 'Men: 2.3-17.5, Women: 2.9-25.8 ng/mL', testCategory: 'Hormone' },
-      { testName: 'Hormone - PSA Quantitative', normalRange: 'Normal: 0.0 - 4.0, Positive: > 4.0 ng/mL', testCategory: 'Hormone' }
+      { testName: 'Hormone - Progesterone', normalRange: 'Women: Follicular 0-12.8, Ovulation 0-25.3, Menopause 0-11.0, Early Trimester >15.4 ng/mL', testCategory: 'Hormone' },
+      { testName: 'Hormone - T3', normalRange: 'Women: 1.3-3.1 nmol/L', testCategory: 'Hormone' },
+      { testName: 'Hormone - T4', normalRange: 'Women: 78.51-157.01 nmol/L', testCategory: 'Hormone' },
+      { testName: 'Hormone - TSH', normalRange: 'Women: 0.34-5.6 (IU/MI)', testCategory: 'Hormone' },
+      { testName: 'Hormone - PSA Quantitative', normalRange: 'Positive: >4.0 ng/mL, Negative: 0.0-4.0 ng/mL', testCategory: 'Hormone' }
     ]
   },
   chemistry: {
-    name: 'Chemistry Profile (KFT, LFT, Lipid, Sugars)',
+    name: 'Chemistry Profile',
     fields: [
-      { testName: 'Kidney - Sodium (Na+)', normalRange: '135 - 155 mmol/L', testCategory: 'Chemistry' },
-      { testName: 'Kidney - Potassium (K+)', normalRange: '3.5 - 5.3 mmol/L', testCategory: 'Chemistry' },
-      { testName: 'Kidney - Bicarbonate (HCO3-)', normalRange: '22 - 32 mmol/L', testCategory: 'Chemistry' },
-      { testName: 'Kidney - Chloride (Cl-)', normalRange: '96 - 108 mmol/L', testCategory: 'Chemistry' },
-      { testName: 'Kidney - Blood Urea', normalRange: '15 - 50 mg/dL', testCategory: 'Chemistry' },
-      { testName: 'Kidney - Calcium (Ca2+)', normalRange: '8.4 - 10.4 mg/dL', testCategory: 'Chemistry' },
-      { testName: 'Kidney - Phosphorus', normalRange: '2.5 - 5.0 mg/dL', testCategory: 'Chemistry' },
-      { testName: 'Kidney - Plasma Creatinine', normalRange: '0.7 - 1.5 mg/dL', testCategory: 'Chemistry' },
-      { testName: 'Kidney - Uric Acid', normalRange: '2.0 - 7.2 mg/dL', testCategory: 'Chemistry' },
-      { testName: 'Kidney - Albumin', normalRange: '3.2 - 5.5 g/dL', testCategory: 'Chemistry' },
+      { testName: 'Kidney - Sodium', normalRange: '135 - 155 mmol/L', testCategory: 'Chemistry' },
+      { testName: 'Kidney - Potassium', normalRange: '3.5 - 5.3 mmol/L', testCategory: 'Chemistry' },
+      { testName: 'Kidney - Bicarbonate', normalRange: '22 - 32 mmol/L', testCategory: 'Chemistry' },
+      { testName: 'Kidney - Chloride', normalRange: '96 - 108 mmol/L', testCategory: 'Chemistry' },
+      { testName: 'Kidney - Blood Urea', normalRange: '15 - 50 mg/dl', testCategory: 'Chemistry' },
+      { testName: 'Kidney - Calcium', normalRange: '8.4 - 10.4 mg/dl', testCategory: 'Chemistry' },
+      { testName: 'Kidney - Phosphorus', normalRange: '2.5 - 5.0 mg/dl', testCategory: 'Chemistry' },
+      { testName: 'Kidney - Plasma Creatinine', normalRange: '0.7 - 1.5 mg/dl', testCategory: 'Chemistry' },
+      { testName: 'Kidney - Urine Creatinine', normalRange: '09 - 2.8 umol/L', testCategory: 'Chemistry' },
+      { testName: 'Kidney - Uric Acid', normalRange: '2.0 - 7.2 mg/dl', testCategory: 'Chemistry' },
+      { testName: 'Kidney - Albumin', normalRange: '3.2 - 5.5 g/dl', testCategory: 'Chemistry' },
       
       { testName: 'Liver - ALP', normalRange: '20 - 141 U/L', testCategory: 'Chemistry' },
       { testName: 'Liver - ALT', normalRange: '0 - 40 U/L', testCategory: 'Chemistry' },
       { testName: 'Liver - AST', normalRange: '0 - 49 U/L', testCategory: 'Chemistry' },
-      { testName: 'Liver - T-BIL (Total Bilirubin)', normalRange: '0.2 - 1.3 mg/dL', testCategory: 'Chemistry' },
-      { testName: 'Liver - DIL-BIL (Direct Bilirubin)', normalRange: '0 - 0.3 mg/dL', testCategory: 'Chemistry' },
-      { testName: 'Liver - Albumin', normalRange: '3.2 - 5.5 g/dL', testCategory: 'Chemistry' },
+      { testName: 'Liver - T-BIL', normalRange: '0.2 - 1.3 mg/dl', testCategory: 'Chemistry' },
+      { testName: 'Liver - DIL-BIL', normalRange: '0 - 0.3 mg/dl', testCategory: 'Chemistry' },
+      { testName: 'Liver - Albumin (Liver)', normalRange: '3.2 - 5.5 g/dl', testCategory: 'Chemistry' },
       
-      { testName: 'Lipid - Total Cholesterol', normalRange: '120 - 200 mg/dL', testCategory: 'Chemistry' },
-      { testName: 'Lipid - Triglycerides', normalRange: '65 - 165 mg/dL', testCategory: 'Chemistry' },
-      { testName: 'Lipid - HDL Cholesterol', normalRange: '35 - 65 mg/dL', testCategory: 'Chemistry' },
-      { testName: 'Lipid - LDL Cholesterol', normalRange: '50 - 150 mg/dL', testCategory: 'Chemistry' },
+      { testName: 'Lipid - Total CHOL', normalRange: '120 - 200 mg/dl', testCategory: 'Chemistry' },
+      { testName: 'Lipid - Triglycerides', normalRange: '65 - 165 mg/dl', testCategory: 'Chemistry' },
+      { testName: 'Lipid - HDL-CHO', normalRange: '35 - 65 mg/dl', testCategory: 'Chemistry' },
+      { testName: 'Lipid - LDL-Cho', normalRange: '50 - 150 mg/dl', testCategory: 'Chemistry' },
       
-      { testName: 'Sugar - FBS', normalRange: '70 - 100 mg/dL', testCategory: 'Chemistry' },
-      { testName: 'Sugar - RBS', normalRange: '80 - 140 mg/dL', testCategory: 'Chemistry' },
-      { testName: 'Sugar - HbA1c', normalRange: '4.0 - 6.5 %', testCategory: 'Chemistry' }
+      { testName: 'Sugar - FBS', normalRange: '70 - 100 mg/dl', testCategory: 'Chemistry' },
+      { testName: 'Sugar - HBA1C', normalRange: '4 - 6.5 %', testCategory: 'Chemistry' },
+      { testName: 'Sugar - RBS', normalRange: '80 - 100 mg/dl', testCategory: 'Chemistry' }
     ]
   },
   microbiology: {
-    name: 'Microbiology Culture & Sensitivity',
+    name: 'Microbiology Laboratory Report Form',
     fields: [
-      { testName: 'Microbiology - Isolated Organism', normalRange: 'No growth after 48 hrs', testCategory: 'Microbiology' },
-      { testName: 'Sensitivity - Ampicillin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
-      { testName: 'Sensitivity - Cloxacillin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
-      { testName: 'Sensitivity - Erythromycin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
-      { testName: 'Sensitivity - Gentamicin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
-      { testName: 'Sensitivity - Penicillin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Microbiology - Color', normalRange: '', testCategory: 'Microbiology' },
+      { testName: 'Microbiology - Appearance', normalRange: '', testCategory: 'Microbiology' },
+      { testName: 'Microbiology - pH', normalRange: '', testCategory: 'Microbiology' },
+      { testName: 'Microbiology - S.G', normalRange: '', testCategory: 'Microbiology' },
+      { testName: 'Microbiology - Blood', normalRange: '', testCategory: 'Microbiology' },
+      { testName: 'Microbiology - Protein', normalRange: '', testCategory: 'Microbiology' },
+      { testName: 'Microbiology - Nitrate', normalRange: '', testCategory: 'Microbiology' },
+      { testName: 'Microbiology - Bilirubin', normalRange: '', testCategory: 'Microbiology' },
+      { testName: 'Microbiology - Glucose', normalRange: '', testCategory: 'Microbiology' },
+      { testName: 'Microbiology - Uro Bilinogen', normalRange: '', testCategory: 'Microbiology' },
+      
+      { testName: 'Sensitivity - Augmentin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Chloramphenicol', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Ampiclox', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
       { testName: 'Sensitivity - Streptomycin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
-      { testName: 'Sensitivity - Tetracycline', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Erythromycin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Ampicillin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Amoxicillin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Gentamycin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Amoxil', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Ofloxacin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Nitrofurantoin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Septrin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Azithromycin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Clindamycin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Ceftriaxone', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Ceftazidime', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Cefuroxime', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Rifampicin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Nalidixic acid', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Pefloxacin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Levofloxacin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
       { testName: 'Sensitivity - Ciprofloxacin', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
-      { testName: 'Sensitivity - Ceftriaxone', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' }
+      { testName: 'Sensitivity - Tarivid', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' },
+      { testName: 'Sensitivity - Zinnacef', normalRange: 'Sensitive/Resistant/Intermediate', testCategory: 'Microbiology' }
+    ]
+  },
+  widal: {
+    name: 'Widal Test Result',
+    fields: [
+      { testName: 'Widal - SAMONELLA O/H', normalRange: 'O=1/ , H=1/', testCategory: 'Widal' },
+      { testName: 'Widal - S.PARA TYPHA A', normalRange: '1/ , 1/', testCategory: 'Widal' },
+      { testName: 'Widal - S.PARA TYPHI B', normalRange: '1/ , 1/', testCategory: 'Widal' },
+      { testName: 'Widal - S.PARA TYPHI C', normalRange: '1/ , 1/', testCategory: 'Widal' }
+    ]
+  },
+  serology: {
+    name: 'Serology',
+    fields: [
+      { testName: 'Serology - RVS', normalRange: '', testCategory: 'Serology' },
+      { testName: 'Serology - Hepatitis C', normalRange: '', testCategory: 'Serology' },
+      { testName: 'Serology - Hepatitis B', normalRange: '', testCategory: 'Serology' },
+      { testName: 'Serology - VDRL', normalRange: '', testCategory: 'Serology' },
+      { testName: 'Serology - H-Pylori', normalRange: '', testCategory: 'Serology' },
+      { testName: 'Serology - TB Antibody', normalRange: '', testCategory: 'Serology' },
+      { testName: 'Serology - Serum HCG', normalRange: '', testCategory: 'Serology' },
+      { testName: 'Serology - H. Pylori: Ag', normalRange: '', testCategory: 'Serology' },
+      { testName: 'Serology - Gonorrhea', normalRange: '', testCategory: 'Serology' },
+      { testName: 'Serology - FOB', normalRange: '', testCategory: 'Serology' }
     ]
   }
 };
@@ -141,7 +195,7 @@ export default function LabClockInModal({
   const [labTestsLoading, setLabTestsLoading] = useState(false);
   const [formData, setFormData] = useState({
     notes: '',
-    sendToDoctor: false, // New option to send results directly to doctor
+    sendToDoctor: true, // Default to true as requested to automatically callback to the doctor
   });
   const [labResults, setLabResults] = useState<any[]>([
     { labTestId: '', testName: '', result: '', normalRange: '', remarks: '', testCategory: 'laboratory' }
@@ -345,7 +399,7 @@ export default function LabClockInModal({
   const handleClose = () => {
     setFormData({
       notes: '',
-      sendToDoctor: false,
+      sendToDoctor: true,
     });
     setLabResults([
       { labTestId: '', testName: '', result: '', normalRange: '', remarks: '', testCategory: 'laboratory' }
@@ -630,10 +684,12 @@ export default function LabClockInModal({
                   >
                     <option value="">-- Manual/Custom (No Template) --</option>
                     <option value="fbc">Full Blood Count (FBC) / Haematology</option>
-                    <option value="urinalysis">Urinalysis (Urine analysis)</option>
-                    <option value="chemistry">Chemistry Profile (LFT, KFT, Lipids, Glucose)</option>
-                    <option value="hormones">Hormone &amp; Fertility Profile</option>
-                    <option value="microbiology">Microbiology Culture &amp; Sensitivity</option>
+                    <option value="urinalysis">Urinalysis</option>
+                    <option value="chemistry">Chemistry Profile</option>
+                    <option value="hormones">Hormonal Profile</option>
+                    <option value="microbiology">Microbiology Laboratory Report Form</option>
+                    <option value="widal">Widal Test Result</option>
+                    <option value="serology">Serology</option>
                   </select>
                 </div>
                 {activeTemplate && pendingLabTests.length > 0 && (
