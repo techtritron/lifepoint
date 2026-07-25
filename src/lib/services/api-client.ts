@@ -20,7 +20,10 @@ class ApiClient {
     const data = isJson ? await response.json() : await response.text();
 
     if (!response.ok) {
-      const errorMessage = data?.error || data?.message || `Request failed with status ${response.status}`;
+      const errorMessage =
+        (typeof data?.message === 'string' && data.message ? data.message : null) ||
+        (typeof data?.error === 'string' && data.error ? data.error : null) ||
+        `Request failed with status ${response.status}`;
       const errorDetails = data?.details || [];
       
       throw {

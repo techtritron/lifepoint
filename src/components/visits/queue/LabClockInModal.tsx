@@ -390,7 +390,6 @@ export default function LabClockInModal({
       onSuccess();
     } catch (error: any) {
       console.error('Clock-in failed:', error);
-      toast.error(error.message || 'Failed to record lab results and clock in');
     } finally {
       setLoading(false);
     }

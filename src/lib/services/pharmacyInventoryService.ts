@@ -30,12 +30,16 @@ export async function findPharmacyProduct(medicationName: string, branchId: stri
     branchId: branchFilter,
     isActive: true,
     stock: { $gt: 0 },
-    expiryDate: { $gt: new Date() },
+    $or: [
+      { expiryDate: { $gt: new Date() } },
+      { expiryDate: { $exists: false } },
+      { expiryDate: null },
+    ],
   };
 
+  // Strategy 1: Exact match
   const exactName = new RegExp(`^${escapeRegex(trimmed)}$`, 'i');
-
-  const exactMatch = await Pharmacy.findOne({
+  let match = await Pharmacy.findOne({
     ...baseQuery,
     $or: [
       { productName: exactName },
@@ -43,16 +47,70 @@ export async function findPharmacyProduct(medicationName: string, branchId: stri
     ],
   }).sort({ stock: -1 });
 
-  if (exactMatch) return exactMatch;
+  if (match) return match;
 
+  // Strategy 2: Partial pattern
   const partialPattern = new RegExp(escapeRegex(trimmed), 'i');
-  return Pharmacy.findOne({
+  match = await Pharmacy.findOne({
     ...baseQuery,
     $or: [
       { productName: partialPattern },
       { genericName: partialPattern },
     ],
   }).sort({ stock: -1 });
+
+  if (match) return match;
+
+  // Strategy 3: Clean dosage and form prefixes (e.g., TABS, TAB, CAPS, INJ, SYRUP, 500MG, 400MG)
+  const cleaned = trimmed
+    .replace(/\b(TABS?|CAPS?|INJ|SYRUP|SYP|SUSP|SOLN|CREAM|OINT|SOLUTION|TABLET|TABLETS|CAPSULE|CAPSULES|VIT|VITAMIN)\b/gi, '')
+    .replace(/\b\d+(\.\d+)?\s*(MG|G|ML|MCG|IU|%)\b/gi, '')
+    .trim();
+
+  if (cleaned && cleaned !== trimmed) {
+    const cleanedExact = new RegExp(`^${escapeRegex(cleaned)}$`, 'i');
+    match = await Pharmacy.findOne({
+      ...baseQuery,
+      $or: [
+        { productName: cleanedExact },
+        { genericName: cleanedExact },
+      ],
+    }).sort({ stock: -1 });
+
+    if (match) return match;
+
+    const cleanedPartial = new RegExp(escapeRegex(cleaned), 'i');
+    match = await Pharmacy.findOne({
+      ...baseQuery,
+      $or: [
+        { productName: cleanedPartial },
+        { genericName: cleanedPartial },
+      ],
+    }).sort({ stock: -1 });
+
+    if (match) return match;
+  }
+
+  // Strategy 4: Significant token match (words with >2 chars)
+  const tokens = (cleaned || trimmed)
+    .split(/[\s/]+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length > 2);
+
+  for (const token of tokens) {
+    const tokenPattern = new RegExp(escapeRegex(token), 'i');
+    match = await Pharmacy.findOne({
+      ...baseQuery,
+      $or: [
+        { productName: tokenPattern },
+        { genericName: tokenPattern },
+      ],
+    }).sort({ stock: -1 });
+
+    if (match) return match;
+  }
+
+  return null;
 }
 
 export async function deductStockForMedications(

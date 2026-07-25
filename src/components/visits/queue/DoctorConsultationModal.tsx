@@ -386,7 +386,6 @@ export default function DoctorConsultationModal({
       onSuccess();
     } catch (error: any) {
       console.error('Clock-in failed:', error);
-      toast.error(error.message || 'Failed to record consultation and clock in');
     } finally {
       setLoading(false);
     }

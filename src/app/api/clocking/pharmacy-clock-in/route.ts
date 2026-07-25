@@ -9,7 +9,8 @@ import { deductStockForPrescriptionIds } from '@/lib/services/pharmacyInventoryS
 
 export async function POST(req: NextRequest) {
   return requireAuth(req, async (req: NextRequest, session: any) => {
-    const session_db = await mongoose.startSession();
+    let session_db: mongoose.ClientSession | null = null;
+    let useTransaction = false;
 
     try {
       await dbConnect();
@@ -88,15 +89,24 @@ export async function POST(req: NextRequest) {
       const strictInventory = body.strictInventory !== false;
       let inventoryResult: { deducted: unknown[]; warnings: string[] } | null = null;
 
-      session_db.startTransaction();
+      try {
+        session_db = await mongoose.startSession();
+        session_db.startTransaction();
+        useTransaction = true;
+      } catch {
+        session_db = null;
+        useTransaction = false;
+      }
 
       try {
+        const sessionOptions = useTransaction && session_db ? { session: session_db } : {};
+
         if (prescriptionIds.length > 0) {
           inventoryResult = await deductStockForPrescriptionIds(
             prescriptionIds,
             body.visitId,
             branchId,
-            { strict: strictInventory, session: session_db }
+            { strict: strictInventory, session: session_db || undefined }
           );
 
           await Prescription.updateMany(
@@ -112,7 +122,7 @@ export async function POST(req: NextRequest) {
                 dispensedAt: new Date(),
               },
             },
-            { session: session_db }
+            sessionOptions
           );
         }
 
@@ -128,7 +138,7 @@ export async function POST(req: NextRequest) {
         const updatedVisit = await PatientVisit.findByIdAndUpdate(
           body.visitId,
           { $set: updateData },
-          { new: true, session: session_db }
+          { new: true, ...sessionOptions }
         )
           .populate('patient', 'patientId firstName lastName phoneNumber email dateOfBirth gender')
           .populate('appointment')
@@ -149,7 +159,9 @@ export async function POST(req: NextRequest) {
           .populate('stages.returnedToFrontDesk.clockedInBy', 'firstName lastName email role')
           .populate('stages.returnedToFrontDesk.clockedOutBy', 'firstName lastName email role');
 
-        await session_db.commitTransaction();
+        if (useTransaction && session_db) {
+          await session_db.commitTransaction();
+        }
 
         return NextResponse.json(
           {
@@ -160,17 +172,22 @@ export async function POST(req: NextRequest) {
           { status: 200 }
         );
       } catch (txError) {
-        await session_db.abortTransaction();
+        if (useTransaction && session_db) {
+          await session_db.abortTransaction();
+        }
         throw txError;
       }
     } catch (error: any) {
       console.error('Pharmacy clock-in error:', error);
+      const specificMessage = error?.message || 'Failed to clock in and dispense medications';
       return NextResponse.json(
-        { error: 'Failed to clock in and dispense medications', message: error.message },
+        { error: specificMessage, message: specificMessage },
         { status: 500 }
       );
     } finally {
-      session_db.endSession();
+      if (session_db) {
+        session_db.endSession();
+      }
     }
   });
 }

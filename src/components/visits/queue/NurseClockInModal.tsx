@@ -154,7 +154,6 @@ export default function NurseClockInModal({
       onSuccess();
     } catch (error: any) {
       console.error('Clock-in failed:', error);
-      toast.error(error.message || 'Failed to record vitals and clock in');
     } finally {
       setLoading(false);
     }
