@@ -7,7 +7,8 @@ export enum UserRole {
   LAB = 'LAB',
   PHARMACY = 'PHARMACY',
   BILLING = 'BILLING',
-  ACCOUNTING = 'ACCOUNTING'
+  ACCOUNTING = 'ACCOUNTING',
+  PATIENT = 'PATIENT'
 }
 
 /** Display label for the LAB role in UI (enum value stays `LAB`). */

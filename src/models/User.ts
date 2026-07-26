@@ -21,6 +21,7 @@ export interface IUser extends Document {
   country?: string;
   state?: string;
   city?: string;
+  patientId?: string;
   isActive: boolean;
   lastLogin?: Date;
   createdAt: Date;
@@ -112,6 +113,10 @@ const UserSchema = new Schema<IUser>({
     trim: true
   },
   city: {
+    type: String,
+    trim: true
+  },
+  patientId: {
     type: String,
     trim: true
   },
