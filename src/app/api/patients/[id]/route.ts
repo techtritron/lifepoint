@@ -18,19 +18,22 @@ export async function GET(
       await dbConnect();
 
       const { id } = await params;
+      let patient: any = null;
 
-      if (!mongoose.Types.ObjectId.isValid(id)) {
-        return NextResponse.json(
-          { error: 'Invalid patient ID' },
-          { status: 400 }
-        );
+      if (mongoose.Types.ObjectId.isValid(id)) {
+        patient = await Patient.findById(id)
+          .populate('branchId', 'name address city state country phone email')
+          .populate('registeredBy', 'name email role')
+          .populate('insurance.insuranceId', 'name type code coveragePercentage')
+          .lean();
+      } else {
+        const queryId = id.trim().toUpperCase().replace(/-/g, '/');
+        patient = await Patient.findOne({ patientId: queryId })
+          .populate('branchId', 'name address city state country phone email')
+          .populate('registeredBy', 'name email role')
+          .populate('insurance.insuranceId', 'name type code coveragePercentage')
+          .lean();
       }
-
-      const patient = await Patient.findById(id)
-        .populate('branchId', 'name address city state country phone email')
-        .populate('registeredBy', 'name email role')
-        .populate('insurance.insuranceId', 'name type code coveragePercentage')
-        .lean() as any;
 
       if (!patient) {
         return NextResponse.json(
@@ -39,18 +42,20 @@ export async function GET(
         );
       }
 
+      const patientDbId = patient._id;
+
       // Allow cross-branch viewing for all authenticated users
       // (edit restrictions are enforced in PUT/DELETE endpoints)
 
       const [recentVisitsRaw, visitCount] = await Promise.all([
-        PatientVisit.find({ patient: id })
+        PatientVisit.find({ patient: patientDbId })
           .sort({ visitDate: -1 })
           .limit(10)
           .populate('branchId', 'name')
           .populate('assignedDoctor', 'firstName lastName profileImage role')
           .populate('appointment')
           .lean(),
-        PatientVisit.countDocuments({ patient: id }),
+        PatientVisit.countDocuments({ patient: patientDbId }),
       ]);
       const recentVisitsList = recentVisitsRaw as any[];
 

@@ -21,6 +21,10 @@ export async function POST(req: NextRequest) {
       lastName,
       gender,
       address,
+      city,
+      state,
+      maritalStatus,
+      bloodGroup,
     } = body;
 
     if (!password || password.length < 6) {
@@ -103,6 +107,10 @@ export async function POST(req: NextRequest) {
         phoneNumber: contact.trim(),
         email: email ? email.trim().toLowerCase() : undefined,
         address: address ? address.trim() : 'Lifepoint VI Residence',
+        city: city ? city.trim() : undefined,
+        state: state ? state.trim() : undefined,
+        maritalStatus: maritalStatus ? maritalStatus.trim() : undefined,
+        bloodGroup: bloodGroup ? bloodGroup.trim() : undefined,
         country: 'Nigeria',
         emergencyContact: {
           name: 'Emergency Contact',
