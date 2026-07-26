@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { UserRole } from '@/types/emr';
+import dbConnect from '@/lib/dbConnect';
+import User from '@/models/User';
 import { 
   hasPermission, 
   hasAllPermissions, 
@@ -29,12 +31,50 @@ async function getAppRouterSession() {
   }
 }
 
+async function resolveSession(req: NextRequest) {
+  // 1. Try cookie-based NextAuth session
+  const session = await getAppRouterSession();
+  if (session && session.user) {
+    return session;
+  }
+
+  // 2. Try header-based Bearer token session (for React Native mobile app)
+  const authHeader = req.headers.get('Authorization');
+  if (authHeader && authHeader.startsWith('Bearer lp_session_')) {
+    const parts = authHeader.split('_');
+    const userId = parts[2];
+    if (userId) {
+      try {
+        await dbConnect();
+        const user = await User.findById(userId);
+        if (user && user.isActive) {
+          return {
+            user: {
+              id: user._id.toString(),
+              email: user.email,
+              name: user.getFullName(),
+              role: user.role,
+              patientId: user.patientId,
+              phoneNumber: user.phoneNumber,
+              branch: user.branchId,
+            }
+          };
+        }
+      } catch (err) {
+        console.error('[resolveSession] Failed to parse Bearer token user:', err);
+      }
+    }
+  }
+
+  return null;
+}
+
 export async function requireAuth(
   req: NextRequest,
   handler: (req: NextRequest, session: any) => Promise<NextResponse>
 ) {
   try {
-    const session = await getAppRouterSession();
+    const session = await resolveSession(req);
 
     if (!session || !session.user) {
       return NextResponse.json(
@@ -59,7 +99,7 @@ export function checkRole(allowedRoles: UserRole[]) {
     handler: (req: NextRequest, session: any) => Promise<NextResponse>
   ) => {
     try {
-      const session = await getAppRouterSession();
+      const session = await resolveSession(req);
 
       if (!session || !session.user) {
         return NextResponse.json(
@@ -98,7 +138,7 @@ export async function checkBranch(
   handler: (req: NextRequest, session: any) => Promise<NextResponse>
 ) {
   try {
-    const session = await getAppRouterSession();
+    const session = await resolveSession(req);
 
     if (!session || !session.user) {
       return NextResponse.json(
@@ -114,7 +154,7 @@ export async function checkBranch(
       return await handler(req, session);
     }
 
-    if (userBranchId.toString() !== resourceBranchId.toString()) {
+    if (userBranchId && resourceBranchId && userBranchId.toString() !== resourceBranchId.toString()) {
       return NextResponse.json(
         { 
           error: 'Forbidden. You do not have access to this branch.',
@@ -128,7 +168,7 @@ export async function checkBranch(
     return await handler(req, session);
   } catch (error) {
     return NextResponse.json(
-      { error: 'Branch authorization error' },
+      { error: 'Authorization error' },
       { status: 500 }
     );
   }
