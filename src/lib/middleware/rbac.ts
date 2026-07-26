@@ -283,6 +283,13 @@ export const ROLE_PERMISSIONS: Record<UserRole, ResourceAction[]> = {
     'reports:read',
     'reports:generate',
   ],
+  [UserRole.PATIENT]: [
+    'patient:read',
+    'appointment:read',
+    'appointment:create',
+    'prescription:read',
+    'billing:read',
+  ],
 };
 
 export const roleHierarchy: Record<UserRole, number> = {
@@ -295,6 +302,7 @@ export const roleHierarchy: Record<UserRole, number> = {
   [UserRole.BILLING]: 40,
   [UserRole.ACCOUNTING]: 40,
   [UserRole.FRONT_DESK]: 30,
+  [UserRole.PATIENT]: 10,
 };
 
 export function hasPermission(

@@ -196,6 +196,7 @@ const StaffsComponent = () => {
       [UserRole.PHARMACY]: "Pharmacy",
       [UserRole.BILLING]: "Billing",
       [UserRole.ACCOUNTING]: "Accounting",
+      [UserRole.PATIENT]: "Patient",
     };
     return roleMap[role] || role;
   };

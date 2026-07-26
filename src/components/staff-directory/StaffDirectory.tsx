@@ -106,6 +106,7 @@ const StaffDirectory = () => {
       [UserRole.PHARMACY]: "Pharmacy",
       [UserRole.BILLING]: "Billing",
       [UserRole.ACCOUNTING]: "Accounting",
+      [UserRole.PATIENT]: "Patient",
     };
     return roleMap[role] || role;
   };
@@ -121,6 +122,7 @@ const StaffDirectory = () => {
       [UserRole.PHARMACY]: "bg-teal-transparent",
       [UserRole.BILLING]: "bg-orange-transparent",
       [UserRole.ACCOUNTING]: "bg-dark-transparent",
+      [UserRole.PATIENT]: "bg-secondary-transparent",
     };
     return colorMap[role] || "bg-secondary-transparent";
   };

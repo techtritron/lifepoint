@@ -115,6 +115,13 @@ export function buildRoleScopedFilters(session: Session): RoleScopedFilter {
         patientFilter: { branchId, isActive: true },
       };
 
+    case UserRole.PATIENT:
+      return {
+        ...baseFilter,
+        appointmentFilter: { branchId, patientId: userId },
+        patientFilter: { _id: userId, isActive: true },
+      };
+
     default:
       return baseFilter;
   }
@@ -163,7 +170,8 @@ export function canViewResource(
     [UserRole.ACCOUNTING]: ['patient', 'invoice', 'billing', 'accounting', 'appointment'],
     [UserRole.FRONT_DESK]: ['patient', 'appointment', 'visit'],
     [UserRole.MANAGER]: ['patient', 'appointment', 'visit', 'invoice', 'billing', 'accounting'],
-    [UserRole.ADMIN]: []
+    [UserRole.ADMIN]: [],
+    [UserRole.PATIENT]: ['patient', 'appointment', 'visit', 'prescription', 'lab', 'invoice', 'billing']
   };
   
   // Define read-only resource types (can view but not edit unless owner)
@@ -176,7 +184,8 @@ export function canViewResource(
     [UserRole.ACCOUNTING]: [],
     [UserRole.FRONT_DESK]: ['billing', 'invoice'],
     [UserRole.MANAGER]: [],
-    [UserRole.ADMIN]: []
+    [UserRole.ADMIN]: [],
+    [UserRole.PATIENT]: ['patient', 'appointment', 'visit', 'prescription', 'lab', 'invoice', 'billing']
   };
   
   // Define completely forbidden resource types
@@ -189,7 +198,8 @@ export function canViewResource(
     [UserRole.ACCOUNTING]: ['lab', 'prescription', 'diagnosis', 'vital'],
     [UserRole.FRONT_DESK]: ['prescription', 'lab', 'diagnosis', 'vital', 'accounting'],
     [UserRole.MANAGER]: [],
-    [UserRole.ADMIN]: []
+    [UserRole.ADMIN]: [],
+    [UserRole.PATIENT]: ['accounting']
   };
   
   // Check if resource type is forbidden

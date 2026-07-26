@@ -143,6 +143,11 @@ export const DEFAULT_ROLE_MODULES: Record<UserRole, ModulePermission[]> = {
     ModulePermission.NOTIFICATIONS,
     ModulePermission.SETTINGS,
   ],
+  [UserRole.PATIENT]: [
+    ModulePermission.DASHBOARD,
+    ModulePermission.NOTIFICATIONS,
+    ModulePermission.SETTINGS,
+  ],
 };
 
 export const MODULE_TO_RESOURCE_ACTIONS: Record<ModulePermission, ResourceAction[]> = {
