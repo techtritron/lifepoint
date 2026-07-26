@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
 
     if (patientId) {
       // 1. Linking an existing Patient ID
-      const queryId = patientId.trim().toUpperCase();
+      const queryId = patientId.trim().toUpperCase().replace(/-/g, '/');
       linkedPatient = await Patient.findOne({ patientId: queryId });
 
       if (!linkedPatient) {
@@ -39,10 +39,21 @@ export async function POST(req: NextRequest) {
       }
 
       // Verify credentials match
-      const providedDob = dob ? new Date(dob).toDateString() : '';
-      const patientDob = linkedPatient.dateOfBirth ? new Date(linkedPatient.dateOfBirth).toDateString() : '';
+      const isDobValid = (() => {
+        if (!linkedPatient.dateOfBirth) return true;
+        if (!dob) return false;
+        const date1 = new Date(dob);
+        const date2 = new Date(linkedPatient.dateOfBirth);
+        const localMatch = date1.getFullYear() === date2.getFullYear() &&
+                           date1.getMonth() === date2.getMonth() &&
+                           date1.getDate() === date2.getDate();
+        const utcMatch = date1.getUTCFullYear() === date2.getUTCFullYear() &&
+                         date1.getUTCMonth() === date2.getUTCMonth() &&
+                         date1.getUTCDate() === date2.getUTCDate();
+        return localMatch || utcMatch;
+      })();
 
-      if (providedDob && patientDob && providedDob !== patientDob) {
+      if (!isDobValid) {
         return NextResponse.json({ error: 'Provided Date of Birth does not match EMR files.' }, { status: 400 });
       }
 
