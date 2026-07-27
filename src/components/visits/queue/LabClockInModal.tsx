@@ -329,13 +329,23 @@ export default function LabClockInModal({
     }
 
     labResults.forEach((result, index) => {
-      const hasInput = (result.result || '').trim() || (result.remarks || '').trim() || (result.testName || '').trim();
-      if (hasInput) {
-        if (result.isCustom && !(result.testName || '').trim()) {
-          newErrors[`labResult_${index}_testName`] = 'Test name is required';
+      const hasResultOrRemarks = (result.result || '').trim() || (result.remarks || '').trim();
+      
+      if (result.isCustom) {
+        const hasAnyCustomInput = (result.testName || '').trim() || hasResultOrRemarks;
+        if (hasAnyCustomInput) {
+          if (!(result.testName || '').trim()) {
+            newErrors[`labResult_${index}_testName`] = 'Test name is required';
+          }
+          if (!(result.result || '').trim()) {
+            newErrors[`labResult_${index}_result`] = 'Result is required';
+          }
         }
-        if (!(result.result || '').trim()) {
-          newErrors[`labResult_${index}_result`] = 'Result is required';
+      } else {
+        if (hasResultOrRemarks) {
+          if (!(result.result || '').trim()) {
+            newErrors[`labResult_${index}_result`] = 'Result is required';
+          }
         }
       }
     });

@@ -858,10 +858,10 @@ const LabResultsModal = ({
                               allVisitTests.forEach(test => {
                                 rowsHtml += `
                                   <tr>
-                                    <td style="padding: 10px; border-bottom: 1px solid #ddd; font-weight: 500;">${test.testName}</td>
-                                    <td style="padding: 10px; border-bottom: 1px solid #ddd; font-weight: bold; color: #111;">${test.result?.findings || 'N/A'}</td>
-                                    <td style="padding: 10px; border-bottom: 1px solid #ddd; color: #666;">${test.result?.normalRange || 'N/A'}</td>
-                                    <td style="padding: 10px; border-bottom: 1px solid #ddd; color: #555;">${test.result?.remarks || 'N/A'}</td>
+                                    <td style="padding: 10px; border-bottom: 1px solid #ddd; font-weight: 500; white-space: pre-line;">${test.testName}</td>
+                                    <td style="padding: 10px; border-bottom: 1px solid #ddd; font-weight: bold; color: #111; white-space: pre-line;">${test.result?.findings || 'N/A'}</td>
+                                    <td style="padding: 10px; border-bottom: 1px solid #ddd; color: #666; white-space: pre-line;">${test.result?.normalRange || 'N/A'}</td>
+                                    <td style="padding: 10px; border-bottom: 1px solid #ddd; color: #555; white-space: pre-line;">${test.result?.remarks || 'N/A'}</td>
                                   </tr>
                                 `;
                               });
@@ -958,13 +958,13 @@ const LabResultsModal = ({
                                     </span>
                                   )}
                                 </td>
-                                <td className="py-2 px-3 fw-bold text-dark" style={{ fontSize: '0.85rem' }}>
+                                <td className="py-2 px-3 fw-bold text-dark" style={{ fontSize: '0.85rem', whiteSpace: 'pre-line' }}>
                                   {test.result?.findings || <span className="text-muted fw-normal">Awaiting Result</span>}
                                 </td>
-                                <td className="py-2 px-3 text-muted" style={{ fontSize: '0.85rem' }}>
+                                <td className="py-2 px-3 text-muted" style={{ fontSize: '0.85rem', whiteSpace: 'pre-line' }}>
                                   {test.result?.normalRange || '-'}
                                 </td>
-                                <td className="py-2 px-3 text-secondary" style={{ fontSize: '0.85rem' }}>
+                                <td className="py-2 px-3 text-secondary" style={{ fontSize: '0.85rem', whiteSpace: 'pre-line' }}>
                                   {test.result?.remarks || '-'}
                                 </td>
                               </tr>
@@ -981,19 +981,19 @@ const LabResultsModal = ({
                         {selectedLabTest.result.findings && (
                           <div className="mb-3">
                             <p className="mb-1 text-muted">Findings</p>
-                            <p className="mb-0">{selectedLabTest.result.findings}</p>
+                            <p className="mb-0" style={{ whiteSpace: 'pre-line' }}>{selectedLabTest.result.findings}</p>
                           </div>
                         )}
                         {selectedLabTest.result.normalRange && (
                           <div className="mb-3">
                             <p className="mb-1 text-muted">Normal Range</p>
-                            <p className="mb-0">{selectedLabTest.result.normalRange}</p>
+                            <p className="mb-0" style={{ whiteSpace: 'pre-line' }}>{selectedLabTest.result.normalRange}</p>
                           </div>
                         )}
                         {selectedLabTest.result.remarks && (
                           <div className="mb-3">
                             <p className="mb-1 text-muted">Remarks</p>
-                            <p className="mb-0">{selectedLabTest.result.remarks}</p>
+                            <p className="mb-0" style={{ whiteSpace: 'pre-line' }}>{selectedLabTest.result.remarks}</p>
                           </div>
                         )}
                       </>

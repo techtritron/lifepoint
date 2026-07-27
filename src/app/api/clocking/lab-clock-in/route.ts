@@ -110,13 +110,27 @@ export async function POST(req: NextRequest) {
         visit.stages?.doctor?.clockedInBy?.toString?.() ||
         session.user.id;
 
-      for (const labResult of body.labResults) {
-        let labTestId = labResult.labTestId;
+      const testIdGroups: Record<string, any[]> = {};
+      const customResults: any[] = [];
 
-        if (!labTestId && labResult.testName?.trim()) {
+      for (const labResult of body.labResults) {
+        const testId = labResult.labTestId;
+        if (testId) {
+          if (!testIdGroups[testId]) {
+            testIdGroups[testId] = [];
+          }
+          testIdGroups[testId].push(labResult);
+        } else {
+          customResults.push(labResult);
+        }
+      }
+
+      // 1. Process custom new lab results (without labTestId)
+      for (const labResult of customResults) {
+        if (labResult.testName?.trim()) {
           const labTestCount = await LabTest.countDocuments();
           const testNumber = `LAB${String(labTestCount + 1).padStart(6, '0')}`;
-          const created = await LabTest.create({
+          await LabTest.create({
             testNumber,
             patient: visit.patient,
             doctor: doctorId,
@@ -124,28 +138,56 @@ export async function POST(req: NextRequest) {
             branchId: visit.branchId,
             testName: labResult.testName.trim(),
             testCategory: labResult.testCategory || 'laboratory',
-            status: 'pending',
+            status: 'completed',
             priority: 'routine',
             requestedBy: session.user.id,
             requestedAt: new Date(),
+            result: {
+              findings: labResult.result,
+              normalRange: labResult.normalRange || '',
+              remarks: labResult.remarks || '',
+              performedBy: session.user.id,
+              completedAt: new Date()
+            }
           });
-          labTestId = created._id.toString();
         }
+      }
 
-        if (labTestId) {
+      // 2. Process grouped existing lab results (with labTestId)
+      for (const [testId, results] of Object.entries(testIdGroups)) {
+        if (results.length === 1) {
+          const r = results[0];
           await LabTest.findByIdAndUpdate(
-            labTestId,
+            testId,
             {
               status: 'completed',
               result: {
-                findings: labResult.result,
-                normalRange: labResult.normalRange || '',
-                remarks: labResult.remarks || '',
+                findings: r.result,
+                normalRange: r.normalRange || '',
+                remarks: r.remarks || '',
                 performedBy: session.user.id,
                 completedAt: new Date()
               }
-            },
-            { new: true }
+            }
+          );
+        } else {
+          // Multiple parameters (e.g. FBC template)
+          const findings = results.map(r => `${r.testName}: ${r.result}`).join('\n');
+          const normalRange = results.map(r => `${r.testName}: ${r.normalRange || '-'}`).join('\n');
+          const remarks = results.map(r => r.remarks ? `${r.testName}: ${r.remarks}` : '').filter(Boolean).join('\n');
+
+          await LabTest.findByIdAndUpdate(
+            testId,
+            {
+              status: 'completed',
+              result: {
+                findings,
+                normalRange,
+                remarks,
+                performedBy: session.user.id,
+                completedAt: new Date()
+              }
+            }
           );
         }
       }

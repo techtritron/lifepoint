@@ -437,10 +437,10 @@ export default function ViewDepartmentRecordModal({
                     <div className="mt-2 ps-3 border-start border-primary border-3">
                       <div className="mb-1">
                         <strong className="text-success">Result:</strong> 
-                        <span className="ms-2 fs-5">{test.result.findings}</span>
+                        <span className="ms-2 fs-5" style={{ whiteSpace: 'pre-line' }}>{test.result.findings}</span>
                       </div>
                       {test.result.normalRange && (
-                        <div className="text-muted small mb-1">
+                        <div className="text-muted small mb-1" style={{ whiteSpace: 'pre-line' }}>
                           <i className="ti ti-chart-line me-1"></i>
                           Normal Range: {test.result.normalRange}
                         </div>
@@ -448,7 +448,7 @@ export default function ViewDepartmentRecordModal({
                       {test.result.remarks && (
                         <div className="mb-1">
                           <strong>Interpretation:</strong> 
-                          <span className="ms-2">{test.result.remarks}</span>
+                          <span className="ms-2" style={{ whiteSpace: 'pre-line' }}>{test.result.remarks}</span>
                         </div>
                       )}
                       {test.result.performedBy && (
@@ -536,12 +536,12 @@ export default function ViewDepartmentRecordModal({
                   </div>
                   {test.result && (
                     <div className="mt-2">
-                      <div><strong>Result:</strong> {test.result.findings}</div>
+                      <div style={{ whiteSpace: 'pre-line' }}><strong>Result:</strong> {test.result.findings}</div>
                       {test.result.normalRange && (
-                        <div className="text-muted small">Normal Range: {test.result.normalRange}</div>
+                        <div className="text-muted small" style={{ whiteSpace: 'pre-line' }}>Normal Range: {test.result.normalRange}</div>
                       )}
                       {test.result.remarks && (
-                        <div className="text-muted small">Interpretation: {test.result.remarks}</div>
+                        <div className="text-muted small" style={{ whiteSpace: 'pre-line' }}>Interpretation: {test.result.remarks}</div>
                       )}
                       {test.result.performedBy && (
                         <div className="text-muted small mt-1">

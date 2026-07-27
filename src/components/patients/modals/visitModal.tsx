@@ -417,11 +417,11 @@ const VisitModal = ({
                                           {test.result.findings && (
                                             <div className="mb-1 text-dark">
                                               <strong className="text-success">Result:</strong> 
-                                              <span className="ms-2 text-dark fw-normal">{test.result.findings}</span>
+                                              <span className="ms-2 text-dark fw-normal" style={{ whiteSpace: 'pre-line' }}>{test.result.findings}</span>
                                             </div>
                                           )}
                                           {test.result.normalRange && (
-                                            <div className="text-dark small mb-1">
+                                            <div className="text-dark small mb-1" style={{ whiteSpace: 'pre-line' }}>
                                               <i className="ti ti-chart-line me-1"></i>
                                               Normal Range: {test.result.normalRange}
                                             </div>
@@ -429,7 +429,7 @@ const VisitModal = ({
                                           {test.result.remarks && (
                                             <div className="mb-1 text-dark">
                                               <strong>Interpretation:</strong> 
-                                              <span className="ms-2 text-dark fw-normal">{test.result.remarks}</span>
+                                              <span className="ms-2 text-dark fw-normal" style={{ whiteSpace: 'pre-line' }}>{test.result.remarks}</span>
                                             </div>
                                           )}
                                           {test.result.performedBy && (

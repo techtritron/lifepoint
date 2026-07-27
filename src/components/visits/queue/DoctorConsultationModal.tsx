@@ -788,10 +788,10 @@ export default function DoctorConsultationModal({
                         <div className="mt-2 ps-2 border-start border-success border-3">
                           <div className="mb-1">
                             <strong className="text-success">Result:</strong>{' '}
-                            <span className="text-dark">{test.result.findings || 'N/A'}</span>
+                            <span className="text-dark" style={{ whiteSpace: 'pre-line' }}>{test.result.findings || 'N/A'}</span>
                           </div>
                           {test.result.normalRange && (
-                            <div className="text-muted small mb-1">
+                            <div className="text-muted small mb-1" style={{ whiteSpace: 'pre-line' }}>
                               <i className="ti ti-chart-line me-1"></i>
                               Normal Range: {test.result.normalRange}
                             </div>
@@ -799,7 +799,7 @@ export default function DoctorConsultationModal({
                           {test.result.remarks && (
                             <div className="mb-1">
                               <strong>Interpretation:</strong>{' '}
-                              <span className="text-dark">{test.result.remarks}</span>
+                              <span className="text-dark" style={{ whiteSpace: 'pre-line' }}>{test.result.remarks}</span>
                             </div>
                           )}
                           {test.result.performedBy && typeof test.result.performedBy === 'object' && (
