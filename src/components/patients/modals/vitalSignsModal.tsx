@@ -101,7 +101,7 @@ const VitalSignsModal = ({
     if (!regex.test(bp)) return false;
 
     const [systolic, diastolic] = bp.split("/").map(Number);
-    return systolic >= 80 && systolic <= 200 && diastolic >= 50 && diastolic <= 120;
+    return systolic >= 40 && systolic <= 300 && diastolic >= 20 && diastolic <= 200 && systolic > diastolic;
   };
 
   const validateForm = () => {
@@ -112,7 +112,7 @@ const VitalSignsModal = ({
     }
 
     if (formData.bloodPressure && !validateBloodPressure(formData.bloodPressure)) {
-      errors.bloodPressure = "Invalid BP format (e.g., 120/80). Range: 80/50-200/120";
+      errors.bloodPressure = "Invalid BP format (e.g., 120/80). Systolic range: 40-300, Diastolic range: 20-200.";
     }
 
     const temp = parseFloat(formData.temperature);

@@ -59,14 +59,14 @@ export default function NurseClockInModal({
     if (!regex.test(bp)) return false;
 
     const [systolic, diastolic] = bp.split('/').map(Number);
-    return systolic >= 80 && systolic <= 200 && diastolic >= 50 && diastolic <= 120;
+    return systolic >= 40 && systolic <= 300 && diastolic >= 20 && diastolic <= 200 && systolic > diastolic;
   };
 
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
 
     if (formData.bloodPressure && !validateBloodPressure(formData.bloodPressure)) {
-      newErrors.bloodPressure = 'Invalid format (e.g., 120/80). Range: 80/50-200/120';
+      newErrors.bloodPressure = 'Invalid BP format (e.g., 120/80). Systolic range: 40-300, Diastolic range: 20-200.';
     }
 
     const temp = parseFloat(formData.temperature);

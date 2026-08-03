@@ -146,9 +146,8 @@ const PaymentReceipt = forwardRef<HTMLDivElement, PaymentReceiptProps>(
     const isPaidInFull = invoice.balance === 0;
 
     return (
-      <>
+      <div ref={ref} className="payment-receipt-container" style={{ padding: '25px', backgroundColor: '#fff', maxWidth: '800px', margin: '0 auto' }}>
         <style>{printStyles}</style>
-        <div ref={ref} className="payment-receipt-container" style={{ padding: '25px', backgroundColor: '#fff', maxWidth: '800px', margin: '0 auto' }}>
         <div className="receipt-header" style={{ borderBottom: '2px solid #0d6efd', paddingBottom: '12px', marginBottom: '15px' }}>
           <div style={{ textAlign: 'center' }}>
             <h1 style={{ fontSize: '22px', color: '#0d6efd', marginBottom: '3px', fontWeight: 'bold' }}>
@@ -399,7 +398,6 @@ const PaymentReceipt = forwardRef<HTMLDivElement, PaymentReceiptProps>(
           </p>
         </div>
       </div>
-      </>
     );
   }
 );

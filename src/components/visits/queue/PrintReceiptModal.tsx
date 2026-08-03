@@ -30,6 +30,7 @@ export default function PrintReceiptModal({
 
   const handlePrint = useReactToPrint({
     contentRef: receiptRef,
+    content: () => receiptRef.current,
     documentTitle: `Receipt_${invoice?.invoiceNumber || 'Bill'}`,
   });
 
@@ -166,8 +167,8 @@ export default function PrintReceiptModal({
           </div>
         ) : invoiceProp && patientProp && visitProp ? (
           <>
-            {/* Hidden component for printing */}
-            <div style={{ display: 'none' }}>
+            {/* Offscreen printable component */}
+            <div style={{ position: 'absolute', top: '-9999px', left: '-9999px', width: '800px' }}>
               <PaymentReceipt
                 ref={receiptRef}
                 payment={paymentProp}
