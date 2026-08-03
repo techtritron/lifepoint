@@ -162,6 +162,10 @@ export default function BillingClockInModal({
       // Payment amount will be updated when manually added items change
       const balance = invoiceData.grandTotal - invoiceData.paidAmount;
       setPaymentAmount(balance.toString());
+      const isInsured = Boolean((visit.patient as any)?.insurance?.insuranceId);
+      if (isInsured && balance === 0) {
+        setPaymentMethod('INSURANCE');
+      }
     } catch (error: any) {
       console.error('Failed to fetch/generate invoice:', error);
       toast.error(error.message || 'Failed to load invoice');
@@ -174,13 +178,15 @@ export default function BillingClockInModal({
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
 
-    const amount = parseFloat(paymentAmount);
+    const amount = parseFloat(paymentAmount) || 0;
     const currentBalance = invoice ? totals.grandTotal - invoice.paidAmount : 0;
     
-    if (!paymentAmount) {
+    if (paymentAmount === '' || paymentAmount === undefined || paymentAmount === null) {
       newErrors.paymentAmount = 'Payment amount is required';
-    } else if (isNaN(amount) || amount <= 0) {
-      newErrors.paymentAmount = 'Payment amount must be greater than 0';
+    } else if (isNaN(amount) || amount < 0) {
+      newErrors.paymentAmount = 'Payment amount cannot be negative';
+    } else if (currentBalance > 0 && amount <= 0) {
+      newErrors.paymentAmount = 'Payment amount must be greater than 0 for outstanding balance';
     } else if (invoice && amount > currentBalance) {
       newErrors.paymentAmount = `Amount cannot exceed balance of ₦${currentBalance.toLocaleString()}`;
     }
@@ -207,9 +213,9 @@ export default function BillingClockInModal({
 
     setLoading(true);
     try {
-      const amount = parseFloat(paymentAmount);
+      const amount = parseFloat(paymentAmount) || 0;
       const currentBalance = invoice.balance ?? totals.grandTotal - (invoice.paidAmount || 0);
-      const isPartial = amount < currentBalance - 0.01;
+      const isPartial = currentBalance > 0 && amount < currentBalance - 0.01;
 
       const response = await apiClient.post<BillingClockInResponse>(
         '/api/clocking/billing-clock-in',
@@ -836,8 +842,10 @@ export default function BillingClockInModal({
                 <span className="spinner-border spinner-border-sm me-2" role="status" />
                 Processing...
               </>
+            ) : totals.grandTotal - (invoice?.paidAmount || 0) <= 0 ? (
+              'Clock Out & Complete Billing'
             ) : (
-              'Process Payment & Clock In'
+              'Process Payment & Clock Out'
             )}
           </button>
           </Modal.Footer>

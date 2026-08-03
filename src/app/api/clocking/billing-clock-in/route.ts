@@ -40,7 +40,9 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      if (!body.paymentAmount || body.paymentAmount <= 0) {
+      const paymentAmountNum = typeof body.paymentAmount === 'number' ? body.paymentAmount : parseFloat(body.paymentAmount ?? 0);
+
+      if (body.paymentAmount === undefined || body.paymentAmount === null || isNaN(paymentAmountNum) || paymentAmountNum < 0) {
         console.error('[Billing Clock-In] Invalid payment amount:', body.paymentAmount);
         return NextResponse.json(
           { error: 'Valid payment amount is required' },
@@ -99,7 +101,7 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      if (visit.currentStage !== 'billing') {
+      if (visit.currentStage !== 'billing' && visit.currentStage !== 'returned_to_front_desk') {
         console.error('[Billing Clock-In] Invalid current stage:', visit.currentStage);
         return NextResponse.json(
           { 
@@ -229,13 +231,13 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      if (body.paymentAmount > updatedBalance) {
+      if (paymentAmountNum > updatedBalance) {
         console.error('[Billing Clock-In] Payment exceeds balance:', {
-          paymentAmount: body.paymentAmount,
+          paymentAmount: paymentAmountNum,
           balance: updatedBalance
         });
         return NextResponse.json(
-          { error: `Payment amount (${body.paymentAmount}) cannot exceed invoice balance (${updatedBalance})` },
+          { error: `Payment amount (${paymentAmountNum}) cannot exceed invoice balance (${updatedBalance})` },
           { status: 400 }
         );
       }
@@ -246,7 +248,7 @@ export async function POST(req: NextRequest) {
         invoiceId: invoice._id,
         patientId: invoice.patientId,
         branchId: invoice.branchId,
-        amount: body.paymentAmount,
+        amount: paymentAmountNum,
         paymentMethod: body.paymentMethod as PaymentMethod,
         paymentReference: paymentReference,
         status: PaymentStatus.SUCCESSFUL,
@@ -259,8 +261,8 @@ export async function POST(req: NextRequest) {
       // Populate the receivedBy field with user details
       await payment.populate('receivedBy', 'firstName lastName email role');
 
-      const newPaidAmount = invoice.paidAmount + body.paymentAmount;
-      const newBalance = updatedBalance - body.paymentAmount;
+      const newPaidAmount = invoice.paidAmount + paymentAmountNum;
+      const newBalance = updatedBalance - paymentAmountNum;
 
       let newStatus = invoice.status;
       if (newBalance === 0) {
