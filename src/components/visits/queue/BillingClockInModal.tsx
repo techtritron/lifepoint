@@ -101,7 +101,6 @@ export default function BillingClockInModal({
 
   const handlePrint = useReactToPrint({
     contentRef: receiptRef,
-    content: () => receiptRef.current,
     documentTitle: `Payment_Receipt_${paymentData?.payment?.paymentNumber || 'Receipt'}`,
   });
 

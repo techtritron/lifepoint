@@ -30,7 +30,6 @@ export default function PrintReceiptModal({
 
   const handlePrint = useReactToPrint({
     contentRef: receiptRef,
-    content: () => receiptRef.current,
     documentTitle: `Receipt_${invoice?.invoiceNumber || 'Bill'}`,
   });
 
