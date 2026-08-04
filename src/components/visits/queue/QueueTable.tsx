@@ -5,6 +5,8 @@ import { useSession } from 'next-auth/react';
 import { PatientVisit, Patient, UserRole } from '@/types/emr';
 import { getStageBadgeClass, getStageLabel } from '@/lib/constants/stages';
 import AssignedDoctorCell from '../AssignedDoctorCell';
+import { emitClockInEvent } from '@/lib/utils/queue-events';
+import { PatientInsuranceBadge } from '@/components/common/PatientInsuranceBanner';
 import { all_routes } from '@/router/all_routes';
 import { formatDistanceToNow, differenceInMinutes } from 'date-fns';
 
@@ -703,9 +705,14 @@ export default function QueueTable({
                         )}
                       </td>
                       <td>
-                        <Link href={`${all_routes.patientDetails}?id=${typeof patient === 'string' ? patient : patient._id}`}>
-                          {getPatientName(patient)}
-                        </Link>
+                        <div className="d-flex flex-column">
+                          <Link href={`${all_routes.patientDetails}?id=${typeof patient === 'string' ? patient : patient._id}`} className="fw-semibold">
+                            {getPatientName(patient)}
+                          </Link>
+                          <div className="mt-1">
+                            <PatientInsuranceBadge patient={patient} compact={true} />
+                          </div>
+                        </div>
                       </td>
                       <td>{getPatientId(patient)}</td>
                       <td>

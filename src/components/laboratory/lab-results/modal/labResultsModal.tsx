@@ -5,6 +5,7 @@ import { labTestService, CreateLabTestData, UpdateLabTestData } from "@/lib/serv
 import { toast } from "react-toastify";
 import { format } from "date-fns";
 import { apiClient } from "@/lib/services/api-client";
+import { PatientInsuranceBadge } from "@/components/common/PatientInsuranceBanner";
 
 interface LabResultsModalProps {
   selectedLabTest: any | null;
@@ -786,9 +787,12 @@ const LabResultsModal = ({
                   <div className="row g-3 mb-4">
                     <div className="col-md-6">
                       <p className="mb-1 text-muted">Patient</p>
-                      <h6 className="mb-0">
-                        {selectedLabTest.patient?.firstName} {selectedLabTest.patient?.lastName}
-                      </h6>
+                      <div className="d-flex align-items-center gap-2 flex-wrap mb-1">
+                        <h6 className="mb-0">
+                          {selectedLabTest.patient?.firstName} {selectedLabTest.patient?.lastName}
+                        </h6>
+                        <PatientInsuranceBadge patient={selectedLabTest.patient} compact={true} />
+                      </div>
                       <small className="text-muted">{selectedLabTest.patient?.patientId}</small>
                     </div>
                     <div className="col-md-6">

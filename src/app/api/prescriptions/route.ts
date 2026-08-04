@@ -163,9 +163,17 @@ export async function GET(req: NextRequest) {
 
       const skip = (page - 1) * limit;
 
+      await import('@/models/Insurance');
       const [prescriptions, totalCount] = await Promise.all([
         Prescription.find(query)
-          .populate('patient', 'firstName lastName patientId phoneNumber')
+          .populate({
+            path: 'patient',
+            select: 'firstName lastName patientId phoneNumber insurance patientType',
+            populate: {
+              path: 'insurance.insuranceId',
+              select: 'name type code coveragePercentage'
+            }
+          })
           .populate('doctor', 'firstName lastName')
           .populate('branchId', 'name')
           .populate('visit')

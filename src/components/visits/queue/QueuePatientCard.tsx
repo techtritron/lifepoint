@@ -7,6 +7,7 @@ import PriorityPill from './PriorityPill';
 import AssignedDoctorCell from '../AssignedDoctorCell';
 import { all_routes } from '@/router/all_routes';
 import { formatDistanceToNow, differenceInMinutes } from 'date-fns';
+import { PatientInsuranceBadge } from '@/components/common/PatientInsuranceBanner';
 
 interface QueuePatientCardProps {
   visit: PatientVisit;
@@ -94,6 +95,7 @@ export default function QueuePatientCard({
                 <i className="ti ti-file-text me-1"></i>
                 #{visit.visitNumber}
               </span>
+              <PatientInsuranceBadge patient={patient} compact={true} />
               {visit.labOnly && (
                 <span className="badge" style={{ backgroundColor: '#4A90E2', color: 'white' }}>
                   <i className="ti ti-flask me-1"></i>

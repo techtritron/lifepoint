@@ -166,9 +166,17 @@ export async function GET(req: NextRequest) {
 
       const skip = (page - 1) * limit;
 
+      await import('@/models/Insurance');
       const [labTests, totalLabTestsCount] = await Promise.all([
         LabTest.find(query)
-          .populate('patient', 'firstName lastName patientId phoneNumber gender profileImage')
+          .populate({
+            path: 'patient',
+            select: 'firstName lastName patientId phoneNumber gender profileImage insurance patientType',
+            populate: {
+              path: 'insurance.insuranceId',
+              select: 'name type code coveragePercentage'
+            }
+          })
           .populate('doctor', 'firstName lastName profileImage')
           .populate('branchId', 'name')
           .populate('requestedBy', 'firstName lastName')
@@ -210,7 +218,14 @@ export async function GET(req: NextRequest) {
       }
 
       const visitsInQueue = await PatientVisit.find(labQueueQuery)
-        .populate('patient', 'firstName lastName patientId phoneNumber gender profileImage')
+        .populate({
+          path: 'patient',
+          select: 'firstName lastName patientId phoneNumber gender profileImage insurance patientType',
+          populate: {
+            path: 'insurance.insuranceId',
+            select: 'name type code coveragePercentage'
+          }
+        })
         .populate('assignedDoctor', 'firstName lastName profileImage')
         .populate('branchId', 'name')
         .sort({ visitDate: 1 })

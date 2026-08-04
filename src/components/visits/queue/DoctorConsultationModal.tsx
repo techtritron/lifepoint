@@ -6,6 +6,7 @@ import { apiClient } from '@/lib/services/api-client';
 import { PatientVisit } from '@/types/emr';
 import MedicineAutocomplete from '@/components/shared/MedicineAutocomplete';
 import LabTestAutocomplete from '@/components/shared/LabTestAutocomplete';
+import { PatientInsuranceBanner, PatientInsuranceBadge } from '@/components/common/PatientInsuranceBanner';
 
 interface DoctorConsultationModalProps {
   visit: PatientVisit;
@@ -495,11 +496,18 @@ export default function DoctorConsultationModal({
       <form onSubmit={handleSubmit}>
         <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
           <div className="mb-3">
-            <h6 className="mb-2">
-              Patient: <span className="text-primary">{patientInfo.name}</span>
-            </h6>
-            <p className="text-muted mb-0">ID: {patientInfo.patientId}</p>
+            <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+              <div>
+                <h6 className="mb-1">
+                  Patient: <span className="text-primary fw-bold">{patientInfo.name}</span>
+                </h6>
+                <p className="text-muted mb-0 small">ID: {patientInfo.patientId}</p>
+              </div>
+              <PatientInsuranceBadge patient={visit.patient} />
+            </div>
           </div>
+
+          <PatientInsuranceBanner patient={visit.patient} />
 
           {isRecallEditSession && (
             <div className="alert alert-info">

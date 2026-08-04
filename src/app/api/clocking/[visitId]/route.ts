@@ -20,8 +20,16 @@ export async function GET(
         );
       }
 
+      await import('@/models/Insurance');
       const visit = await PatientVisit.findById(visitId)
-        .populate('patient', 'patientId firstName lastName phoneNumber email dateOfBirth gender bloodGroup allergies chronicConditions')
+        .populate({
+          path: 'patient',
+          select: 'patientId firstName lastName phoneNumber email dateOfBirth gender bloodGroup allergies chronicConditions insurance patientType',
+          populate: {
+            path: 'insurance.insuranceId',
+            select: 'name type code coveragePercentage'
+          }
+        })
         .populate('appointment', 'appointmentNumber reasonForVisit appointmentDate appointmentTime')
         .populate('branch', 'name address city state')
         .populate('stages.frontDesk.clockedInBy', 'firstName lastName email role')

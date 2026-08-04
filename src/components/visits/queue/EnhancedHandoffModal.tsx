@@ -7,6 +7,7 @@ import { getAllowedTransitions, getStageLabel } from '@/lib/constants/stages';
 import { PatientVisit, Patient, LAB_ROLE_LABEL } from '@/types/emr';
 import { formatDistanceToNow } from 'date-fns';
 import { toast } from 'react-toastify';
+import { PatientInsuranceBadge } from '@/components/common/PatientInsuranceBanner';
 
 interface Staff {
   _id: string;
@@ -391,9 +392,12 @@ export default function EnhancedHandoffModal({
                 <div className="card-body py-2">
                   <div className="row align-items-center">
                     <div className="col-12 col-md-8">
-                      <h6 className="mb-0" style={{ color: '#003366' }}>
-                        {patient.firstName} {patient.lastName}
-                      </h6>
+                      <div className="d-flex align-items-center gap-2">
+                        <h6 className="mb-0" style={{ color: '#003366' }}>
+                          {patient.firstName} {patient.lastName}
+                        </h6>
+                        <PatientInsuranceBadge patient={patient} compact={true} />
+                      </div>
                       <small className="text-muted">
                         Visit #{visit.visitNumber} • ID: {patient.patientId}
                       </small>

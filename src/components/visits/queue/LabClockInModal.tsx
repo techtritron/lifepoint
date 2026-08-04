@@ -6,6 +6,7 @@ import { apiClient } from '@/lib/services/api-client';
 import { PatientVisit } from '@/types/emr';
 import { emitClockInEvent } from '@/lib/utils/queue-events';
 import { useHandoff } from './useHandoff';
+import { PatientInsuranceBanner, PatientInsuranceBadge } from '@/components/common/PatientInsuranceBanner';
 
 interface LabClockInModalProps {
   visit: PatientVisit;
@@ -494,19 +495,22 @@ export default function LabClockInModal({
       <form onSubmit={handleSubmit}>
         <Modal.Body style={{ maxHeight: '75vh', overflowY: 'auto' }}>
           <div className="mb-3">
-            <div className="d-flex justify-content-between align-items-start">
+            <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
               <div>
-                <h6 className="mb-2">
-                  Patient: <span className="text-primary">{patientInfo.name}</span>
+                <h6 className="mb-1">
+                  Patient: <span className="text-primary fw-bold">{patientInfo.name}</span>
                 </h6>
-                <p className="text-muted mb-0">ID: {patientInfo.patientId}</p>
+                <p className="text-muted mb-0 small">ID: {patientInfo.patientId}</p>
               </div>
-              {visit.labOnly && (
-                <span className="badge bg-info">
-                  <i className="ti ti-flask me-1"></i>
-                  Lab-Only Visit
-                </span>
-              )}
+              <div className="d-flex align-items-center gap-2">
+                <PatientInsuranceBadge patient={visit.patient} />
+                {visit.labOnly && (
+                  <span className="badge bg-info">
+                    <i className="ti ti-flask me-1"></i>
+                    Lab-Only Visit
+                  </span>
+                )}
+              </div>
             </div>
             
             {visit.labOnly && visit.supervisingDoctor && typeof visit.supervisingDoctor === 'object' && (
@@ -520,6 +524,8 @@ export default function LabClockInModal({
               </div>
             )}
           </div>
+
+          <PatientInsuranceBanner patient={visit.patient} />
 
           <hr />
 

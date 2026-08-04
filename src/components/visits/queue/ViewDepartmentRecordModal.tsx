@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Modal } from 'react-bootstrap';
 import { apiClient } from '@/lib/services/api-client';
 import { formatDistanceToNow, format } from 'date-fns';
+import { PatientInsuranceBanner } from '@/components/common/PatientInsuranceBanner';
 
 interface ViewDepartmentRecordModalProps {
   visitId: string;
@@ -793,6 +794,7 @@ export default function ViewDepartmentRecordModal({
           </div>
         ) : (
           <div>
+            {(visitData as any)?.patient && <PatientInsuranceBanner patient={(visitData as any).patient} />}
             {renderVisitSummary()}
             {renderFrontDeskRecord()}
             {renderNurseRecord()}
