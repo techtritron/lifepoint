@@ -561,7 +561,10 @@ export function useTelemedicinePatientRtc(joinToken: string | undefined) {
   const startPolling = useCallback(() => {
     stopPolling();
     void runPollTick();
-    pollRef.current = setInterval(() => void runPollTick(), 250);
+    pollRef.current = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      void runPollTick();
+    }, 2000);
   }, [runPollTick, stopPolling]);
 
   const startVisit = useCallback(
@@ -932,7 +935,10 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
   const startPolling = useCallback(() => {
     stopPolling();
     void runPollTick();
-    pollRef.current = setInterval(() => void runPollTick(), 250);
+    pollRef.current = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      void runPollTick();
+    }, 2000);
   }, [runPollTick, stopPolling]);
 
   const joinVisit = useCallback(

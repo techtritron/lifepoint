@@ -493,16 +493,6 @@ const Header = () => {
   }, [session?.user, fetchNotifications]);
 
   useEffect(() => {
-    if (!session?.user) return;
-
-    const intervalId = setInterval(() => {
-      fetchNotifications();
-    }, 30000);
-
-    return () => clearInterval(intervalId);
-  }, [session?.user, fetchNotifications]);
-
-  useEffect(() => {
     if (session?.user) {
       fetchTodayAttendance();
     }
@@ -512,8 +502,9 @@ const Header = () => {
     if (!session?.user) return;
 
     const intervalId = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       fetchTodayAttendance();
-    }, 60000);
+    }, 300000);
 
     return () => clearInterval(intervalId);
   }, [session?.user, fetchTodayAttendance]);

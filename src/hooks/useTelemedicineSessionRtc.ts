@@ -189,9 +189,12 @@ export function useTelemedicinePatientRtc(joinToken: string | undefined) {
         await postPatient({ action: 'offer', sdp, type: 'offer' });
 
         stopPoll();
-        const tick = () => void syncSession().catch(() => {});
+        const tick = () => {
+          if (typeof document !== 'undefined' && document.hidden) return;
+          void syncSession().catch(() => {});
+        };
         tick();
-        pollRef.current = setInterval(tick, 250);
+        pollRef.current = setInterval(tick, 2000);
 
         for (let i = 0; i < 120 && !answerAppliedRef.current; i++) {
           await new Promise((r) => setTimeout(r, 250));
@@ -442,6 +445,7 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
 
         stopPoll();
         const tick = () => {
+          if (typeof document !== 'undefined' && document.hidden) return;
           void syncSession().catch((e: unknown) => {
             const msg = e instanceof Error ? e.message : 'Signaling failed';
             if (/401|403|forbidden|unauthorized/i.test(msg)) {
@@ -451,7 +455,7 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
           });
         };
         tick();
-        pollRef.current = setInterval(tick, 250);
+        pollRef.current = setInterval(tick, 2000);
 
         for (let i = 0; i < 120 && !offerAppliedRef.current; i++) {
           await new Promise((r) => setTimeout(r, 250));

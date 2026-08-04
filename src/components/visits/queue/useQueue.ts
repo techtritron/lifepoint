@@ -124,6 +124,7 @@ export function useQueue(options: UseQueueOptions = {}) {
       }, 1000);
 
       autoRefreshIntervalRef.current = setInterval(() => {
+        if (typeof document !== 'undefined' && document.hidden) return;
         fetchQueue();
       }, 30000);
 

@@ -35,7 +35,7 @@ interface NotificationsResponse {
 
 const SHOWN_NOTIFICATIONS_KEY = "shown_notifications";
 const LAST_CLEANUP_KEY = "last_notifications_cleanup";
-const POLL_INTERVAL = 30000;
+const POLL_INTERVAL = 60000;
 const CLEANUP_INTERVAL = 24 * 60 * 60 * 1000;
 const NOTIFICATION_SOUND_PATH = "/notification-sound.mp3";
 
@@ -330,6 +330,7 @@ const NotificationListener = () => {
 
   const pollNotifications = useCallback(async () => {
     if (!session?.user) return;
+    if (typeof document !== "undefined" && document.hidden) return;
 
     try {
       const response = await apiClient.get<NotificationsResponse>(
