@@ -26,6 +26,7 @@ import ServiceCharge from './ServiceCharge';
 import StaffWorkContext from './StaffWorkContext';
 import TreatmentChart from './TreatmentChart';
 import NursingReport from './NursingReport';
+import InpatientNursingChart from './InpatientNursingChart';
 import FertilityProfile from './FertilityProfile';
 import FertilityProcedureHistory from './FertilityProcedureHistory';
 import FertilityInvestigationOrder from './FertilityInvestigationOrder';
@@ -62,6 +63,7 @@ export {
   StaffWorkContext,
   TreatmentChart,
   NursingReport,
+  InpatientNursingChart,
   FertilityProfile,
   FertilityProcedureHistory,
   FertilityInvestigationOrder,

@@ -13,6 +13,7 @@ import CommonSelect from "@/core/common-components/common-select/commonSelect";
 const AdmissionModal = lazy(() => import("./modal/admissionModal"));
 const DischargeModal = lazy(() => import("./modal/dischargeModal"));
 const TreatmentChartModal = lazy(() => import("./modal/TreatmentChartModal"));
+const NursingChartModal = lazy(() => import("./modal/NursingChartModal"));
 
 interface AdmissionData {
   _id: string;
@@ -85,7 +86,7 @@ const AdmissionsComponent = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [editAdmissionId, setEditAdmissionId] = useState<string | null>(null);
   const [dischargeAdmission, setDischargeAdmission] = useState<{ id: string; patientName: string } | null>(null);
-  const [treatmentChartAdmission, setTreatmentChartAdmission] = useState<{ id: string; patientName: string } | null>(null);
+  const [treatmentChartAdmission, setTreatmentChartAdmission] = useState<{ id: string; patientName: string; admissionNumber?: string; wardInfo?: string } | null>(null);
 
   const fetchAdmissions = useCallback(async () => {
     setLoading(true);
@@ -196,9 +197,17 @@ const AdmissionsComponent = () => {
   };
 
   const handleOpenTreatmentChart = (admission: AdmissionData) => {
+    const wardStr = [
+      admission.ward && `Ward: ${admission.ward}`,
+      admission.room && `Room: ${admission.room}`,
+      admission.bed && `Bed: ${admission.bed}`
+    ].filter(Boolean).join(', ');
+
     setTreatmentChartAdmission({
       id: admission._id,
-      patientName: `${admission.patientId.firstName} ${admission.patientId.lastName}`
+      patientName: `${admission.patientId.firstName} ${admission.patientId.lastName}`,
+      admissionNumber: admission.admissionNumber,
+      wardInfo: wardStr
     });
   };
 
@@ -504,9 +513,11 @@ const AdmissionsComponent = () => {
           />
         )}
         {treatmentChartAdmission && (
-          <TreatmentChartModal
+          <NursingChartModal
             admissionId={treatmentChartAdmission.id}
             patientName={treatmentChartAdmission.patientName}
+            admissionNumber={treatmentChartAdmission.admissionNumber}
+            wardInfo={treatmentChartAdmission.wardInfo}
             show={!!treatmentChartAdmission}
             onHide={() => setTreatmentChartAdmission(null)}
             onSuccess={fetchAdmissions}
