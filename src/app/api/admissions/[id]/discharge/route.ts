@@ -69,6 +69,21 @@ export async function POST(
           .populate('dischargedBy', 'firstName lastName email role')
           .populate('branchId', 'name address city state');
 
+        // Try to find the visit linked to the admission first
+        let visit: any = null;
+        if (admission.visitId) {
+          visit = await PatientVisit.findById(admission.visitId);
+        }
+        if (!visit && admission.patientId) {
+          visit = await PatientVisit.findOne({
+            patient: admission.patientId,
+            branchId: admission.branchId,
+            status: { $ne: 'completed' }
+          })
+            .sort({ createdAt: -1 })
+            .limit(1);
+        }
+
         // Handle Take-Home Medications if provided by doctor
         const takeHomeMeds = Array.isArray(body.takeHomeMedications) ? body.takeHomeMedications : [];
         let createdPrescription = null;
@@ -98,25 +113,6 @@ export async function POST(
           });
         }
 
-        // Route patient to pharmacy (if take-home drugs added) or billing for payment when discharged
-        let visit = null;
-        
-        // Try to find the visit linked to the admission
-        if (admission.visitId) {
-          visit = await PatientVisit.findById(admission.visitId);
-        }
-        
-        // If no visit linked, try to find the most recent visit for this patient
-        if (!visit && admission.patientId) {
-          visit = await PatientVisit.findOne({
-            patient: admission.patientId,
-            branchId: admission.branchId,
-            status: { $ne: 'completed' }
-          })
-            .sort({ createdAt: -1 })
-            .limit(1);
-        }
-        
         // Route to pharmacy or billing if visit exists and is not already completed
         if (visit && visit.status !== 'completed') {
           const targetStage = takeHomeMeds.length > 0 ? 'pharmacy' : 'billing';
