@@ -69,7 +69,36 @@ export async function POST(
           .populate('dischargedBy', 'firstName lastName email role')
           .populate('branchId', 'name address city state');
 
-        // Route patient to billing for payment when discharged
+        // Handle Take-Home Medications if provided by doctor
+        const takeHomeMeds = Array.isArray(body.takeHomeMedications) ? body.takeHomeMedications : [];
+        let createdPrescription = null;
+
+        if (takeHomeMeds.length > 0) {
+          const Prescription = (await import('@/models/Prescription')).default;
+          const count = await Prescription.countDocuments();
+          const rxNumber = `RX-TH${String(count + 1).padStart(6, '0')}`;
+
+          createdPrescription = await Prescription.create({
+            prescriptionNumber: rxNumber,
+            patient: admission.patientId,
+            doctor: session.user.id,
+            visit: visit ? visit._id : admission.visitId,
+            branchId: admission.branchId,
+            medications: takeHomeMeds.map((m: any) => ({
+              name: m.name || m.productName || 'Medication',
+              dosage: m.dosage || 'As directed',
+              frequency: m.frequency || 'Daily',
+              duration: m.duration || '5 days',
+              quantity: Number(m.quantity) || 1,
+              instructions: m.instructions || 'Discharge Take-Home Medication'
+            })),
+            diagnosis: body.dischargeSummary || 'Admission Discharge Take-Home Prescription',
+            notes: 'Discharge Take-Home Prescription',
+            status: 'active'
+          });
+        }
+
+        // Route patient to pharmacy (if take-home drugs added) or billing for payment when discharged
         let visit = null;
         
         // Try to find the visit linked to the admission
@@ -88,8 +117,10 @@ export async function POST(
             .limit(1);
         }
         
-        // Route to billing if visit exists and is not already completed
+        // Route to pharmacy or billing if visit exists and is not already completed
         if (visit && visit.status !== 'completed') {
+          const targetStage = takeHomeMeds.length > 0 ? 'pharmacy' : 'billing';
+          
           // Get current stage field name
           const getStageFieldName = (stage: string): string => {
             const stageMap: Record<string, string> = {
@@ -106,41 +137,29 @@ export async function POST(
 
           const currentStage = visit.currentStage;
           const currentStageField = getStageFieldName(currentStage);
-          
-          // Only route to billing if not already at billing or completed
-          if (currentStage !== 'billing' && currentStage !== 'completed') {
-              // Update visit to route to billing
-              const updateData: any = {
-                currentStage: 'billing',
-                status: 'in_progress', // Keep in progress so billing can process
-                // Clock out from current stage
-                [`stages.${currentStageField}.clockedOutBy`]: session.user.id,
-                [`stages.${currentStageField}.clockedOutAt`]: new Date(),
-                [`stages.${currentStageField}.notes`]: `Patient discharged - routed to billing for payment`,
-                // Clear billing stage data to allow fresh clock-in
-                'stages.billing.clockedInAt': null,
-                'stages.billing.clockedInBy': null,
-                'stages.billing.clockedOutAt': null,
-                'stages.billing.clockedOutBy': null,
-              };
+          const targetStageField = getStageFieldName(targetStage);
 
-              // Update the visit to route to billing
+          const stageNoteMessage = targetStage === 'pharmacy'
+            ? 'Patient discharged - take-home prescription sent to pharmacy queue for dispensing'
+            : 'Patient discharged - routed to billing for payment';
+          
+          // Only route if not already at target stage
+          if (currentStage !== targetStage && currentStage !== 'completed') {
               const visitId = visit._id.toString();
               
-              // Direct update using updateOne for reliability
               const updateResult = await PatientVisit.updateOne(
                 { _id: visitId },
                 { 
                   $set: {
-                    currentStage: 'billing',
+                    currentStage: targetStage,
                     status: 'in_progress',
                     [`stages.${currentStageField}.clockedOutBy`]: session.user.id,
                     [`stages.${currentStageField}.clockedOutAt`]: new Date(),
-                    [`stages.${currentStageField}.notes`]: `Patient discharged - routed to billing for payment`,
-                    'stages.billing.clockedInAt': null,
-                    'stages.billing.clockedInBy': null,
-                    'stages.billing.clockedOutAt': null,
-                    'stages.billing.clockedOutBy': null,
+                    [`stages.${currentStageField}.notes`]: stageNoteMessage,
+                    [`stages.${targetStageField}.clockedInAt`]: null,
+                    [`stages.${targetStageField}.clockedInBy`]: null,
+                    [`stages.${targetStageField}.clockedOutAt`]: null,
+                    [`stages.${targetStageField}.clockedOutBy`]: null,
                   }
                 }
               );

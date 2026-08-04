@@ -1,8 +1,33 @@
-"use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { apiClient } from "@/lib/services/api-client";
 import { toast } from "react-toastify";
 import CommonDatePicker from "@/core/common-components/common-date-picker/commonDatePicker";
+import CreatableSelect from "react-select/creatable";
+
+interface TakeHomeMedication {
+  name: string;
+  dosage: string;
+  frequency: string;
+  duration: string;
+  quantity: number;
+  instructions?: string;
+}
+
+interface PharmacyProduct {
+  _id: string;
+  productName: string;
+  genericName?: string;
+  price: number;
+  stock: number;
+}
+
+interface TreatmentOption {
+  value: string;
+  label: string;
+  isPharmacy: boolean;
+  pharmacyItem?: PharmacyProduct;
+  __isNew__?: boolean;
+}
 
 interface DischargeModalProps {
   admissionId: string;
@@ -22,6 +47,65 @@ const DischargeModal = ({ admissionId, patientName, onSuccess }: DischargeModalP
     transferToBilling: true // Default to true
   });
 
+  const [takeHomeMedications, setTakeHomeMedications] = useState<TakeHomeMedication[]>([]);
+  const [medForm, setMedForm] = useState({
+    name: "",
+    dosage: "500mg",
+    frequency: "TDS",
+    duration: "5 days",
+    quantity: 1,
+    instructions: "Take after meals"
+  });
+  const [pharmacyOptions, setPharmacyOptions] = useState<TreatmentOption[]>([]);
+  const [pharmacyLoading, setPharmacyLoading] = useState(false);
+  const [selectedTreatment, setSelectedTreatment] = useState<TreatmentOption | null>(null);
+
+  const searchPharmacy = useCallback(async (inputValue: string) => {
+    if (!inputValue || inputValue.length < 2) {
+      setPharmacyOptions([]);
+      return;
+    }
+    setPharmacyLoading(true);
+    try {
+      const response = await apiClient.get<{ products: PharmacyProduct[] }>(
+        `/api/pharmacy/search?search=${encodeURIComponent(inputValue)}`
+      );
+      const options: TreatmentOption[] = (response.products || []).map(product => ({
+        value: product._id,
+        label: `${product.productName}${product.genericName ? ` (${product.genericName})` : ''} - ₦${product.price.toLocaleString()}`,
+        isPharmacy: true,
+        pharmacyItem: product
+      }));
+      setPharmacyOptions(options);
+    } catch (error) {
+      console.error("Pharmacy search error:", error);
+    } finally {
+      setPharmacyLoading(false);
+    }
+  }, []);
+
+  const handleAddMedication = () => {
+    if (!medForm.name) {
+      toast.error("Please enter or select a medication name");
+      return;
+    }
+    setTakeHomeMedications(prev => [...prev, { ...medForm }]);
+    setMedForm({
+      name: "",
+      dosage: "500mg",
+      frequency: "TDS",
+      duration: "5 days",
+      quantity: 1,
+      instructions: "Take after meals"
+    });
+    setSelectedTreatment(null);
+    toast.success("Take-home drug added to discharge prescription list");
+  };
+
+  const handleRemoveMedication = (index: number) => {
+    setTakeHomeMedications(prev => prev.filter((_, i) => i !== index));
+  };
+
   const resetForm = () => {
     setFormData({
       dischargeDate: new Date().toISOString().split('T')[0],
@@ -29,6 +113,16 @@ const DischargeModal = ({ admissionId, patientName, onSuccess }: DischargeModalP
       dischargeNotes: "",
       transferToBilling: true
     });
+    setTakeHomeMedications([]);
+    setMedForm({
+      name: "",
+      dosage: "500mg",
+      frequency: "TDS",
+      duration: "5 days",
+      quantity: 1,
+      instructions: "Take after meals"
+    });
+    setSelectedTreatment(null);
   };
 
   useEffect(() => {
@@ -340,9 +434,12 @@ const DischargeModal = ({ admissionId, patientName, onSuccess }: DischargeModalP
       await apiClient.post(`/api/admissions/${admissionId}/discharge`, {
         dischargeDate: formData.dischargeDate,
         dischargeSummary: formData.dischargeSummary,
-        dischargeNotes: formData.dischargeNotes
+        dischargeNotes: formData.dischargeNotes,
+        takeHomeMedications: takeHomeMedications
       }, {
-        successMessage: "Patient discharged successfully"
+        successMessage: takeHomeMedications.length > 0 
+          ? "Patient discharged & take-home prescription sent to Pharmacy queue!" 
+          : "Patient discharged successfully"
       });
 
       onSuccess();
@@ -450,6 +547,145 @@ const DischargeModal = ({ admissionId, patientName, onSuccess }: DischargeModalP
                   rows={3}
                   placeholder="Enter discharge notes"
                 />
+              </div>
+
+              {/* Take-Home Medications Section */}
+              <div className="card border mb-3 bg-light">
+                <div className="card-header bg-white py-2 d-flex justify-content-between align-items-center">
+                  <h6 className="mb-0 fw-bold text-primary">
+                    <i className="ti ti-pill me-1 text-success" />
+                    Discharge Take-Home Medications ({takeHomeMedications.length})
+                  </h6>
+                  <small className="text-muted">Sent to Pharmacy before Billing</small>
+                </div>
+                <div className="card-body">
+                  <div className="row g-2 mb-3">
+                    <div className="col-12">
+                      <label className="form-label small fw-semibold">Medication Name</label>
+                      <CreatableSelect
+                        isClearable
+                        isLoading={pharmacyLoading}
+                        options={pharmacyOptions}
+                        value={selectedTreatment}
+                        onChange={(option: any) => {
+                          setSelectedTreatment(option);
+                          if (!option) {
+                            setMedForm(prev => ({ ...prev, name: "" }));
+                          } else if (option.__isNew__) {
+                            setMedForm(prev => ({ ...prev, name: option.value }));
+                          } else if (option.isPharmacy && option.pharmacyItem) {
+                            setMedForm(prev => ({ ...prev, name: option.pharmacyItem.productName }));
+                          }
+                        }}
+                        onInputChange={(inputValue, { action }) => {
+                          if (action === 'input-change') searchPharmacy(inputValue);
+                        }}
+                        placeholder="Search pharmacy inventory or type drug name..."
+                        formatCreateLabel={(val) => `Add custom: "${val}"`}
+                      />
+                    </div>
+                    <div className="col-6 col-md-3">
+                      <label className="form-label small fw-semibold">Dosage</label>
+                      <input
+                        type="text"
+                        className="form-control form-control-sm"
+                        placeholder="e.g. 500mg"
+                        value={medForm.dosage}
+                        onChange={e => setMedForm({ ...medForm, dosage: e.target.value })}
+                      />
+                    </div>
+                    <div className="col-6 col-md-3">
+                      <label className="form-label small fw-semibold">Frequency</label>
+                      <select
+                        className="form-select form-select-sm"
+                        value={medForm.frequency}
+                        onChange={e => setMedForm({ ...medForm, frequency: e.target.value })}
+                      >
+                        <option value="TDS">TDS (3x daily)</option>
+                        <option value="BD">BD (2x daily)</option>
+                        <option value="OD">OD (1x daily)</option>
+                        <option value="QDS">QDS (4x daily)</option>
+                        <option value="PRN">PRN (As needed)</option>
+                      </select>
+                    </div>
+                    <div className="col-6 col-md-3">
+                      <label className="form-label small fw-semibold">Duration</label>
+                      <input
+                        type="text"
+                        className="form-control form-control-sm"
+                        placeholder="e.g. 5 days"
+                        value={medForm.duration}
+                        onChange={e => setMedForm({ ...medForm, duration: e.target.value })}
+                      />
+                    </div>
+                    <div className="col-6 col-md-3">
+                      <label className="form-label small fw-semibold">Qty (Units)</label>
+                      <input
+                        type="number"
+                        min="1"
+                        className="form-control form-control-sm"
+                        value={medForm.quantity}
+                        onChange={e => setMedForm({ ...medForm, quantity: Number(e.target.value) || 1 })}
+                      />
+                    </div>
+                    <div className="col-12">
+                      <label className="form-label small fw-semibold">Instructions</label>
+                      <input
+                        type="text"
+                        className="form-control form-control-sm"
+                        placeholder="e.g. Take after meals..."
+                        value={medForm.instructions}
+                        onChange={e => setMedForm({ ...medForm, instructions: e.target.value })}
+                      />
+                    </div>
+                    <div className="col-12 text-end mt-2">
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm px-3"
+                        onClick={handleAddMedication}
+                      >
+                        <i className="ti ti-plus me-1" /> Add Take-Home Drug
+                      </button>
+                    </div>
+                  </div>
+
+                  {takeHomeMedications.length > 0 && (
+                    <div className="table-responsive bg-white rounded border">
+                      <table className="table table-sm table-hover mb-0 align-middle">
+                        <thead className="table-light">
+                          <tr>
+                            <th>Medication</th>
+                            <th>Dose</th>
+                            <th>Freq</th>
+                            <th>Duration</th>
+                            <th>Qty</th>
+                            <th>Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {takeHomeMedications.map((med, idx) => (
+                            <tr key={idx}>
+                              <td className="fw-bold text-dark">{med.name}</td>
+                              <td>{med.dosage}</td>
+                              <td>{med.frequency}</td>
+                              <td>{med.duration}</td>
+                              <td>{med.quantity}</td>
+                              <td>
+                                <button
+                                  type="button"
+                                  className="btn btn-link text-danger p-0"
+                                  onClick={() => handleRemoveMedication(idx)}
+                                >
+                                  <i className="ti ti-trash" />
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="mb-3">
