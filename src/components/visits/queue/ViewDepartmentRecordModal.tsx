@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from 'react';
 import { Modal } from 'react-bootstrap';
+import { useSession } from 'next-auth/react';
 import { apiClient } from '@/lib/services/api-client';
 import { formatDistanceToNow, format } from 'date-fns';
 import { PatientInsuranceBanner } from '@/components/common/PatientInsuranceBanner';
@@ -104,6 +105,9 @@ export default function ViewDepartmentRecordModal({
   show,
   onHide,
 }: ViewDepartmentRecordModalProps) {
+  const { data: session } = useSession();
+  const isBillingUser = session?.user?.role === 'BILLING';
+
   const [loading, setLoading] = useState(false);
   const [visitData, setVisitData] = useState<VisitData | null>(null);
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
@@ -436,28 +440,37 @@ export default function ViewDepartmentRecordModal({
                   </div>
                   {test.result ? (
                     <div className="mt-2 ps-3 border-start border-primary border-3">
-                      <div className="mb-1">
-                        <strong className="text-success">Result:</strong> 
-                        <span className="ms-2 fs-5" style={{ whiteSpace: 'pre-line' }}>{test.result.findings}</span>
-                      </div>
-                      {test.result.normalRange && (
-                        <div className="text-muted small mb-1" style={{ whiteSpace: 'pre-line' }}>
-                          <i className="ti ti-chart-line me-1"></i>
-                          Normal Range: {test.result.normalRange}
+                      {isBillingUser ? (
+                        <div className="text-muted small fst-italic py-1">
+                          <i className="ti ti-shield-lock me-1 text-warning"></i>
+                          Clinical test findings hidden for Billing staff. Billing displays test pricing only.
                         </div>
-                      )}
-                      {test.result.remarks && (
-                        <div className="mb-1">
-                          <strong>Interpretation:</strong> 
-                          <span className="ms-2" style={{ whiteSpace: 'pre-line' }}>{test.result.remarks}</span>
-                        </div>
-                      )}
-                      {test.result.performedBy && (
-                        <div className="text-muted small mt-2">
-                          <i className="ti ti-user-check me-1"></i>
-                          Performed by: {getStaffName(test.result.performedBy)}
-                          {test.result.completedAt && ` on ${formatDateTime(test.result.completedAt)}`}
-                        </div>
+                      ) : (
+                        <>
+                          <div className="mb-1">
+                            <strong className="text-success">Result:</strong> 
+                            <span className="ms-2 fs-5" style={{ whiteSpace: 'pre-line' }}>{test.result.findings}</span>
+                          </div>
+                          {test.result.normalRange && (
+                            <div className="text-muted small mb-1" style={{ whiteSpace: 'pre-line' }}>
+                              <i className="ti ti-chart-line me-1"></i>
+                              Normal Range: {test.result.normalRange}
+                            </div>
+                          )}
+                          {test.result.remarks && (
+                            <div className="mb-1">
+                              <strong>Interpretation:</strong> 
+                              <span className="ms-2" style={{ whiteSpace: 'pre-line' }}>{test.result.remarks}</span>
+                            </div>
+                          )}
+                          {test.result.performedBy && (
+                            <div className="text-muted small mt-2">
+                              <i className="ti ti-user-check me-1"></i>
+                              Performed by: {getStaffName(test.result.performedBy)}
+                              {test.result.completedAt && ` on ${formatDateTime(test.result.completedAt)}`}
+                            </div>
+                          )}
+                        </>
                       )}
                     </div>
                   ) : (
@@ -537,17 +550,26 @@ export default function ViewDepartmentRecordModal({
                   </div>
                   {test.result && (
                     <div className="mt-2">
-                      <div style={{ whiteSpace: 'pre-line' }}><strong>Result:</strong> {test.result.findings}</div>
-                      {test.result.normalRange && (
-                        <div className="text-muted small" style={{ whiteSpace: 'pre-line' }}>Normal Range: {test.result.normalRange}</div>
-                      )}
-                      {test.result.remarks && (
-                        <div className="text-muted small" style={{ whiteSpace: 'pre-line' }}>Interpretation: {test.result.remarks}</div>
-                      )}
-                      {test.result.performedBy && (
-                        <div className="text-muted small mt-1">
-                          Performed by: {getStaffName(test.result.performedBy)}
+                      {isBillingUser ? (
+                        <div className="text-muted small fst-italic py-1">
+                          <i className="ti ti-shield-lock me-1 text-warning"></i>
+                          Clinical test findings hidden for Billing staff. Billing displays test pricing only.
                         </div>
+                      ) : (
+                        <>
+                          <div style={{ whiteSpace: 'pre-line' }}><strong>Result:</strong> {test.result.findings}</div>
+                          {test.result.normalRange && (
+                            <div className="text-muted small" style={{ whiteSpace: 'pre-line' }}>Normal Range: {test.result.normalRange}</div>
+                          )}
+                          {test.result.remarks && (
+                            <div className="text-muted small" style={{ whiteSpace: 'pre-line' }}>Interpretation: {test.result.remarks}</div>
+                          )}
+                          {test.result.performedBy && (
+                            <div className="text-muted small mt-1">
+                              Performed by: {getStaffName(test.result.performedBy)}
+                            </div>
+                          )}
+                        </>
                       )}
                     </div>
                   )}

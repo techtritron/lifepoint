@@ -81,6 +81,16 @@ export async function GET(
           .lean()
       ]);
 
+      if (session.user.role === UserRole.BILLING) {
+        labTests.forEach((test: any) => {
+          if (test.result) {
+            delete test.result.findings;
+            delete test.result.normalRange;
+            delete test.result.remarks;
+          }
+        });
+      }
+
       return NextResponse.json({
         visit,
         labTests,
