@@ -84,6 +84,7 @@ export default function BillingClockInModal({
   const [loading, setLoading] = useState(false);
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [loadingInvoice, setLoadingInvoice] = useState(false);
+  const [invoiceError, setInvoiceError] = useState<string | null>(null);
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('CASH');
   const [notes, setNotes] = useState('');
@@ -140,25 +141,43 @@ export default function BillingClockInModal({
 
   const fetchOrGenerateInvoice = async () => {
     setLoadingInvoice(true);
+    setInvoiceError(null);
     try {
-      const checkResponse = await apiClient.get<{ invoice: Invoice | null }>(`/api/billing/generate-from-visit?visitId=${visit._id}`);
+      // Step 1: Check for existing invoice
+      let invoiceData: Invoice | null = null;
+      try {
+        const checkResponse = await apiClient.get<{ invoice: Invoice | null }>(
+          `/api/billing/generate-from-visit?visitId=${visit._id}`,
+          { showErrorToast: false }
+        );
+        invoiceData = checkResponse.invoice;
+      } catch (checkErr: any) {
+        console.warn('Failed to check existing invoice, will try to generate:', checkErr?.message);
+      }
       
-      let invoiceData = checkResponse.invoice;
-      
+      // Step 2: Generate if none found
       if (!invoiceData) {
         console.log('No existing invoice found, generating new invoice...');
-        const generateResponse = await apiClient.post<{ invoice: Invoice }>(
-          '/api/billing/generate-from-visit',
-          { visitId: visit._id }
-        );
-        invoiceData = generateResponse.invoice;
+        try {
+          const generateResponse = await apiClient.post<{ invoice: Invoice }>(
+            '/api/billing/generate-from-visit',
+            { visitId: visit._id },
+            { showErrorToast: false, showSuccessToast: false }
+          );
+          invoiceData = generateResponse.invoice;
+        } catch (genErr: any) {
+          console.error('Failed to generate invoice:', genErr?.message);
+          const errMsg = genErr?.message || genErr?.data?.error || 'Could not generate invoice';
+          throw new Error(errMsg);
+        }
       }
       
       if (!invoiceData) {
-        throw new Error('Failed to load or generate invoice');
+        throw new Error('No invoice data returned from server. The visit may not have billable items.');
       }
       
       setInvoice(invoiceData);
+      setInvoiceError(null);
       // Payment amount will be updated when manually added items change
       const balance = invoiceData.grandTotal - invoiceData.paidAmount;
       setPaymentAmount(balance.toString());
@@ -168,7 +187,9 @@ export default function BillingClockInModal({
       }
     } catch (error: any) {
       console.error('Failed to fetch/generate invoice:', error);
-      toast.error(error.message || 'Failed to load invoice');
+      const errorMsg = error?.message || 'Failed to load invoice. Please try again.';
+      setInvoiceError(errorMsg);
+      toast.error(errorMsg);
       setInvoice(null);
     } finally {
       setLoadingInvoice(false);
@@ -819,7 +840,64 @@ export default function BillingClockInModal({
             </>
           ) : (
             <div className="alert alert-danger">
-              Failed to load invoice. Please try again.
+              <h6 className="alert-heading">
+                <i className="fa fa-exclamation-triangle me-2"></i>
+                Failed to Load Invoice
+              </h6>
+              <p className="mb-3">
+                {invoiceError || 'Could not load or generate an invoice for this visit. This may happen if the visit has no billable items (e.g., no consultation, prescriptions, or lab tests).'}
+              </p>
+              <div className="d-flex gap-2">
+                <button
+                  type="button"
+                  className="btn btn-outline-danger btn-sm"
+                  onClick={fetchOrGenerateInvoice}
+                  disabled={loadingInvoice}
+                >
+                  {loadingInvoice ? (
+                    <>
+                      <span className="spinner-border spinner-border-sm me-1"></span>
+                      Retrying...
+                    </>
+                  ) : (
+                    <>
+                      <i className="fa fa-refresh me-1"></i>
+                      Retry Loading Invoice
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary btn-sm"
+                  onClick={async () => {
+                    if (!window.confirm('Skip billing and move patient to completed? This will close the visit without processing payment.')) return;
+                    setLoading(true);
+                    try {
+                      await apiClient.post(
+                        '/api/clocking/handoff',
+                        {
+                          visitId: visit._id,
+                          targetStage: 'returned_to_front_desk',
+                          notes: 'Billing skipped — invoice could not be generated',
+                        },
+                        { successMessage: 'Patient moved to front desk for clock-out', showErrorToast: true }
+                      );
+                      emitClockInEvent(visit._id!, 'billing');
+                      handleClose();
+                      onSuccess();
+                    } catch (skipErr: any) {
+                      console.error('Failed to skip billing:', skipErr);
+                      toast.error(skipErr?.message || 'Failed to skip billing');
+                    } finally {
+                      setLoading(false);
+                    }
+                  }}
+                  disabled={loading}
+                >
+                  <i className="fa fa-forward me-1"></i>
+                  Skip Billing &amp; Send to Front Desk
+                </button>
+              </div>
             </div>
           )}
         </Modal.Body>

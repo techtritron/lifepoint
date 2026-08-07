@@ -97,12 +97,21 @@ export async function generateInvoiceFromVisit(
     throw new Error('Cannot generate invoice for cancelled visit');
   }
 
-  const patient = await Patient.findById(visit.patient);
+  const patientId = typeof visit.patient === 'object' && visit.patient?._id 
+    ? visit.patient._id 
+    : visit.patient;
+  const patient = await Patient.findById(patientId);
   if (!patient) {
     throw new Error('Patient not found');
   }
 
-  const branchId = typeof visit.branchId === 'string' ? visit.branchId : visit.branchId._id.toString();
+  const branchId = typeof visit.branchId === 'object' && visit.branchId?._id
+    ? visit.branchId._id.toString()
+    : (typeof visit.branchId === 'string' ? visit.branchId : visit.branchId?.toString());
+  
+  if (!branchId) {
+    throw new Error('Visit has no branch assigned');
+  }
   
   const servicePricing = await getServicePricing(branchId);
   const finalPricing = { ...servicePricing, ...pricing };

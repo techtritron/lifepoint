@@ -86,7 +86,7 @@ const InvoiceSchema = new Schema<IInvoice>({
   },
   encounterId: { 
     type: Schema.Types.ObjectId, 
-    ref: 'Encounter',
+    ref: 'PatientVisit',
     unique: true,
     sparse: true
   },

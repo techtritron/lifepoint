@@ -47,14 +47,35 @@ export default function PrintReceiptModal({
     setLoading(true);
     try {
       // 1. Fetch Invoice
-      const invoiceResponse = await apiClient.get<{ invoice: any }>(
-        `/api/billing/generate-from-visit?visitId=${visit._id}`,
-        { showErrorToast: false }
-      );
+      let invoiceData = null;
       
-      const invoiceData = invoiceResponse.invoice;
+      // Try GET first
+      try {
+        const invoiceResponse = await apiClient.get<{ invoice: any }>(
+          `/api/billing/generate-from-visit?visitId=${visit._id}`,
+          { showErrorToast: false }
+        );
+        invoiceData = invoiceResponse.invoice;
+      } catch (getErr: any) {
+        console.warn('Failed to check existing invoice for print:', getErr?.message);
+      }
+      
+      // If no invoice found, try to generate one
       if (!invoiceData) {
-        toast.error('No invoice found for this visit');
+        try {
+          const genResponse = await apiClient.post<{ invoice: any }>(
+            '/api/billing/generate-from-visit',
+            { visitId: visit._id },
+            { showErrorToast: false, showSuccessToast: false }
+          );
+          invoiceData = genResponse.invoice;
+        } catch (genErr: any) {
+          console.warn('Failed to generate invoice for print:', genErr?.message);
+        }
+      }
+
+      if (!invoiceData) {
+        toast.error('No invoice found for this visit. The visit may not have billable items.');
         setLoading(false);
         return;
       }
@@ -79,8 +100,7 @@ export default function PrintReceiptModal({
       }
     } catch (error: any) {
       console.error('Failed to load billing information:', error);
-      toast.error('No billing records or invoice generated for this visit yet.');
-      onHide();
+      toast.error('Failed to load billing records. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -193,7 +213,25 @@ export default function PrintReceiptModal({
         ) : (
           <div className="text-center py-4 text-danger">
             <i className="ti ti-alert-triangle fs-2"></i>
-            <p className="mt-2 mb-0">Failed to load billing records. Please try again.</p>
+            <p className="mt-2 mb-3">Failed to load billing records. Please try again.</p>
+            <button
+              type="button"
+              className="btn btn-outline-danger btn-sm"
+              onClick={fetchInvoiceAndPayments}
+              disabled={loading}
+            >
+              {loading ? (
+                <>
+                  <span className="spinner-border spinner-border-sm me-1"></span>
+                  Retrying...
+                </>
+              ) : (
+                <>
+                  <i className="ti ti-refresh me-1"></i>
+                  Retry
+                </>
+              )}
+            </button>
           </div>
         )}
       </Modal.Body>
