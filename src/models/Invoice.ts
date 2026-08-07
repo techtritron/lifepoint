@@ -159,8 +159,17 @@ InvoiceSchema.pre('save', async function(next) {
     const randomSuffix = crypto.randomBytes(4).toString('hex').toUpperCase();
     this.invoiceNumber = `INV-${timestamp}-${randomSuffix}`;
   }
+
+  const grandTotal = Number(this.grandTotal) || 0;
+  const paidAmount = Number(this.paidAmount) || 0;
+  let balance = grandTotal - paidAmount;
+  if (isNaN(balance)) {
+    balance = 0;
+  }
   
-  this.balance = this.grandTotal - this.paidAmount;
+  this.grandTotal = grandTotal;
+  this.paidAmount = paidAmount;
+  this.balance = balance;
   
   if (this.balance === 0) {
     this.status = InvoiceStatus.PAID;

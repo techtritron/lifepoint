@@ -114,18 +114,40 @@ export async function generateInvoiceFromVisit(
   }
   
   const servicePricing = await getServicePricing(branchId);
-  const finalPricing = { ...servicePricing, ...pricing };
+
+  // Clean pricing options to prevent undefined or NaN values from overriding defaults
+  const cleanPricing: Partial<ServicePricing> = {};
+  if (typeof pricing?.consultation === 'number' && !isNaN(pricing.consultation)) {
+    cleanPricing.consultation = pricing.consultation;
+  }
+  if (typeof pricing?.labTestBase === 'number' && !isNaN(pricing.labTestBase)) {
+    cleanPricing.labTestBase = pricing.labTestBase;
+  }
+  if (typeof pricing?.pharmacyMarkup === 'number' && !isNaN(pricing.pharmacyMarkup)) {
+    cleanPricing.pharmacyMarkup = pricing.pharmacyMarkup;
+  }
+
+  const finalPricing: ServicePricing = {
+    consultation: cleanPricing.consultation ?? servicePricing.consultation ?? DEFAULT_PRICING.consultation,
+    labTestBase: cleanPricing.labTestBase ?? servicePricing.labTestBase ?? DEFAULT_PRICING.labTestBase,
+    pharmacyMarkup: cleanPricing.pharmacyMarkup ?? servicePricing.pharmacyMarkup ?? DEFAULT_PRICING.pharmacyMarkup,
+  };
 
   const items: IInvoiceItem[] = [];
 
   if (visit.stages?.doctor?.clockedInAt) {
-    const consultationPrice = await getServicePrice(branchId, 'consultation', 'consultation') || finalPricing.consultation;
+    const fetchedPrice = await getServicePrice(branchId, 'consultation', 'consultation');
+    const consultationPrice = (typeof fetchedPrice === 'number' && !isNaN(fetchedPrice))
+      ? fetchedPrice
+      : finalPricing.consultation;
     
+    const validPrice = Math.max(0, Number(consultationPrice) || 0);
+
     items.push({
       description: 'Consultation Fee',
       quantity: 1,
-      unitPrice: consultationPrice,
-      total: consultationPrice
+      unitPrice: validPrice,
+      total: validPrice
     });
   }
 
@@ -141,14 +163,16 @@ export async function generateInvoiceFromVisit(
         productName: { $regex: new RegExp(med.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') },
       });
       
-      const unitPrice = pharmacyItem?.price || 1000;
-      const quantity = med.quantity || 1;
-      const total = unitPrice * quantity * finalPricing.pharmacyMarkup;
+      const rawUnitPrice = pharmacyItem?.price ?? 1000;
+      const unitPrice = Math.max(0, Number(rawUnitPrice) || 1000);
+      const quantity = Math.max(1, Number(med.quantity) || 1);
+      const markup = Math.max(1, Number(finalPricing.pharmacyMarkup) || 1.2);
+      const total = unitPrice * quantity * markup;
 
       items.push({
-        description: `${med.name} - ${med.dosage} (${med.duration})`,
+        description: `${med.name} - ${med.dosage || ''} (${med.duration || ''})`.trim(),
         quantity,
-        unitPrice: Math.round(unitPrice * finalPricing.pharmacyMarkup),
+        unitPrice: Math.round(unitPrice * markup),
         total: Math.round(total)
       });
     }
@@ -159,20 +183,26 @@ export async function generateInvoiceFromVisit(
     let labTestPrice = finalPricing.labTestBase;
     
     // First, try to get price from the linked ServiceCharge
-    if (labTest.serviceCharge && typeof labTest.serviceCharge === 'object' && 'price' in labTest.serviceCharge) {
+    if (labTest.serviceCharge && typeof labTest.serviceCharge === 'object' && 'price' in labTest.serviceCharge && typeof labTest.serviceCharge.price === 'number' && !isNaN(labTest.serviceCharge.price)) {
       labTestPrice = labTest.serviceCharge.price;
     } else {
       // Fallback to searching by name or category
-      labTestPrice = await getServicePrice(branchId, 'laboratory', labTest.testName) || 
-                     await getServicePrice(branchId, 'laboratory', labTest.testCategory) ||
-                     finalPricing.labTestBase;
+      const fetchedPrice = (await getServicePrice(branchId, 'laboratory', labTest.testName)) || 
+                           (await getServicePrice(branchId, 'laboratory', labTest.testCategory));
+      if (typeof fetchedPrice === 'number' && !isNaN(fetchedPrice)) {
+        labTestPrice = fetchedPrice;
+      } else {
+        labTestPrice = finalPricing.labTestBase;
+      }
     }
     
+    const validPrice = Math.max(0, Number(labTestPrice) || 0);
+
     items.push({
       description: `Lab Test: ${labTest.testName}`,
       quantity: 1,
-      unitPrice: labTestPrice,
-      total: labTestPrice
+      unitPrice: validPrice,
+      total: validPrice
     });
   }
 
@@ -180,10 +210,12 @@ export async function generateInvoiceFromVisit(
     throw new Error('No billable items found for this visit');
   }
 
-  const subtotal = items.reduce((sum, item) => sum + item.total, 0);
-  const tax = Math.round(subtotal * 0.075);
+  const subtotal = items.reduce((sum, item) => sum + (Number(item.total) || 0), 0);
+  const tax = Math.round((Number(subtotal) || 0) * 0.075);
   const discount = 0;
-  const grandTotal = subtotal + tax - discount;
+  const grandTotal = Math.max(0, (Number(subtotal) || 0) + (Number(tax) || 0) - (Number(discount) || 0));
+  const paidAmount = 0;
+  const balance = Math.max(0, grandTotal - paidAmount);
 
   let insuranceClaim = undefined;
   if (patient.insurance && patient.insurance.provider) {
@@ -211,8 +243,8 @@ export async function generateInvoiceFromVisit(
     discount,
     grandTotal,
     status: InvoiceStatus.PENDING,
-    paidAmount: 0,
-    balance: grandTotal,
+    paidAmount,
+    balance,
     insuranceClaim,
     generatedBy: new mongoose.Types.ObjectId(generatedBy)
   };
@@ -241,6 +273,33 @@ export async function checkExistingInvoice(visitId: string): Promise<any | null>
     .populate('branchId', 'name address city state')
     .populate('generatedBy', 'firstName lastName email');
   
+  if (invoice) {
+    let needsSave = false;
+    if (isNaN(invoice.subtotal) || invoice.subtotal == null) {
+      invoice.subtotal = (invoice.items || []).reduce((sum: number, item: any) => sum + (Number(item.total) || 0), 0);
+      needsSave = true;
+    }
+    if (isNaN(invoice.tax) || invoice.tax == null) {
+      invoice.tax = Math.round((Number(invoice.subtotal) || 0) * 0.075);
+      needsSave = true;
+    }
+    if (isNaN(invoice.grandTotal) || invoice.grandTotal == null) {
+      invoice.grandTotal = Math.max(0, (Number(invoice.subtotal) || 0) + (Number(invoice.tax) || 0) - (Number(invoice.discount) || 0));
+      needsSave = true;
+    }
+    if (isNaN(invoice.paidAmount) || invoice.paidAmount == null) {
+      invoice.paidAmount = 0;
+      needsSave = true;
+    }
+    if (isNaN(invoice.balance) || invoice.balance == null) {
+      invoice.balance = Math.max(0, (Number(invoice.grandTotal) || 0) - (Number(invoice.paidAmount) || 0));
+      needsSave = true;
+    }
+    if (needsSave) {
+      await invoice.save();
+    }
+  }
+
   return invoice;
 }
 

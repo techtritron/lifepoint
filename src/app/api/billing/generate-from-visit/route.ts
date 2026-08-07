@@ -40,11 +40,16 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        const pricing = {
-          consultation: body.consultationFee,
-          labTestBase: body.labTestFee,
-          pharmacyMarkup: body.pharmacyMarkup
-        };
+        const pricing: Partial<ServicePricing> = {};
+        if (typeof body.consultationFee === 'number' && !isNaN(body.consultationFee)) {
+          pricing.consultation = body.consultationFee;
+        }
+        if (typeof body.labTestFee === 'number' && !isNaN(body.labTestFee)) {
+          pricing.labTestBase = body.labTestFee;
+        }
+        if (typeof body.pharmacyMarkup === 'number' && !isNaN(body.pharmacyMarkup)) {
+          pricing.pharmacyMarkup = body.pharmacyMarkup;
+        }
 
         console.log('[Generate Invoice] Generating invoice with pricing:', pricing);
         const invoice = await generateInvoiceFromVisit(
