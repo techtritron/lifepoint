@@ -8,7 +8,7 @@ import Pharmacy from '@/models/Pharmacy';
 import Patient from '@/models/Patient';
 import ServiceCharge from '@/models/ServiceCharge';
 
-interface ServicePricing {
+export interface ServicePricing {
   consultation: number;
   labTestBase: number;
   pharmacyMarkup: number;

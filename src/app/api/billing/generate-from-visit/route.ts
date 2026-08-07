@@ -3,7 +3,8 @@ import dbConnect from '@/lib/dbConnect';
 import { checkRole, UserRole } from '@/lib/middleware/auth';
 import { 
   generateInvoiceFromVisit, 
-  checkExistingInvoice 
+  checkExistingInvoice,
+  type ServicePricing
 } from '@/lib/services/invoiceService';
 
 export async function POST(req: NextRequest) {
