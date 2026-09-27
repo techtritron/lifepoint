@@ -106,7 +106,8 @@ export default function ViewDepartmentRecordModal({
   onHide,
 }: ViewDepartmentRecordModalProps) {
   const { data: session } = useSession();
-  const isBillingUser = session?.user?.role === 'BILLING';
+  const userRole = (session?.user?.role || '').toString().toUpperCase();
+  const isBillingUser = userRole === 'BILLING' || userRole === 'ACCOUNTING';
 
   const [loading, setLoading] = useState(false);
   const [visitData, setVisitData] = useState<VisitData | null>(null);

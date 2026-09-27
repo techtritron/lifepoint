@@ -81,7 +81,8 @@ export async function GET(
           .lean()
       ]);
 
-      if (session.user.role === UserRole.BILLING) {
+      const roleStr = (session.user.role || '').toString().toUpperCase();
+      if (roleStr === 'BILLING' || roleStr === 'ACCOUNTING' || session.user.role === UserRole.BILLING) {
         labTests.forEach((test: any) => {
           if (test.result) {
             delete test.result.findings;
