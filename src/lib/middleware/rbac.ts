@@ -247,6 +247,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, ResourceAction[]> = {
   [UserRole.PHARMACY]: [
     'patient:read',
     'appointment:read',
+    'admission:read',
     'prescription:read',
     'pharmacy:read',
     'pharmacy:create',

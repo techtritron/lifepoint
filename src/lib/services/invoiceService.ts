@@ -179,7 +179,16 @@ export async function generateInvoiceFromVisit(
   }
 
   const labTests = await LabTest.find({ visit: visitId }).populate('serviceCharge');
+  const seenLabTests = new Set<string>();
   for (const labTest of labTests) {
+    const testId = labTest._id.toString();
+    const testKey = `${labTest.testName?.trim().toLowerCase()}_${labTest.testCategory?.trim().toLowerCase()}`;
+    if (seenLabTests.has(testId) || seenLabTests.has(testKey)) {
+      continue;
+    }
+    seenLabTests.add(testId);
+    seenLabTests.add(testKey);
+
     let labTestPrice = finalPricing.labTestBase;
     
     // First, try to get price from the linked ServiceCharge

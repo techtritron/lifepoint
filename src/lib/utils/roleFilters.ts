@@ -99,6 +99,7 @@ export function buildRoleScopedFilters(session: Session): RoleScopedFilter {
         ...baseFilter,
         pharmacyFilter: { branchId, status: { $in: ['pending', 'ready'] } },
         patientFilter: { branchId, isActive: true },
+        admissionFilter: { branchId },
       };
 
     case UserRole.BILLING:
@@ -162,14 +163,14 @@ export function canViewResource(
   // Define resource types that allow queue-wide viewing (no ownership check needed)
   // These are resources that users can view across the branch for operational purposes
   const queueWideViewTypes: Record<UserRole, string[]> = {
-    [UserRole.DOCTOR]: ['patient', 'appointment', 'visit', 'prescription', 'lab', 'diagnosis', 'vital'],
-    [UserRole.NURSE]: ['patient', 'appointment', 'visit', 'vital'],
+    [UserRole.DOCTOR]: ['patient', 'appointment', 'visit', 'prescription', 'lab', 'diagnosis', 'vital', 'admission'],
+    [UserRole.NURSE]: ['patient', 'appointment', 'visit', 'vital', 'admission'],
     [UserRole.LAB]: ['patient', 'lab', 'appointment'],
-    [UserRole.PHARMACY]: ['patient', 'prescription', 'appointment'],
+    [UserRole.PHARMACY]: ['patient', 'prescription', 'appointment', 'admission'],
     [UserRole.BILLING]: ['patient', 'invoice', 'billing', 'appointment', 'visit'],
     [UserRole.ACCOUNTING]: ['patient', 'invoice', 'billing', 'accounting', 'appointment'],
-    [UserRole.FRONT_DESK]: ['patient', 'appointment', 'visit'],
-    [UserRole.MANAGER]: ['patient', 'appointment', 'visit', 'invoice', 'billing', 'accounting'],
+    [UserRole.FRONT_DESK]: ['patient', 'appointment', 'visit', 'admission'],
+    [UserRole.MANAGER]: ['patient', 'appointment', 'visit', 'invoice', 'billing', 'accounting', 'admission'],
     [UserRole.ADMIN]: [],
     [UserRole.PATIENT]: ['patient', 'appointment', 'visit', 'prescription', 'lab', 'invoice', 'billing']
   };

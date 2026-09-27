@@ -427,7 +427,7 @@ const AdmissionsComponent = () => {
                                   <i className="ti ti-logout" />
                                 </button>
                               )}
-                              {admission.status === 'ADMITTED' && (userRole === 'NURSE' || userRole === 'DOCTOR' || userRole === 'ADMIN') && (
+                              {admission.status === 'ADMITTED' && (userRole === 'NURSE' || userRole === 'DOCTOR' || userRole === 'ADMIN' || userRole === 'PHARMACY' || userRole === 'MANAGER') && (
                                 <button
                                   type="button"
                                   className="btn btn-white btn-icon btn-sm rounded-circle"
@@ -435,7 +435,7 @@ const AdmissionsComponent = () => {
                                     e.preventDefault();
                                     handleOpenTreatmentChart(admission);
                                   }}
-                                  title="Treatment Chart"
+                                  title="Treatment Chart & Prescriptions"
                                 >
                                   <i className="ti ti-iv-bag text-primary" />
                                 </button>
