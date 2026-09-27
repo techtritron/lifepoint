@@ -27,6 +27,8 @@ import StaffWorkContext from './StaffWorkContext';
 import TreatmentChart from './TreatmentChart';
 import NursingReport from './NursingReport';
 import InpatientNursingChart from './InpatientNursingChart';
+import Pharmacy from './Pharmacy';
+import PharmacyDispenseLog from './PharmacyDispenseLog';
 import FertilityProfile from './FertilityProfile';
 import FertilityProcedureHistory from './FertilityProcedureHistory';
 import FertilityInvestigationOrder from './FertilityInvestigationOrder';
@@ -49,6 +51,8 @@ export {
   PatientVisit,
   LabTest,
   Prescription,
+  Pharmacy,
+  PharmacyDispenseLog,
   Message,
   WebRTCSignal,
   TelemedicineRtcSignal,
@@ -73,3 +77,4 @@ export {
   FertilityReport,
   FertilityAuditLog,
 };
+

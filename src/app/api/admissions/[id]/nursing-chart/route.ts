@@ -170,8 +170,55 @@ export async function POST(
               unitPrice = pharmacyItem.price;
               const quantity = body.volume ? Number(body.volume) : 1;
               if (pharmacyItem.stock >= quantity) {
+                const stockBefore = pharmacyItem.stock;
                 pharmacyItem.stock -= quantity;
+                const stockAfter = pharmacyItem.stock;
                 await pharmacyItem.save();
+
+                const { recordDispenseLog } = await import('@/lib/services/pharmacyInventoryService');
+                const dispenserName = session.user?.name || 
+                  (session.user?.firstName ? `${session.user.firstName} ${session.user.lastName || ''}`.trim() : undefined);
+
+                // Fetch patient name if available
+                let patientName: string | undefined;
+                let patientCode: string | undefined;
+                try {
+                  const Patient = (await import('@/models/Patient')).default;
+                  const patientDoc = await Patient.findById(admission.patientId).select('firstName lastName patientId');
+                  if (patientDoc) {
+                    patientName = `${patientDoc.firstName || ''} ${patientDoc.lastName || ''}`.trim();
+                    patientCode = patientDoc.patientId;
+                  }
+                } catch (pErr) {
+                  console.error('Error fetching patient for dispense log:', pErr);
+                }
+
+                await recordDispenseLog({
+                  pharmacyId: pharmacyItem._id,
+                  productId: pharmacyItem.productId,
+                  productName: pharmacyItem.productName,
+                  genericName: pharmacyItem.genericName,
+                  category: pharmacyItem.category,
+                  branchId: pharmacyItem.branchId || admission.branchId,
+                  patientId: admission.patientId,
+                  patientName,
+                  patientCode,
+                  admissionId: admission._id,
+                  quantity,
+                  unit: body.unit || pharmacyItem.unit || 'unit',
+                  dosage: body.dosage,
+                  instructions: body.notes,
+                  unitPrice,
+                  totalPrice: (unitPrice || 0) * quantity,
+                  dispenseType: 'inpatient_nursing',
+                  dispensedBy: session.user.id,
+                  dispensedByName: dispenserName,
+                  dispensedByRole: session.user.role || 'nurse',
+                  stockBefore,
+                  stockAfter,
+                  notes: `Inpatient Nursing Admin: ${body.treatmentName || ''} (${body.dosage || ''})`,
+                  dispensedAt: recordDate,
+                });
               }
             }
           }

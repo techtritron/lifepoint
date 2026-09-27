@@ -136,16 +136,50 @@ export async function PUT(
 
           const branchId = existingBranchId;
           if (branchId && existingPrescription.medications?.length) {
+            const populatedRx = await Prescription.findById(id)
+              .populate('patient', 'firstName lastName patientId')
+              .populate('doctor', 'firstName lastName');
+
+            const patientName = populatedRx?.patient
+              ? `${(populatedRx.patient as any).firstName || ''} ${(populatedRx.patient as any).lastName || ''}`.trim()
+              : undefined;
+            const patientCode = (populatedRx?.patient as any)?.patientId;
+            const prescribedByName = populatedRx?.doctor
+              ? `${(populatedRx.doctor as any).firstName || ''} ${(populatedRx.doctor as any).lastName || ''}`.trim()
+              : undefined;
+
+            const dispenserName = session.user?.name || 
+              (session.user?.firstName ? `${session.user.firstName} ${session.user.lastName || ''}`.trim() : undefined);
+
             const { deductStockForMedications } = await import(
               '@/lib/services/pharmacyInventoryService'
             );
             await deductStockForMedications(
-              existingPrescription.medications.map((m: { name: string; quantity?: number }) => ({
+              existingPrescription.medications.map((m: any) => ({
                 name: m.name,
                 quantity: m.quantity,
+                dosage: m.dosage,
+                frequency: m.frequency,
+                duration: m.duration,
+                instructions: m.instructions,
               })),
               branchId,
-              { strict: body.strictInventory !== false }
+              {
+                strict: body.strictInventory !== false,
+                dispensedBy: session.user.id,
+                dispensedByName: dispenserName,
+                dispensedByRole: session.user.role,
+                prescribedBy: existingPrescription.doctor,
+                prescribedByName,
+                patientId: existingPrescription.patient,
+                patientName,
+                patientCode,
+                visitId: existingPrescription.visit,
+                prescriptionId: existingPrescription._id,
+                prescriptionNumber: existingPrescription.prescriptionNumber,
+                dispenseType: 'prescription',
+                notes: body.notes || existingPrescription.notes,
+              }
             );
           }
 

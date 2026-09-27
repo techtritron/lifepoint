@@ -9,13 +9,22 @@ interface PharmacyModalProps {
   product: Pharmacy | null;
   onClose: () => void;
   onSuccess: () => void;
+  onOpenHistory?: (product: Pharmacy) => void;
+  onOpenDispense?: (product: Pharmacy) => void;
 }
 
 interface BranchesResponse {
   branches: Branch[];
 }
 
-const PharmacyModal = ({ type, product, onClose, onSuccess }: PharmacyModalProps) => {
+const PharmacyModal = ({
+  type,
+  product,
+  onClose,
+  onSuccess,
+  onOpenHistory,
+  onOpenDispense,
+}: PharmacyModalProps) => {
   const { data: session } = useSession();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(false);
@@ -345,10 +354,36 @@ const PharmacyModal = ({ type, product, onClose, onSuccess }: PharmacyModalProps
                 </div>
               </div>
             </div>
-            <div className="modal-footer">
+            <div className="modal-footer justify-content-between">
+              <div className="d-flex align-items-center gap-2">
+                {onOpenHistory && (
+                  <button
+                    type="button"
+                    className="btn btn-outline-primary btn-sm d-flex align-items-center gap-1"
+                    onClick={() => {
+                      onClose();
+                      onOpenHistory(product);
+                    }}
+                  >
+                    <i className="ti ti-history" /> Dispense History & Flow
+                  </button>
+                )}
+                {onOpenDispense && (
+                  <button
+                    type="button"
+                    className="btn btn-outline-success btn-sm d-flex align-items-center gap-1"
+                    onClick={() => {
+                      onClose();
+                      onOpenDispense(product);
+                    }}
+                  >
+                    <i className="ti ti-pill" /> Dispense Now
+                  </button>
+                )}
+              </div>
               <button
                 type="button"
-                className="btn btn-outline-light"
+                className="btn btn-outline-secondary btn-sm"
                 onClick={onClose}
               >
                 Close

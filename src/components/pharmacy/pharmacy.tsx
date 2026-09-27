@@ -14,6 +14,8 @@ import { BulkImportResponse, BulkExportRow } from "@/lib/bulk-import/types";
 import { toast } from "react-toastify";
 
 const PharmacyModal = lazy(() => import("./modal/pharmacyModal"));
+const DrugDispenseHistoryModal = lazy(() => import("./modal/DrugDispenseHistoryModal"));
+const DirectDispenseModal = lazy(() => import("./modal/DirectDispenseModal"));
 
 interface PharmacyResponse {
   products: Pharmacy[];
@@ -36,8 +38,9 @@ const PharmacyComponent = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedProduct, setSelectedProduct] = useState<Pharmacy | null>(null);
-  const [modalType, setModalType] = useState<"add" | "edit" | "view" | "delete" | null>(null);
+  const [modalType, setModalType] = useState<"add" | "edit" | "view" | "delete" | "history" | "dispense" | null>(null);
   const [showBulkImportExport, setShowBulkImportExport] = useState(false);
+
 
   const fetchProducts = useCallback(async () => {
     setLoading(true);
@@ -80,7 +83,10 @@ const PharmacyComponent = () => {
     fetchProducts();
   };
 
-  const openModal = (type: "add" | "edit" | "view" | "delete", product?: Pharmacy) => {
+  const openModal = (
+    type: "add" | "edit" | "view" | "delete" | "history" | "dispense",
+    product?: Pharmacy
+  ) => {
     setModalType(type);
     setSelectedProduct(product || null);
   };
@@ -383,11 +389,37 @@ const PharmacyComponent = () => {
                                 href="#"
                                 onClick={(e) => {
                                   e.preventDefault();
+                                  openModal("history", product);
+                                }}
+                                className="btn btn-icon btn-sm btn-light text-primary"
+                                data-bs-toggle="tooltip"
+                                title="Dispense History & Flow"
+                              >
+                                <i className="ti ti-history" />
+                              </Link>
+                              {can('pharmacy:create') && (
+                                <Link
+                                  href="#"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    openModal("dispense", product);
+                                  }}
+                                  className="btn btn-icon btn-sm btn-light text-success"
+                                  data-bs-toggle="tooltip"
+                                  title="Dispense Medication"
+                                >
+                                  <i className="ti ti-pill" />
+                                </Link>
+                              )}
+                              <Link
+                                href="#"
+                                onClick={(e) => {
+                                  e.preventDefault();
                                   openModal("view", product);
                                 }}
                                 className="btn btn-icon btn-sm btn-light"
                                 data-bs-toggle="tooltip"
-                                title="View"
+                                title="View Details"
                               >
                                 <i className="ti ti-eye" />
                               </Link>
@@ -412,7 +444,7 @@ const PharmacyComponent = () => {
                                     e.preventDefault();
                                     openModal("delete", product);
                                   }}
-                                  className="btn btn-icon btn-sm btn-light"
+                                  className="btn btn-icon btn-sm btn-light text-danger"
                                   data-bs-toggle="tooltip"
                                   title="Delete"
                                 >
@@ -508,9 +540,27 @@ const PharmacyComponent = () => {
       </div>
 
       <Suspense fallback={<div>Loading...</div>}>
-        {modalType && (
+        {modalType && (modalType === "add" || modalType === "edit" || modalType === "view" || modalType === "delete") && (
           <PharmacyModal
             type={modalType}
+            product={selectedProduct}
+            onClose={closeModal}
+            onSuccess={handleSuccess}
+            onOpenHistory={(prod) => openModal("history", prod)}
+            onOpenDispense={(prod) => openModal("dispense", prod)}
+          />
+        )}
+
+        {modalType === "history" && selectedProduct && (
+          <DrugDispenseHistoryModal
+            product={selectedProduct}
+            onClose={closeModal}
+            onOpenDirectDispense={(prod) => openModal("dispense", prod)}
+          />
+        )}
+
+        {modalType === "dispense" && selectedProduct && (
+          <DirectDispenseModal
             product={selectedProduct}
             onClose={closeModal}
             onSuccess={handleSuccess}

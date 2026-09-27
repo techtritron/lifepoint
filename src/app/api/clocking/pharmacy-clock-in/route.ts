@@ -102,11 +102,22 @@ export async function POST(req: NextRequest) {
         const sessionOptions = useTransaction && session_db ? { session: session_db } : {};
 
         if (prescriptionIds.length > 0) {
+          const dispenserName = session.user?.name ||
+            (session.user?.firstName ? `${session.user.firstName} ${session.user.lastName || ''}`.trim() : undefined);
+
           inventoryResult = await deductStockForPrescriptionIds(
             prescriptionIds,
             body.visitId,
             branchId,
-            { strict: strictInventory, session: session_db || undefined }
+            {
+              strict: strictInventory,
+              session: session_db || undefined,
+              dispensedBy: session.user.id,
+              dispensedByName: dispenserName,
+              dispensedByRole: session.user.role || 'pharmacy',
+              dispenseType: 'outpatient_queue',
+              notes: body.notes,
+            }
           );
 
           await Prescription.updateMany(

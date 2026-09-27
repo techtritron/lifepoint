@@ -381,6 +381,60 @@ export interface Pharmacy {
   updatedAt?: Date;
 }
 
+export type PharmacyDispenseType =
+  | 'prescription'
+  | 'outpatient_queue'
+  | 'inpatient_nursing'
+  | 'direct_dispense'
+  | 'manual_adjustment';
+
+export interface PharmacyDispenseLog {
+  _id?: string;
+  pharmacyId: string | Pharmacy;
+  productId: string;
+  productName: string;
+  genericName?: string;
+  category?: string;
+  branchId: string | Branch;
+  patientId?: string | any;
+  patientName?: string;
+  patientCode?: string;
+  visitId?: string | any;
+  admissionId?: string | any;
+  prescriptionId?: string | any;
+  prescriptionNumber?: string;
+  quantity: number;
+  unit: string;
+  batchNumber?: string;
+  dosage?: string;
+  frequency?: string;
+  duration?: string;
+  instructions?: string;
+  unitPrice?: number;
+  totalPrice?: number;
+  dispenseType: PharmacyDispenseType;
+  dispensedBy: string | any;
+  dispensedByName?: string;
+  dispensedByRole?: string;
+  prescribedBy?: string | any;
+  prescribedByName?: string;
+  stockBefore?: number;
+  stockAfter?: number;
+  notes?: string;
+  dispensedAt: Date | string;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+}
+
+export interface DispenseSummaryStats {
+  totalQuantity: number;
+  totalEvents: number;
+  lastDispensedAt: string | null;
+  currentStock: number;
+  uniquePatientsCount: number;
+}
+
+
 export interface ServiceCharge {
   _id?: string;
   serviceName: string;
