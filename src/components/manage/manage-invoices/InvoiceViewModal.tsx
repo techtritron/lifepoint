@@ -273,32 +273,49 @@ const InvoiceViewModal = ({ invoice, onClose }: InvoiceViewModalProps) => {
               </div>
             )}
 
-            {invoice.insurance && (
-              <div className="mb-3">
-                <h6 className="mb-2">Insurance Claim Details</h6>
-                <div className="card bg-light">
-                  <div className="card-body">
-                    <div className="row">
-                      <div className="col-md-4">
-                        <p className="mb-1">
-                          <strong>Provider:</strong> {invoice.insurance.provider}
-                        </p>
-                      </div>
-                      <div className="col-md-4">
-                        <p className="mb-1">
-                          <strong>Claim Number:</strong> {invoice.insurance.claimNumber}
-                        </p>
-                      </div>
-                      <div className="col-md-4">
-                        <p className="mb-1">
-                          <strong>Claim Amount:</strong> {formatCurrency(invoice.insurance.claimAmount)}
-                        </p>
+            {(() => {
+              const ins = invoice.insurance || (invoice as any).insuranceClaim;
+              const patientIns = (invoice.patient as any)?.insurance;
+              const hasInsurance = Boolean(ins || patientIns?.insuranceId);
+              const providerName = ins?.provider || 
+                (typeof patientIns?.insuranceId === 'object' ? patientIns.insuranceId?.name : null) || 
+                patientIns?.provider || 
+                'N/A';
+              const policyNumber = ins?.claimNumber || ins?.policyNumber || patientIns?.policyNumber || 'N/A';
+              const claimAmount = ins?.claimAmount || 0;
+
+              return (
+                <div className="mb-3">
+                  <h6 className="mb-2">
+                    <i className={`ti ${hasInsurance ? 'ti-shield-check text-primary' : 'ti-cash text-secondary'} me-2`}></i>
+                    Patient Billing Type: <span className={`badge ${hasInsurance ? 'bg-primary' : 'bg-secondary'}`}>{hasInsurance ? 'HMO / INSURANCE PATIENT' : 'PRIVATE PATIENT'}</span>
+                  </h6>
+                  {hasInsurance && (
+                    <div className="card bg-light border-primary border-opacity-25">
+                      <div className="card-body py-2">
+                        <div className="row">
+                          <div className="col-md-4">
+                            <p className="mb-1 small">
+                              <strong>HMO / Provider:</strong> <span className="text-primary fw-medium">{providerName}</span>
+                            </p>
+                          </div>
+                          <div className="col-md-4">
+                            <p className="mb-1 small">
+                              <strong>Policy / Enrollee #:</strong> <span className="text-dark">{policyNumber}</span>
+                            </p>
+                          </div>
+                          <div className="col-md-4">
+                            <p className="mb-1 small">
+                              <strong>HMO Coverage:</strong> <span className="text-success fw-medium">{formatCurrency(claimAmount || invoice.grandTotal)}</span>
+                            </p>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
+                  )}
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             <div className="border-top pt-3">
               <p className="text-muted mb-0 small">

@@ -40,7 +40,14 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        const patient = await Patient.findById(body.patientId);
+        const patient = await Patient.findById(body.patientId)
+          .populate({
+            path: 'insurance.insuranceId',
+            model: 'Insurance',
+            select: 'name code type coveragePercentage'
+          })
+          .lean() as any;
+
         if (!patient) {
           return NextResponse.json(
             { error: 'Patient not found' },
@@ -51,15 +58,28 @@ export async function POST(req: NextRequest) {
         let finalGrandTotal = body.grandTotal;
         let insuranceClaim = body.insuranceClaim;
 
-        if (patient.insurance && body.applyInsurance) {
-          const insuranceDeduction = body.insuranceDeduction || 0;
+        if (patient.insurance && (body.applyInsurance || patient.insurance.insuranceId)) {
+          let insDoc: any = patient.insurance.insuranceId;
+          if (insDoc && typeof insDoc !== 'object') {
+            try {
+              insDoc = await mongoose.model('Insurance').findById(insDoc).lean();
+            } catch {}
+          }
+          const providerName = body.insuranceClaim?.provider || insDoc?.name || (patient.insurance as any)?.provider || 'HMO / Insurance';
+          const policyNumber = body.insuranceClaim?.policyNumber || body.insuranceClaim?.claimNumber || patient.insurance.policyNumber || '';
+          const coveragePercent = typeof insDoc?.coveragePercentage === 'number' ? insDoc.coveragePercentage : 100;
+          const insuranceDeduction = body.insuranceDeduction !== undefined ? body.insuranceDeduction : Math.round(body.grandTotal * (coveragePercent / 100));
+
           finalGrandTotal = Math.max(0, body.grandTotal - insuranceDeduction);
           
           insuranceClaim = {
-            provider: patient.insurance.provider,
-            claimNumber: body.insuranceClaim?.claimNumber || `CLM-${Date.now()}`,
+            provider: providerName,
+            claimNumber: body.insuranceClaim?.claimNumber || policyNumber || `CLM-${Date.now()}`,
             claimAmount: insuranceDeduction,
-            status: 'PENDING'
+            status: 'PENDING',
+            policyNumber: policyNumber,
+            insuranceType: insDoc?.type || 'HMO',
+            coveragePercentage: coveragePercent
           };
         }
 
@@ -82,7 +102,15 @@ export async function POST(req: NextRequest) {
         const invoice = await Invoice.create(invoiceData);
 
         const populatedInvoice = await Invoice.findById(invoice._id)
-          .populate('patientId', 'patientId firstName lastName phoneNumber email insurance')
+          .populate({
+            path: 'patientId',
+            select: 'patientId firstName lastName phoneNumber email insurance',
+            populate: {
+              path: 'insurance.insuranceId',
+              model: 'Insurance',
+              select: 'name code type coveragePercentage'
+            }
+          })
           .populate('branchId', 'name address city state')
           .populate('generatedBy', 'firstName lastName email');
 
@@ -190,7 +218,15 @@ export async function GET(req: NextRequest) {
 
       const [invoices, totalCount] = await Promise.all([
         Invoice.find(query)
-          .populate('patientId', 'patientId firstName lastName phoneNumber email insurance')
+          .populate({
+            path: 'patientId',
+            select: 'patientId firstName lastName phoneNumber email insurance',
+            populate: {
+              path: 'insurance.insuranceId',
+              model: 'Insurance',
+              select: 'name code type coveragePercentage'
+            }
+          })
           .populate('branchId', 'name address city state')
           .populate('generatedBy', 'firstName lastName email')
           .sort({ createdAt: -1 })
@@ -200,10 +236,15 @@ export async function GET(req: NextRequest) {
         Invoice.countDocuments(query)
       ]);
 
+      const formattedInvoices = invoices.map((inv: any) => ({
+        ...inv,
+        insurance: inv.insuranceClaim || inv.insurance || undefined
+      }));
+
       const pagination = buildPaginationResponse(page, totalCount, limit);
 
       return NextResponse.json({
-        invoices,
+        invoices: formattedInvoices,
         pagination
       });
 

@@ -453,6 +453,25 @@ const ManageInvoices = () => {
                               <div className="text-muted small">
                                 {invoice.patient.patientId}
                               </div>
+                              {(() => {
+                                const ins = invoice.insurance || (invoice as any).insuranceClaim;
+                                const patientIns = (invoice.patient as any)?.insurance;
+                                const hasInsurance = Boolean(ins || patientIns?.insuranceId);
+                                const hmoName = ins?.provider || 
+                                  (typeof patientIns?.insuranceId === 'object' ? patientIns.insuranceId?.name : null) || 
+                                  patientIns?.provider;
+
+                                return hasInsurance ? (
+                                  <span className="badge bg-info-transparent small mt-1" title={hmoName || 'HMO'}>
+                                    <i className="ti ti-shield-check me-1"></i>
+                                    {hmoName || 'HMO / Insurance'}
+                                  </span>
+                                ) : (
+                                  <span className="badge bg-secondary-transparent small mt-1">
+                                    Private
+                                  </span>
+                                );
+                              })()}
                             </div>
                           </td>
                           <td>{formatDate(invoice.createdAt)}</td>

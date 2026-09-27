@@ -24,7 +24,15 @@ export async function GET(
       }
 
       const invoice = await Invoice.findById(id)
-        .populate('patientId', 'patientId firstName lastName phoneNumber email dateOfBirth gender address insurance')
+        .populate({
+          path: 'patientId',
+          select: 'patientId firstName lastName phoneNumber email dateOfBirth gender address insurance',
+          populate: {
+            path: 'insurance.insuranceId',
+            model: 'Insurance',
+            select: 'name code type coveragePercentage'
+          }
+        })
         .populate('branchId', 'name address city state phoneNumber email')
         .populate('generatedBy', 'firstName lastName email phoneNumber role')
         .populate({

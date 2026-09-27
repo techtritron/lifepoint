@@ -20,6 +20,9 @@ export interface IInsuranceClaim {
   claimNumber?: string;
   claimAmount?: number;
   status?: string;
+  policyNumber?: string;
+  insuranceType?: string;
+  coveragePercentage?: number;
 }
 
 export interface IInvoice extends Document {
@@ -68,7 +71,10 @@ const InsuranceClaimSchema = new Schema<IInsuranceClaim>({
   provider: { type: String },
   claimNumber: { type: String },
   claimAmount: { type: Number },
-  status: { type: String }
+  status: { type: String },
+  policyNumber: { type: String },
+  insuranceType: { type: String },
+  coveragePercentage: { type: Number }
 }, { _id: false });
 
 const InvoiceSchema = new Schema<IInvoice>({

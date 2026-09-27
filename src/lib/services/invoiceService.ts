@@ -100,7 +100,14 @@ export async function generateInvoiceFromVisit(
   const patientId = typeof visit.patient === 'object' && visit.patient?._id 
     ? visit.patient._id 
     : visit.patient;
-  const patient = await Patient.findById(patientId);
+  const patient = await Patient.findById(patientId)
+    .populate({
+      path: 'insurance.insuranceId',
+      model: 'Insurance',
+      select: 'name code type coveragePercentage'
+    })
+    .lean() as any;
+
   if (!patient) {
     throw new Error('Patient not found');
   }
@@ -226,15 +233,36 @@ export async function generateInvoiceFromVisit(
   const paidAmount = 0;
   const balance = Math.max(0, grandTotal - paidAmount);
 
-  let insuranceClaim = undefined;
-  if (patient.insurance && patient.insurance.provider) {
-    const insuranceDeduction = Math.round(grandTotal * 0.3);
-    insuranceClaim = {
-      provider: patient.insurance.provider,
-      claimNumber: `CLM-${Date.now()}`,
-      claimAmount: insuranceDeduction,
-      status: 'PENDING'
-    };
+  let insuranceClaim: any = undefined;
+  if (patient.insurance) {
+    let insuranceDoc: any = patient.insurance.insuranceId;
+    if (insuranceDoc && typeof insuranceDoc !== 'object') {
+      try {
+        insuranceDoc = await mongoose.model('Insurance').findById(insuranceDoc).lean();
+      } catch (e) {
+        console.error('Error fetching insurance doc:', e);
+      }
+    }
+
+    const providerName = insuranceDoc?.name || (patient.insurance as any)?.provider || '';
+    const policyNumber = patient.insurance.policyNumber || (patient.insurance as any)?.claimNumber || '';
+    const coveragePercent = typeof insuranceDoc?.coveragePercentage === 'number'
+      ? insuranceDoc.coveragePercentage
+      : 100;
+    const insuranceType = insuranceDoc?.type || 'HMO';
+
+    if (providerName || policyNumber || patient.insurance.insuranceId) {
+      const claimAmount = Math.round(grandTotal * (coveragePercent / 100));
+      insuranceClaim = {
+        provider: providerName || 'HMO / Insurance',
+        claimNumber: policyNumber || `CLM-${Date.now()}`,
+        claimAmount: claimAmount,
+        status: 'PENDING',
+        policyNumber: policyNumber,
+        insuranceType: insuranceType,
+        coveragePercentage: coveragePercent
+      };
+    }
   }
 
   const timestamp = Date.now().toString();
@@ -269,7 +297,15 @@ export async function generateInvoiceFromVisit(
   );
 
   const populatedInvoice = await Invoice.findById(invoice._id)
-    .populate('patientId', 'patientId firstName lastName phoneNumber email insurance')
+    .populate({
+      path: 'patientId',
+      select: 'patientId firstName lastName phoneNumber email insurance',
+      populate: {
+        path: 'insurance.insuranceId',
+        model: 'Insurance',
+        select: 'name code type coveragePercentage'
+      }
+    })
     .populate('branchId', 'name address city state')
     .populate('generatedBy', 'firstName lastName email');
 
@@ -278,7 +314,15 @@ export async function generateInvoiceFromVisit(
 
 export async function checkExistingInvoice(visitId: string): Promise<any | null> {
   const invoice = await Invoice.findOne({ encounterId: visitId })
-    .populate('patientId', 'patientId firstName lastName phoneNumber email insurance')
+    .populate({
+      path: 'patientId',
+      select: 'patientId firstName lastName phoneNumber email insurance',
+      populate: {
+        path: 'insurance.insuranceId',
+        model: 'Insurance',
+        select: 'name code type coveragePercentage'
+      }
+    })
     .populate('branchId', 'name address city state')
     .populate('generatedBy', 'firstName lastName email');
   
@@ -304,8 +348,41 @@ export async function checkExistingInvoice(visitId: string): Promise<any | null>
       invoice.balance = Math.max(0, (Number(invoice.grandTotal) || 0) - (Number(invoice.paidAmount) || 0));
       needsSave = true;
     }
+
+    const patientObj = invoice.patientId as any;
+    if (!invoice.insuranceClaim && patientObj?.insurance) {
+      let insDoc: any = patientObj.insurance?.insuranceId;
+      if (insDoc && typeof insDoc !== 'object') {
+        try {
+          insDoc = await mongoose.model('Insurance').findById(insDoc).lean();
+        } catch {}
+      }
+      const pName = insDoc?.name || patientObj.insurance?.provider;
+      const polNum = patientObj.insurance?.policyNumber || patientObj.insurance?.claimNumber;
+      if (pName || polNum || patientObj.insurance?.insuranceId) {
+        const cPercent = typeof insDoc?.coveragePercentage === 'number' ? insDoc.coveragePercentage : 100;
+        invoice.insuranceClaim = {
+          provider: pName || 'HMO / Insurance',
+          claimNumber: polNum || `CLM-${Date.now()}`,
+          claimAmount: Math.round((invoice.grandTotal || 0) * (cPercent / 100)),
+          status: 'PENDING',
+          policyNumber: polNum || '',
+          insuranceType: insDoc?.type || 'HMO',
+          coveragePercentage: cPercent
+        };
+        needsSave = true;
+      }
+    }
+
     if (needsSave) {
-      await invoice.save();
+      await Invoice.findByIdAndUpdate(invoice._id, {
+        subtotal: invoice.subtotal,
+        tax: invoice.tax,
+        grandTotal: invoice.grandTotal,
+        paidAmount: invoice.paidAmount,
+        balance: invoice.balance,
+        ...(invoice.insuranceClaim ? { insuranceClaim: invoice.insuranceClaim } : {})
+      });
     }
   }
 
