@@ -31,6 +31,11 @@ export type ResourceAction =
   | 'lab:update'
   | 'lab:delete'
   | 'lab:approve'
+  | 'xray:read'
+  | 'xray:create'
+  | 'xray:update'
+  | 'xray:delete'
+  | 'xray:approve'
   | 'pharmacy:read'
   | 'pharmacy:create'
   | 'pharmacy:update'
@@ -96,6 +101,11 @@ export const ROLE_PERMISSIONS: Record<UserRole, ResourceAction[]> = {
     'lab:update',
     'lab:delete',
     'lab:approve',
+    'xray:read',
+    'xray:create',
+    'xray:update',
+    'xray:delete',
+    'xray:approve',
     'pharmacy:read',
     'pharmacy:create',
     'pharmacy:update',
@@ -151,6 +161,10 @@ export const ROLE_PERMISSIONS: Record<UserRole, ResourceAction[]> = {
     'lab:read',
     'lab:create',
     'lab:update',
+    'xray:read',
+    'xray:create',
+    'xray:update',
+    'xray:approve',
     'pharmacy:read',
     'pharmacy:create',
     'pharmacy:update',
@@ -229,6 +243,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, ResourceAction[]> = {
     'prescription:update',
     'prescription:delete',
     'lab:read',
+    'xray:read',
     'pharmacy:read',
     'staff_directory:read',
     'reports:read',
@@ -241,6 +256,16 @@ export const ROLE_PERMISSIONS: Record<UserRole, ResourceAction[]> = {
     'lab:create',
     'lab:update',
     'lab:approve',
+    'staff_directory:read',
+    'reports:read',
+  ],
+  [UserRole.XRAY]: [
+    'patient:read',
+    'appointment:read',
+    'xray:read',
+    'xray:create',
+    'xray:update',
+    'xray:approve',
     'staff_directory:read',
     'reports:read',
   ],
@@ -299,6 +324,7 @@ export const roleHierarchy: Record<UserRole, number> = {
   [UserRole.DOCTOR]: 80,
   [UserRole.NURSE]: 60,
   [UserRole.LAB]: 50,
+  [UserRole.XRAY]: 50,
   [UserRole.PHARMACY]: 50,
   [UserRole.BILLING]: 40,
   [UserRole.ACCOUNTING]: 40,

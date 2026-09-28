@@ -143,7 +143,7 @@ export const SidebarData = [
         link: "#",
         submenu: true,
         icon: "list-check",
-        allowedModules: [ModulePermission.QUEUE_NURSE, ModulePermission.QUEUE_DOCTOR, ModulePermission.QUEUE_LAB, ModulePermission.QUEUE_PHARMACY, ModulePermission.QUEUE_BILLING],
+        allowedModules: [ModulePermission.QUEUE_NURSE, ModulePermission.QUEUE_DOCTOR, ModulePermission.QUEUE_LAB, ModulePermission.QUEUE_XRAY, ModulePermission.QUEUE_PHARMACY, ModulePermission.QUEUE_BILLING],
         submenuItems: [
           {
             label: "Nurse Queue",
@@ -165,6 +165,13 @@ export const SidebarData = [
             submenu: false,
             submenuItems: [],
             allowedModules: [ModulePermission.QUEUE_LAB],
+          },
+          {
+            label: "X-Ray Queue",
+            link: route.xrayQueue,
+            submenu: false,
+            submenuItems: [],
+            allowedModules: [ModulePermission.QUEUE_XRAY],
           },
           {
             label: "Pharmacy Queue",
@@ -204,6 +211,14 @@ export const SidebarData = [
             allowedModules: [ModulePermission.LAB_RESULTS],
           },
         ],
+      },
+      {
+        label: "X-Ray / Radiology",
+        link: route.xrayQueue,
+        submenu: false,
+        icon: "scan",
+        submenuItems: [],
+        allowedModules: [ModulePermission.XRAY, ModulePermission.QUEUE_XRAY],
       },
       {
         label: "Pharmacy",

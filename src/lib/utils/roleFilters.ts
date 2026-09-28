@@ -7,6 +7,7 @@ export interface RoleScopedFilter {
   doctorFilter?: Record<string, any>;
   nurseFilter?: Record<string, any>;
   labFilter?: Record<string, any>;
+  xrayFilter?: Record<string, any>;
   pharmacyFilter?: Record<string, any>;
   billingFilter?: Record<string, any>;
   accountingFilter?: Record<string, any>;
@@ -31,6 +32,7 @@ export function buildRoleScopedFilters(session: Session): RoleScopedFilter {
       billingFilter: { branchId: denyAllBranchId },
       accountingFilter: { branchId: denyAllBranchId },
       labFilter: { branchId: denyAllBranchId },
+      xrayFilter: { branchId: denyAllBranchId },
       pharmacyFilter: { branchId: denyAllBranchId },
     };
   }
@@ -57,6 +59,7 @@ export function buildRoleScopedFilters(session: Session): RoleScopedFilter {
         billingFilter: { branchId },
         accountingFilter: { branchId },
         labFilter: { branchId },
+        xrayFilter: { branchId },
         pharmacyFilter: { branchId },
       };
 
@@ -91,6 +94,13 @@ export function buildRoleScopedFilters(session: Session): RoleScopedFilter {
       return {
         ...baseFilter,
         labFilter: { branchId, status: { $in: ['pending', 'in_progress'] } },
+        patientFilter: { branchId, isActive: true },
+      };
+
+    case UserRole.XRAY:
+      return {
+        ...baseFilter,
+        xrayFilter: { branchId, status: { $in: ['pending', 'in_progress'] } },
         patientFilter: { branchId, isActive: true },
       };
 

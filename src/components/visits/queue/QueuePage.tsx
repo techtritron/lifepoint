@@ -12,6 +12,7 @@ import QueuePatientCard from './QueuePatientCard';
 import NurseClockInModal from './NurseClockInModal';
 import DoctorConsultationModal from './DoctorConsultationModal';
 import LabClockInModal from './LabClockInModal';
+import XrayClockInModal from './XrayClockInModal';
 import PharmacyClockInModal from './PharmacyClockInModal';
 import BillingClockInModal from './BillingClockInModal';
 import PrintReceiptModal from './PrintReceiptModal';
@@ -68,6 +69,8 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
   const [selectedDoctorVisit, setSelectedDoctorVisit] = useState<PatientVisit | null>(null);
   const [showLabModal, setShowLabModal] = useState(false);
   const [selectedLabVisit, setSelectedLabVisit] = useState<PatientVisit | null>(null);
+  const [showXrayModal, setShowXrayModal] = useState(false);
+  const [selectedXrayVisit, setSelectedXrayVisit] = useState<PatientVisit | null>(null);
   const [showPharmacyModal, setShowPharmacyModal] = useState(false);
   const [selectedPharmacyVisit, setSelectedPharmacyVisit] = useState<PatientVisit | null>(null);
   const [showBillingModal, setShowBillingModal] = useState(false);
@@ -290,6 +293,21 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
     handleCloseLabModal();
   };
 
+  const handleOpenXrayModal = (visit: PatientVisit) => {
+    setSelectedXrayVisit(visit);
+    setShowXrayModal(true);
+  };
+
+  const handleCloseXrayModal = () => {
+    setShowXrayModal(false);
+    setSelectedXrayVisit(null);
+  };
+
+  const handleXrayClockInSuccess = () => {
+    fetchQueue();
+    handleCloseXrayModal();
+  };
+
   const handleOpenPharmacyModal = (visit: PatientVisit) => {
     setSelectedPharmacyVisit(visit);
     setShowPharmacyModal(true);
@@ -361,7 +379,7 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
       return;
     }
 
-    if (visit.currentStage !== 'lab' && visit.currentStage !== 'pharmacy') {
+    if (visit.currentStage !== 'lab' && visit.currentStage !== 'xray' && visit.currentStage !== 'pharmacy') {
       handleOpenEnhancedHandoffModal(visit);
       return;
     }
@@ -517,6 +535,11 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
           ? visit.assignedLab
           : visit.assignedLab?._id;
         return assignedLabId === userId;
+      case UserRole.XRAY:
+        const assignedXrayId = typeof visit.assignedXray === 'string'
+          ? visit.assignedXray
+          : visit.assignedXray?._id;
+        return assignedXrayId === userId;
       case UserRole.PHARMACY:
         const assignedPharmacyId = typeof visit.assignedPharmacy === 'string'
           ? visit.assignedPharmacy
@@ -543,6 +566,7 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
     const canAccessNurse = hasStageAccess('nurse');
     const canAccessDoctor = hasStageAccess('doctor');
     const canAccessLab = hasStageAccess('lab');
+    const canAccessXray = hasStageAccess('xray');
     const canAccessPharmacy = hasStageAccess('pharmacy');
     const canAccessBilling = hasStageAccess('billing');
     const canAccessFrontDesk = hasStageAccess('front_desk') || userRole === UserRole.FRONT_DESK;
@@ -552,6 +576,7 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
     const hasDoctorClockedIn =
       !!visit.stages.doctor?.clockedInAt && !visit.stages.doctor?.clockedOutAt;
     const hasLabClockedIn = !!visit.stages.lab?.clockedInAt && !visit.stages.lab?.clockedOutAt;
+    const hasXrayClockedIn = !!visit.stages.xray?.clockedInAt && !visit.stages.xray?.clockedOutAt;
     const hasPharmacyClockedIn =
       !!visit.stages.pharmacy?.clockedInAt && !visit.stages.pharmacy?.clockedOutAt;
     const hasBillingClockedIn =
@@ -577,6 +602,11 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
       hasClocked = hasLabClockedIn;
       canHandoff = hasLabClockedIn;
       onClockIn = () => handleOpenLabModal(visit);
+    } else if (canAccessXray && visit.currentStage === 'xray') {
+      canClockIn = !hasXrayClockedIn;
+      hasClocked = hasXrayClockedIn;
+      canHandoff = hasXrayClockedIn;
+      onClockIn = () => handleOpenXrayModal(visit);
     } else if (canAccessPharmacy && visit.currentStage === 'pharmacy') {
       canClockIn = !hasPharmacyClockedIn;
       hasClocked = hasPharmacyClockedIn;
@@ -598,6 +628,11 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
 
     // Doctors can callback patients from lab to make lab test changes
     if (canAccessDoctor && visit.currentStage === 'lab') {
+      canHandoff = true; // Allow callback
+    }
+
+    // Doctors can callback patients from xray to make xray test changes
+    if (canAccessDoctor && visit.currentStage === 'xray') {
       canHandoff = true; // Allow callback
     }
 
@@ -825,6 +860,19 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
             onSuccess={handleLabClockInSuccess}
             show={showLabModal}
             onHide={handleCloseLabModal}
+          />
+        )}
+
+        {selectedXrayVisit && (
+          <XrayClockInModal
+            visit={selectedXrayVisit}
+            patientInfo={{
+              name: getPatientName(selectedXrayVisit.patient),
+              patientId: getPatientId(selectedXrayVisit.patient),
+            }}
+            onSuccess={handleXrayClockInSuccess}
+            show={showXrayModal}
+            onHide={handleCloseXrayModal}
           />
         )}
 

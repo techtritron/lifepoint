@@ -1,13 +1,14 @@
 import { ModulePermission, UserRole } from '@/types/emr';
 
 export const ALLOWED_TRANSITIONS: Record<string, string[]> = {
-  front_desk: ['nurse', 'lab', 'pharmacy'],
-  nurse: ['doctor', 'lab', 'pharmacy', 'billing', 'returned_to_front_desk'],
-  doctor: ['nurse', 'lab', 'pharmacy', 'billing', 'returned_to_front_desk'],
-  lab: ['doctor', 'nurse', 'pharmacy', 'billing', 'returned_to_front_desk'],
-  pharmacy: ['doctor', 'nurse', 'lab', 'billing', 'returned_to_front_desk'],
-  billing: ['doctor', 'nurse', 'lab', 'pharmacy', 'returned_to_front_desk', 'completed'],
-  returned_to_front_desk: ['doctor', 'nurse', 'lab', 'pharmacy', 'billing', 'completed'],
+  front_desk: ['nurse', 'lab', 'xray', 'pharmacy'],
+  nurse: ['doctor', 'lab', 'xray', 'pharmacy', 'billing', 'returned_to_front_desk'],
+  doctor: ['nurse', 'lab', 'xray', 'pharmacy', 'billing', 'returned_to_front_desk'],
+  lab: ['doctor', 'nurse', 'xray', 'pharmacy', 'billing', 'returned_to_front_desk'],
+  xray: ['doctor', 'nurse', 'lab', 'pharmacy', 'billing', 'returned_to_front_desk'],
+  pharmacy: ['doctor', 'nurse', 'lab', 'xray', 'billing', 'returned_to_front_desk'],
+  billing: ['doctor', 'nurse', 'lab', 'xray', 'pharmacy', 'returned_to_front_desk', 'completed'],
+  returned_to_front_desk: ['doctor', 'nurse', 'lab', 'xray', 'pharmacy', 'billing', 'completed'],
 };
 
 export type TransitionType = 'forward' | 'callback' | 'reroute' | 'complete';
@@ -26,6 +27,7 @@ export function isDoctorCallback(from: string, to: string): boolean {
 
 export interface TransitionAuthContext {
   labClockedIn?: boolean;
+  xrayClockedIn?: boolean;
   effectiveModules?: ModulePermission[];
 }
 
@@ -60,6 +62,9 @@ export function canUserPerformTransition(
     if (from === 'pharmacy' && userRole === UserRole.PHARMACY) {
       return { allowed: true };
     }
+    if (from === 'xray' && userRole === UserRole.XRAY) {
+      return { allowed: true };
+    }
     if (from === 'lab' && userRole === UserRole.LAB && ctx.labClockedIn) {
       return { allowed: true };
     }
@@ -77,7 +82,7 @@ export function canUserPerformTransition(
     }
     return {
       allowed: false,
-      reason: `Only doctors, pharmacy, or lab staff can send patients back to doctor from ${from}`,
+      reason: `Only doctors, pharmacy, lab, or x-ray staff can send patients back to doctor from ${from}`,
     };
   }
 
@@ -86,6 +91,7 @@ export function canUserPerformTransition(
     [UserRole.NURSE]: 'nurse',
     [UserRole.DOCTOR]: 'doctor',
     [UserRole.LAB]: 'lab',
+    [UserRole.XRAY]: 'xray',
     [UserRole.PHARMACY]: 'pharmacy',
     [UserRole.BILLING]: 'billing',
   };
@@ -104,6 +110,7 @@ export function canUserPerformTransition(
     nurse: ModulePermission.QUEUE_NURSE,
     doctor: ModulePermission.QUEUE_DOCTOR,
     lab: ModulePermission.QUEUE_LAB,
+    xray: ModulePermission.QUEUE_XRAY,
     pharmacy: ModulePermission.QUEUE_PHARMACY,
     billing: ModulePermission.QUEUE_BILLING,
     returned_to_front_desk: ModulePermission.QUEUE_FRONT_DESK,

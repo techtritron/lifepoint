@@ -6,6 +6,7 @@ export const STAGE_TO_MODULE: Record<string, ModulePermission> = {
   'nurse': ModulePermission.QUEUE_NURSE,
   'doctor': ModulePermission.QUEUE_DOCTOR,
   'lab': ModulePermission.QUEUE_LAB,
+  'xray': ModulePermission.QUEUE_XRAY,
   'pharmacy': ModulePermission.QUEUE_PHARMACY,
   'billing': ModulePermission.QUEUE_BILLING,
 };
@@ -24,6 +25,7 @@ export const STAGE_LABELS: Record<string, string> = {
   'nurse': 'Nurse',
   'doctor': 'Doctor',
   'lab': 'Laboratory',
+  'xray': 'X-Ray / Radiology',
   'pharmacy': 'Pharmacy',
   'billing': 'Billing',
   'returned_to_front_desk': 'Complete Visit',
@@ -35,6 +37,7 @@ export const STAGE_BADGE_COLORS: Record<string, string> = {
   'nurse': 'badge-soft-primary',
   'doctor': 'badge-soft-primary',
   'lab': 'badge-soft-info',
+  'xray': 'badge-soft-info',
   'pharmacy': 'badge-soft-info',
   'billing': 'badge-soft-warning',
   'returned_to_front_desk': 'badge-soft-success',
@@ -47,6 +50,7 @@ export const STAGE_PERMISSIONS: Record<string, string[]> = {
   'nurse': ['NURSE', 'ADMIN'],
   'doctor': ['DOCTOR', 'ADMIN'],
   'lab': ['LAB', 'ADMIN'],
+  'xray': ['XRAY', 'ADMIN'],
   'pharmacy': ['PHARMACY', 'ADMIN'],
   'billing': ['BILLING', 'FRONT_DESK', 'ADMIN']
 };
@@ -56,6 +60,7 @@ export const ROLE_TO_STAGE: Record<string, string> = {
   'NURSE': 'nurse',
   'DOCTOR': 'doctor',
   'LAB': 'lab',
+  'XRAY': 'xray',
   'PHARMACY': 'pharmacy',
   'BILLING': 'billing'
 };

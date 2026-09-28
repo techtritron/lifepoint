@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
       const effectiveModules = (session.user.effectiveModules || []) as ModulePermission[];
       const hasBillingPermission = effectiveModules.includes(ModulePermission.QUEUE_BILLING);
       
-      const allowedRoles = [UserRole.ADMIN, UserRole.BILLING, UserRole.ACCOUNTING, UserRole.DOCTOR, UserRole.LAB, UserRole.NURSE, UserRole.PHARMACY];
+      const allowedRoles = [UserRole.ADMIN, UserRole.BILLING, UserRole.ACCOUNTING, UserRole.DOCTOR, UserRole.LAB, UserRole.XRAY, UserRole.NURSE, UserRole.PHARMACY];
       
       if (!allowedRoles.includes(userRole) && !hasBillingPermission) {
         return NextResponse.json(

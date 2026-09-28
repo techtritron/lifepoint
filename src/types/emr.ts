@@ -5,6 +5,7 @@ export enum UserRole {
   NURSE = 'NURSE',
   DOCTOR = 'DOCTOR',
   LAB = 'LAB',
+  XRAY = 'XRAY',
   PHARMACY = 'PHARMACY',
   BILLING = 'BILLING',
   ACCOUNTING = 'ACCOUNTING',
@@ -13,12 +14,14 @@ export enum UserRole {
 
 /** Display label for the LAB role in UI (enum value stays `LAB`). */
 export const LAB_ROLE_LABEL = 'Lab Scientist';
+export const XRAY_ROLE_LABEL = 'Radiographer / X-Ray';
 
 export enum ClockStatus {
   CLOCKED_IN = 'CLOCKED_IN',
   WITH_NURSE = 'WITH_NURSE',
   WITH_DOCTOR = 'WITH_DOCTOR',
   WITH_LAB = 'WITH_LAB',
+  WITH_XRAY = 'WITH_XRAY',
   WITH_PHARMACY = 'WITH_PHARMACY',
   WITH_BILLING = 'WITH_BILLING',
   COMPLETED = 'COMPLETED',
@@ -37,9 +40,11 @@ export enum ModulePermission {
   QUEUE_NURSE = 'QUEUE_NURSE',
   QUEUE_DOCTOR = 'QUEUE_DOCTOR',
   QUEUE_LAB = 'QUEUE_LAB',
+  QUEUE_XRAY = 'QUEUE_XRAY',
   QUEUE_PHARMACY = 'QUEUE_PHARMACY',
   QUEUE_BILLING = 'QUEUE_BILLING',
   LAB_RESULTS = 'LAB_RESULTS',
+  XRAY = 'XRAY',
   PHARMACY = 'PHARMACY',
   STAFF_MANAGEMENT = 'STAFF_MANAGEMENT',
   STAFF_DIRECTORY = 'STAFF_DIRECTORY',
@@ -52,8 +57,8 @@ export enum ModulePermission {
   SERVICE_CHARGES = 'SERVICE_CHARGES',
   QUEUE_MONITORING = 'QUEUE_MONITORING',
   NOTIFICATIONS = 'NOTIFICATIONS',
-  SETTINGS = 'SETTINGS'
-  ,IVF = 'IVF'
+  SETTINGS = 'SETTINGS',
+  IVF = 'IVF'
 }
 
 export interface User {
@@ -240,6 +245,7 @@ export interface PatientVisit {
   assignedDoctor?: string | Doctor | any;
   assignedNurse?: string | Staff | any;
   assignedLab?: string | Staff | any;
+  assignedXray?: string | Staff | any;
   assignedPharmacy?: string | Staff | any;
   assignedBilling?: string | Staff | any;
   supervisingDoctor?: string | Doctor | any;
@@ -248,7 +254,7 @@ export interface PatientVisit {
   visitType?: 'outpatient' | 'inpatient' | 'emergency' | 'lab_only';
   labOnly?: boolean;
   admissionId?: string;
-  currentStage: 'front_desk' | 'nurse' | 'doctor' | 'lab' | 'pharmacy' | 'billing' | 'returned_to_front_desk' | 'completed';
+  currentStage: 'front_desk' | 'nurse' | 'doctor' | 'lab' | 'xray' | 'pharmacy' | 'billing' | 'returned_to_front_desk' | 'completed';
   status: 'in_progress' | 'completed' | 'cancelled';
   encounterStatus?: 'open' | 'submitted' | 'completed_locked';
   stages: {
@@ -308,13 +314,28 @@ export interface PatientVisit {
         category?: string;
         _id?: string;
       }>;
+      xrayOrders?: Array<string | {
+        testName: string;
+        serviceChargeId?: string;
+        category?: string;
+        _id?: string;
+      }>;
       followUpInstructions?: string;
       prescription?: string;
       labTests?: string[];
+      xrayTests?: string[];
       notes?: string;
       nextAction?: string;
     };
     lab?: {
+      clockedInBy?: string | any;
+      clockedInAt?: Date;
+      clockedOutBy?: string | any;
+      clockedOutAt?: Date;
+      notes?: string;
+      nextAction?: string;
+    };
+    xray?: {
       clockedInBy?: string | any;
       clockedInAt?: Date;
       clockedOutBy?: string | any;

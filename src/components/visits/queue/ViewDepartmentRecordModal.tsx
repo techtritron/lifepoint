@@ -94,6 +94,7 @@ interface VisitData {
     nurse?: StageData;
     doctor?: StageData;
     lab?: StageData;
+    xray?: StageData;
     pharmacy?: StageData;
     billing?: StageData;
   };
@@ -113,6 +114,7 @@ export default function ViewDepartmentRecordModal({
   const [visitData, setVisitData] = useState<VisitData | null>(null);
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
   const [labTests, setLabTests] = useState<LabTest[]>([]);
+  const [xrayTests, setXrayTests] = useState<any[]>([]);
 
   useEffect(() => {
     if (show && visitId) {
@@ -127,11 +129,13 @@ export default function ViewDepartmentRecordModal({
         visit: VisitData;
         prescriptions: Prescription[];
         labTests: LabTest[];
+        xrayTests: any[];
       }>(`/api/visits/${visitId}`, { showErrorToast: true });
 
       setVisitData(response.visit);
       setPrescriptions(response.prescriptions || []);
       setLabTests(response.labTests || []);
+      setXrayTests(response.xrayTests || []);
     } catch (error) {
       console.error('Error fetching visit data:', error);
     } finally {
@@ -521,6 +525,90 @@ export default function ViewDepartmentRecordModal({
     );
   };
 
+  const renderXrayRecord = () => {
+    const stage = visitData?.stages?.xray;
+    if (!stage?.clockedInAt && !stage?.clockedOutAt && !stage?.notes && xrayTests.length === 0) return null;
+
+    return (
+      <div className="card mb-3">
+        <div className="card-header text-white" style={{ backgroundColor: '#0284c7' }}>
+          <h6 className="mb-0">
+            <i className="ti ti-scan me-2"></i>
+            X-Ray / Radiology
+          </h6>
+        </div>
+        <div className="card-body">
+          {stage?.clockedInAt && (
+            <div className="row mb-3">
+              <div className="col-md-6 mb-2">
+                <small className="text-muted d-block">Attended By</small>
+                <strong>{getStaffName(stage.clockedInBy)}</strong>
+              </div>
+              <div className="col-md-6 mb-2">
+                <small className="text-muted d-block">Time</small>
+                <strong>{formatDateTime(stage.clockedInAt)}</strong>
+              </div>
+            </div>
+          )}
+
+          {xrayTests.length > 0 && (
+            <div className="mt-3">
+              <h6 className="mb-2">X-Ray Scans & Investigations</h6>
+              {xrayTests.map((test: any) => (
+                <div key={test._id} className="border rounded p-2 mb-2">
+                  <div className="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                      <strong>{test.testName}</strong>
+                      <div className="text-muted small">Scan #{test.testNumber || 'N/A'} {test.testCategory && `• ${test.testCategory}`}</div>
+                    </div>
+                    <span className={`badge ${test.status === 'completed' ? 'bg-success' : 'bg-warning'}`}>
+                      {test.status}
+                    </span>
+                  </div>
+                  {test.result && (
+                    <div className="mt-2">
+                      {isBillingUser ? (
+                        <div className="text-muted small fst-italic py-1">
+                          <i className="ti ti-shield-lock me-1 text-warning"></i>
+                          Clinical radiographic findings hidden for Billing staff. Billing displays test pricing only.
+                        </div>
+                      ) : (
+                        <>
+                          {test.result.technique && (
+                            <div className="text-muted small mb-1" style={{ whiteSpace: 'pre-line' }}><strong>Technique:</strong> {test.result.technique}</div>
+                          )}
+                          <div style={{ whiteSpace: 'pre-line' }}><strong>Findings:</strong> {test.result.findings}</div>
+                          {test.result.impression && (
+                            <div className="mt-1" style={{ whiteSpace: 'pre-line' }}><strong>Impression / Conclusion:</strong> {test.result.impression}</div>
+                          )}
+                          {test.result.remarks && (
+                            <div className="text-muted small mt-1" style={{ whiteSpace: 'pre-line' }}><strong>Remarks:</strong> {test.result.remarks}</div>
+                          )}
+                          {test.result.performedBy && (
+                            <div className="text-muted small mt-1">
+                              Radiographer: {getStaffName(test.result.performedBy)}
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {stage?.notes && (
+            <div className="mt-3">
+              <small className="text-muted d-block">Notes</small>
+              <p className="mb-0">{stage.notes}</p>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   const renderPharmacyRecord = () => {
     const stage = visitData?.stages?.pharmacy;
     if (!stage?.clockedInAt && !stage?.clockedOutAt && !stage?.notes && prescriptions.length === 0) return null;
@@ -713,6 +801,11 @@ export default function ViewDepartmentRecordModal({
                   <i className="ti ti-check me-1"></i>Lab ({labTests.length} test{labTests.length > 1 ? 's' : ''})
                 </span>
               )}
+              {xrayTests.length > 0 && (
+                <span className="badge" style={{ backgroundColor: '#0284c7', color: 'white' }}>
+                  <i className="ti ti-check me-1"></i>X-Ray ({xrayTests.length} scan{xrayTests.length > 1 ? 's' : ''})
+                </span>
+              )}
               {prescriptions.length > 0 && (
                 <span className="badge" style={{ backgroundColor: '#8B5CF6', color: 'white' }}>
                   <i className="ti ti-check me-1"></i>Pharmacy ({prescriptions.length} Rx)
@@ -754,6 +847,7 @@ export default function ViewDepartmentRecordModal({
             {renderNurseRecord()}
             {renderDoctorRecord()}
             {renderLabRecord()}
+            {renderXrayRecord()}
             {renderPharmacyRecord()}
             {renderBillingRecord()}
 
@@ -772,6 +866,10 @@ export default function ViewDepartmentRecordModal({
              !visitData?.stages?.lab?.clockedOutAt &&
              !visitData?.stages?.lab?.notes &&
              labTests.length === 0 &&
+             !visitData?.stages?.xray?.clockedInAt &&
+             !visitData?.stages?.xray?.clockedOutAt &&
+             !visitData?.stages?.xray?.notes &&
+             xrayTests.length === 0 &&
              !visitData?.stages?.pharmacy?.clockedInAt &&
              !visitData?.stages?.pharmacy?.clockedOutAt &&
              !visitData?.stages?.pharmacy?.notes &&

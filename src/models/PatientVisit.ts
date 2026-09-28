@@ -62,9 +62,15 @@ export interface IPatientVisit extends Document {
         serviceChargeId?: string;
         category?: string;
       }>;
+      xrayOrders?: Array<{
+        testName: string;
+        serviceChargeId?: string;
+        category?: string;
+      }>;
       followUpInstructions?: string;
       prescription?: mongoose.Types.ObjectId;
       labTests?: mongoose.Types.ObjectId[];
+      xrayTests?: mongoose.Types.ObjectId[];
       notes?: string;
       addendums?: Array<{
         addedBy: mongoose.Types.ObjectId;
@@ -76,6 +82,14 @@ export interface IPatientVisit extends Document {
       nextAction?: string;
     };
     lab?: {
+      clockedInBy?: mongoose.Types.ObjectId;
+      clockedInAt?: Date;
+      clockedOutBy?: mongoose.Types.ObjectId;
+      clockedOutAt?: Date;
+      notes?: string;
+      nextAction?: string;
+    };
+    xray?: {
       clockedInBy?: mongoose.Types.ObjectId;
       clockedInAt?: Date;
       clockedOutBy?: mongoose.Types.ObjectId;
@@ -126,6 +140,7 @@ const PatientVisitSchema = new Schema<IPatientVisit>({
   assignedDoctor: { type: Schema.Types.ObjectId, ref: 'User' },
   assignedNurse: { type: Schema.Types.ObjectId, ref: 'User' },
   assignedLab: { type: Schema.Types.ObjectId, ref: 'User' },
+  assignedXray: { type: Schema.Types.ObjectId, ref: 'User' },
   assignedPharmacy: { type: Schema.Types.ObjectId, ref: 'User' },
   assignedBilling: { type: Schema.Types.ObjectId, ref: 'User' },
   branchId: { type: Schema.Types.ObjectId, ref: 'Branch', required: true, index: true },
@@ -140,7 +155,7 @@ const PatientVisitSchema = new Schema<IPatientVisit>({
   supervisingDoctor: { type: Schema.Types.ObjectId, ref: 'User' },
   currentStage: {
     type: String,
-    enum: ['front_desk', 'nurse', 'doctor', 'lab', 'pharmacy', 'billing', 'returned_to_front_desk', 'completed'],
+    enum: ['front_desk', 'nurse', 'doctor', 'lab', 'xray', 'pharmacy', 'billing', 'returned_to_front_desk', 'completed'],
     default: 'front_desk'
   },
   status: {
@@ -196,9 +211,15 @@ const PatientVisitSchema = new Schema<IPatientVisit>({
         serviceChargeId: { type: String },
         category: { type: String }
       }],
+      xrayOrders: [{
+        testName: { type: String },
+        serviceChargeId: { type: String },
+        category: { type: String }
+      }],
       followUpInstructions: { type: String },
       prescription: { type: Schema.Types.ObjectId, ref: 'Prescription' },
       labTests: [{ type: Schema.Types.ObjectId, ref: 'LabTest' }],
+      xrayTests: [{ type: Schema.Types.ObjectId, ref: 'XrayTest' }],
       notes: { type: String },
       addendums: [{
         addedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
@@ -210,6 +231,14 @@ const PatientVisitSchema = new Schema<IPatientVisit>({
       nextAction: { type: String }
     },
     lab: {
+      clockedInBy: { type: Schema.Types.ObjectId, ref: 'User' },
+      clockedInAt: { type: Date },
+      clockedOutBy: { type: Schema.Types.ObjectId, ref: 'User' },
+      clockedOutAt: { type: Date },
+      notes: { type: String },
+      nextAction: { type: String }
+    },
+    xray: {
       clockedInBy: { type: Schema.Types.ObjectId, ref: 'User' },
       clockedInAt: { type: Date },
       clockedOutBy: { type: Schema.Types.ObjectId, ref: 'User' },

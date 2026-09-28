@@ -91,8 +91,13 @@ export default function DoctorConsultationModal({
   const [labOrders, setLabOrders] = useState<LabOrder[]>([
     { testName: '', serviceChargeId: '' }
   ]);
+  const [xrayOrders, setXrayOrders] = useState<LabOrder[]>([
+    { testName: '', serviceChargeId: '' }
+  ]);
   const [completedLabTests, setCompletedLabTests] = useState<any[]>([]);
   const [loadingCompletedLabTests, setLoadingCompletedLabTests] = useState(false);
+  const [completedXrayTests, setCompletedXrayTests] = useState<any[]>([]);
+  const [loadingCompletedXrayTests, setLoadingCompletedXrayTests] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [addendumData, setAddendumData] = useState({
     symptomsUpdate: '',
@@ -110,6 +115,8 @@ export default function DoctorConsultationModal({
         visit.stages.doctor.prescriptions.length > 0) ||
       (Array.isArray(visit.stages?.doctor?.labOrders) &&
         visit.stages.doctor.labOrders.length > 0) ||
+      (Array.isArray(visit.stages?.doctor?.xrayOrders) &&
+        visit.stages.doctor.xrayOrders.length > 0) ||
       visit.stages?.doctor?.clockedOutAt
   );
   const isRecallEditSession =
@@ -119,16 +126,19 @@ export default function DoctorConsultationModal({
   const recalledFromLabel =
     visit.stages?.pharmacy?.clockedInAt || visit.stages?.pharmacy?.clockedOutAt
       ? 'pharmacy'
-      : visit.stages?.lab?.clockedInAt || visit.stages?.lab?.clockedOutAt
-        ? 'laboratory'
-        : null;
+      : visit.stages?.xray?.clockedInAt || visit.stages?.xray?.clockedOutAt
+        ? 'x-ray'
+        : visit.stages?.lab?.clockedInAt || visit.stages?.lab?.clockedOutAt
+          ? 'laboratory'
+          : null;
 
-  // Fetch pharmacy inventory and lab tests when modal opens
+  // Fetch pharmacy inventory, lab tests, and x-ray tests when modal opens
   useEffect(() => {
     if (show) {
       fetchMedicines();
       fetchLabTests();
       fetchCompletedLabTests();
+      fetchCompletedXrayTests();
       loadExistingData();
     }
   }, [show, visit]);
@@ -197,7 +207,6 @@ export default function DoctorConsultationModal({
       } else {
         // Try to load from LabTest model if patient was called back from lab
         try {
-          // Query for pending and in_progress lab tests separately since API accepts single status
           const [pendingResponse, inProgressResponse] = await Promise.all([
             apiClient.get<{ labTests: any[] }>(
               `/api/lab-tests?visit=${visit._id}&status=pending`,
@@ -228,6 +237,47 @@ export default function DoctorConsultationModal({
           console.error('Failed to load existing lab tests:', error);
         }
       }
+
+      // Load existing X-Ray orders from visit stages
+      if (visit.stages.doctor.xrayOrders && Array.isArray(visit.stages.doctor.xrayOrders) && visit.stages.doctor.xrayOrders.length > 0) {
+        const existingXrayOrders = visit.stages.doctor.xrayOrders.map((order: any) => ({
+          testName: typeof order === 'string' ? order : order.testName || '',
+          serviceChargeId: typeof order === 'object' ? order.serviceChargeId || '' : '',
+          category: typeof order === 'object' ? order.category || 'imaging' : 'imaging',
+        }));
+        setXrayOrders(existingXrayOrders);
+      } else {
+        try {
+          const [pendingXray, inProgressXray] = await Promise.all([
+            apiClient.get<{ xrayTests: any[] }>(
+              `/api/xray-tests?visit=${visit._id}&status=pending`,
+              { showErrorToast: false }
+            ).catch(() => ({ xrayTests: [] })),
+            apiClient.get<{ xrayTests: any[] }>(
+              `/api/xray-tests?visit=${visit._id}&status=in_progress`,
+              { showErrorToast: false }
+            ).catch(() => ({ xrayTests: [] }))
+          ]);
+          
+          const allXrayTests = [
+            ...(pendingXray.xrayTests || []),
+            ...(inProgressXray.xrayTests || [])
+          ];
+          
+          if (allXrayTests.length > 0) {
+            const existingXrayOrders = allXrayTests.map((test: any) => ({
+              testName: test.testName || '',
+              serviceChargeId: test.serviceChargeId || test.serviceCharge?._id || '',
+              category: test.category || test.testCategory || 'imaging',
+            }));
+            if (existingXrayOrders.length > 0) {
+              setXrayOrders(existingXrayOrders);
+            }
+          }
+        } catch (error) {
+          console.error('Failed to load existing X-Ray tests:', error);
+        }
+      }
     }
   };
 
@@ -248,7 +298,6 @@ export default function DoctorConsultationModal({
       setMedicines(response.products || []);
     } catch (error) {
       console.error('Failed to fetch medicines:', error);
-      // Don't show error toast, just log it
       setMedicines([]);
     } finally {
       setMedicinesLoading(false);
@@ -265,15 +314,14 @@ export default function DoctorConsultationModal({
       // Transform service charges to LabTest format
       const transformedLabTests: LabTest[] = (response.serviceCharges || []).map((service: any) => ({
         _id: service._id,
-        name: service.serviceName, // Map serviceName to name
+        name: service.serviceName,
         description: service.description,
         price: service.price,
         category: service.category,
       }));
       setLabTests(transformedLabTests);
     } catch (error) {
-      console.error('Failed to fetch lab tests:', error);
-      // Don't show error toast, just log it
+      console.error('Failed to fetch lab/x-ray tests:', error);
       setLabTests([]);
     } finally {
       setLabTestsLoading(false);
@@ -295,6 +343,24 @@ export default function DoctorConsultationModal({
       setCompletedLabTests([]);
     } finally {
       setLoadingCompletedLabTests(false);
+    }
+  };
+
+  const fetchCompletedXrayTests = async () => {
+    if (!visit._id) return;
+    
+    setLoadingCompletedXrayTests(true);
+    try {
+      const response = await apiClient.get<{ xrayTests: any[] }>(
+        `/api/xray-tests?visit=${visit._id}&status=completed`,
+        { showErrorToast: false }
+      );
+      setCompletedXrayTests(response.xrayTests || []);
+    } catch (error) {
+      console.error('Failed to fetch completed X-Ray tests:', error);
+      setCompletedXrayTests([]);
+    } finally {
+      setLoadingCompletedXrayTests(false);
     }
   };
 
@@ -358,6 +424,14 @@ export default function DoctorConsultationModal({
           category: order.category || 'laboratory'
         }));
 
+      const xrayOrdersArray = xrayOrders
+        .filter(order => order.testName.trim())
+        .map(order => ({
+          testName: order.testName.trim(),
+          serviceChargeId: order.serviceChargeId,
+          category: order.category || 'imaging'
+        }));
+
       await apiClient.post(
         '/api/clocking/doctor-clock-in',
         {
@@ -370,6 +444,7 @@ export default function DoctorConsultationModal({
           treatmentPlan: formData.treatmentPlan || undefined,
           prescriptions: filledPrescriptions.length > 0 ? filledPrescriptions : undefined,
           labOrders: labOrdersArray.length > 0 ? labOrdersArray : undefined,
+          xrayOrders: xrayOrdersArray.length > 0 ? xrayOrdersArray : undefined,
           followUpInstructions: formData.followUpInstructions || undefined,
           notes: formData.notes || undefined,
           symptomsUpdate: addendumData.symptomsUpdate || undefined,
@@ -406,6 +481,9 @@ export default function DoctorConsultationModal({
       { medicineName: '', dosage: '', frequency: '', duration: '', instructions: '' }
     ]);
     setLabOrders([
+      { testName: '', serviceChargeId: '' }
+    ]);
+    setXrayOrders([
       { testName: '', serviceChargeId: '' }
     ]);
     setErrors({});
@@ -457,7 +535,6 @@ export default function DoctorConsultationModal({
   const handleLabOrderChange = (index: number, field: keyof LabOrder, value: string, serviceChargeId?: string) => {
     const newLabOrders = [...labOrders];
     if (field === 'testName' && serviceChargeId) {
-      // When a lab test is selected from autocomplete, also save the serviceChargeId and category
       const selectedLabTest = labTests.find(test => test._id === serviceChargeId);
       newLabOrders[index] = { 
         ...newLabOrders[index], 
@@ -479,6 +556,33 @@ export default function DoctorConsultationModal({
     if (labOrders.length > 1) {
       const newLabOrders = labOrders.filter((_, i) => i !== index);
       setLabOrders(newLabOrders);
+    }
+  };
+
+  const handleXrayOrderChange = (index: number, field: keyof LabOrder, value: string, serviceChargeId?: string) => {
+    const newXrayOrders = [...xrayOrders];
+    if (field === 'testName' && serviceChargeId) {
+      const selectedXrayTest = labTests.find(test => test._id === serviceChargeId);
+      newXrayOrders[index] = { 
+        ...newXrayOrders[index], 
+        testName: value,
+        serviceChargeId: serviceChargeId,
+        category: selectedXrayTest?.category || 'imaging'
+      };
+    } else {
+      newXrayOrders[index] = { ...newXrayOrders[index], [field]: value };
+    }
+    setXrayOrders(newXrayOrders);
+  };
+
+  const addXrayOrder = () => {
+    setXrayOrders([...xrayOrders, { testName: '', serviceChargeId: '' }]);
+  };
+
+  const removeXrayOrder = (index: number) => {
+    if (xrayOrders.length > 1) {
+      const newXrayOrders = xrayOrders.filter((_, i) => i !== index);
+      setXrayOrders(newXrayOrders);
     }
   };
 
@@ -829,6 +933,70 @@ export default function DoctorConsultationModal({
             </div>
           )}
 
+          {/* Completed X-Ray Results Section */}
+          {completedXrayTests.length > 0 && (
+            <div className="mb-4">
+              <div className="d-flex justify-content-between align-items-center mb-3">
+                <h6 className="mb-0 text-primary">
+                  <i className="ti ti-scan me-2"></i>
+                  Completed X-Ray & Radiology Results
+                </h6>
+                {loadingCompletedXrayTests && (
+                  <span className="spinner-border spinner-border-sm" role="status"></span>
+                )}
+              </div>
+              <div className="card bg-light">
+                <div className="card-body">
+                  {completedXrayTests.map((test) => (
+                    <div key={test._id} className="border-bottom pb-3 mb-3 last:border-0 last:pb-0 last:mb-0">
+                      <div className="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                          <strong className="text-dark">{test.testName}</strong>
+                          <div className="text-muted small">Investigation #{test.testNumber}</div>
+                        </div>
+                        <span className="badge bg-success">Report Ready</span>
+                      </div>
+                      {test.result && (
+                        <div className="mt-2 ps-2 border-start border-primary border-3">
+                          {test.result.technique && (
+                            <div className="text-muted small mb-1">
+                              <strong>Technique:</strong> {test.result.technique}
+                            </div>
+                          )}
+                          <div className="mb-1">
+                            <strong className="text-primary">Radiological Findings:</strong>{' '}
+                            <div className="text-dark mt-1" style={{ whiteSpace: 'pre-line' }}>{test.result.findings || 'N/A'}</div>
+                          </div>
+                          {test.result.impression && (
+                            <div className="mb-1 mt-2">
+                              <strong>Impression:</strong>{' '}
+                              <span className="text-dark fw-semibold" style={{ whiteSpace: 'pre-line' }}>{test.result.impression}</span>
+                            </div>
+                          )}
+                          {test.result.remarks && (
+                            <div className="text-muted small mb-1">
+                              <strong>Remarks / Film Quality:</strong> {test.result.remarks}
+                            </div>
+                          )}
+                          {test.result.performedBy && typeof test.result.performedBy === 'object' && (
+                            <div className="text-muted small mt-1">
+                              Radiographer: {test.result.performedBy.firstName} {test.result.performedBy.lastName}
+                            </div>
+                          )}
+                          {test.result.completedAt && (
+                            <div className="text-muted small">
+                              Reported on: {new Date(test.result.completedAt).toLocaleString()}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
           {!isEncounterLocked && (
           <div className="mb-3">
             <div className="d-flex justify-content-between align-items-center mb-2">
@@ -873,6 +1041,62 @@ export default function DoctorConsultationModal({
                         onChange={(value, serviceChargeId) => handleLabOrderChange(index, 'testName', value, serviceChargeId)}
                         className="form-control"
                         placeholder="e.g., Complete Blood Count (CBC)"
+                        disabled={loading}
+                        labTests={labTests}
+                        loading={labTestsLoading}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          )}
+
+          {!isEncounterLocked && (
+          <div className="mb-3">
+            <div className="d-flex justify-content-between align-items-center mb-2">
+              <label className="form-label mb-0">
+                X-Ray / Radiology Orders
+                {completedXrayTests.length > 0 && (
+                  <small className="text-muted ms-2">(Add more X-Rays below)</small>
+                )}
+              </label>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-primary"
+                onClick={addXrayOrder}
+                disabled={loading}
+              >
+                <i className="ti ti-plus me-1"></i>Add X-Ray Investigation
+              </button>
+            </div>
+            
+            {xrayOrders.map((order, index) => (
+              <div key={index} className="card mb-2" style={{ overflow: 'visible', backdropFilter: 'none' }}>
+                <div className="card-body p-3">
+                  <div className="d-flex justify-content-between align-items-center mb-2">
+                    <h6 className="mb-0">X-Ray Investigation {index + 1}</h6>
+                    {xrayOrders.length > 1 && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-danger"
+                        onClick={() => removeXrayOrder(index)}
+                        disabled={loading}
+                      >
+                        <i className="ti ti-trash"></i>
+                      </button>
+                    )}
+                  </div>
+                  
+                  <div className="row g-2">
+                    <div className="col-12">
+                      <label className="form-label small">X-Ray Investigation Name</label>
+                      <LabTestAutocomplete
+                        value={order.testName}
+                        onChange={(value, serviceChargeId) => handleXrayOrderChange(index, 'testName', value, serviceChargeId)}
+                        className="form-control"
+                        placeholder="e.g., Chest X-Ray (PA View), Pelvis X-Ray, Lumbar Spine"
                         disabled={loading}
                         labTests={labTests}
                         loading={labTestsLoading}

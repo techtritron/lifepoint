@@ -29,6 +29,7 @@ import NursingReport from './NursingReport';
 import InpatientNursingChart from './InpatientNursingChart';
 import Pharmacy from './Pharmacy';
 import PharmacyDispenseLog from './PharmacyDispenseLog';
+import XrayTest from './XrayTest';
 import FertilityProfile from './FertilityProfile';
 import FertilityProcedureHistory from './FertilityProcedureHistory';
 import FertilityInvestigationOrder from './FertilityInvestigationOrder';
@@ -50,6 +51,7 @@ export {
   Attendance,
   PatientVisit,
   LabTest,
+  XrayTest,
   Prescription,
   Pharmacy,
   PharmacyDispenseLog,

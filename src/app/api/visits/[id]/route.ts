@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import PatientVisit from '@/models/PatientVisit';
 import LabTest from '@/models/LabTest';
+import XrayTest from '@/models/XrayTest';
 import Prescription from '@/models/Prescription';
 import { requireAuth, checkRole, UserRole } from '@/lib/middleware/auth';
 import { canAccessResource } from '@/lib/utils/queryHelpers';
@@ -39,6 +40,7 @@ export async function GET(
         .populate('appointment')
         .populate('assignedDoctor', 'firstName lastName email role')
         .populate('assignedNurse', 'firstName lastName email role')
+        .populate('assignedXray', 'firstName lastName email role')
         .populate('stages.frontDesk.clockedInBy', 'firstName lastName')
         .populate('stages.frontDesk.clockedOutBy', 'firstName lastName')
         .populate('stages.nurse.clockedInBy', 'firstName lastName')
@@ -47,6 +49,8 @@ export async function GET(
         .populate('stages.doctor.clockedOutBy', 'firstName lastName')
         .populate('stages.lab.clockedInBy', 'firstName lastName')
         .populate('stages.lab.clockedOutBy', 'firstName lastName')
+        .populate('stages.xray.clockedInBy', 'firstName lastName')
+        .populate('stages.xray.clockedOutBy', 'firstName lastName')
         .populate('stages.pharmacy.clockedInBy', 'firstName lastName')
         .populate('stages.pharmacy.clockedOutBy', 'firstName lastName')
         .populate('stages.billing.clockedInBy', 'firstName lastName')
@@ -70,8 +74,12 @@ export async function GET(
         );
       }
 
-      const [labTests, prescriptions] = await Promise.all([
+      const [labTests, xrayTests, prescriptions] = await Promise.all([
         LabTest.find({ visit: id })
+          .populate('doctor', 'firstName lastName')
+          .populate('result.performedBy', 'firstName lastName')
+          .lean(),
+        XrayTest.find({ visit: id })
           .populate('doctor', 'firstName lastName')
           .populate('result.performedBy', 'firstName lastName')
           .lean(),
@@ -90,11 +98,19 @@ export async function GET(
             delete test.result.remarks;
           }
         });
+        xrayTests.forEach((test: any) => {
+          if (test.result) {
+            delete test.result.findings;
+            delete test.result.impression;
+            delete test.result.remarks;
+          }
+        });
       }
 
       return NextResponse.json({
         visit,
         labTests,
+        xrayTests,
         prescriptions
       });
 
@@ -118,6 +134,7 @@ export async function PUT(
     UserRole.NURSE,
     UserRole.DOCTOR,
     UserRole.LAB,
+    UserRole.XRAY,
     UserRole.PHARMACY,
     UserRole.BILLING
   ])(

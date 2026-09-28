@@ -3,6 +3,7 @@ import dbConnect from '@/lib/dbConnect';
 import PatientVisit from '@/models/PatientVisit';
 import Prescription from '@/models/Prescription';
 import LabTest from '@/models/LabTest';
+import XrayTest from '@/models/XrayTest';
 import ServiceCharge from '@/models/ServiceCharge';
 import { requireAuth, UserRole } from '@/lib/middleware/auth';
 import { ModulePermission } from '@/types/emr';
@@ -122,6 +123,10 @@ export async function POST(req: NextRequest) {
 
       if (!isAddendumOnly && body.labOrders && Array.isArray(body.labOrders) && body.labOrders.length > 0) {
         updateData['stages.doctor.labOrders'] = body.labOrders;
+      }
+
+      if (!isAddendumOnly && body.xrayOrders && Array.isArray(body.xrayOrders) && body.xrayOrders.length > 0) {
+        updateData['stages.doctor.xrayOrders'] = body.xrayOrders;
       }
 
       if (!isAddendumOnly && body.followUpInstructions && body.followUpInstructions.trim()) {
@@ -334,6 +339,73 @@ export async function POST(req: NextRequest) {
           
           createdCount++;
           existingTestNames.add(testNameLower); // Add to set to prevent duplicates in same batch
+        }
+      }
+
+      // Handle X-Ray orders - update existing or create new
+      if (!isAddendumOnly && body.xrayOrders && Array.isArray(body.xrayOrders) && body.xrayOrders.length > 0) {
+        const allExistingXrayTests = await XrayTest.find({ 
+          visit: body.visitId
+        });
+        const existingXrayTestNames = new Set(allExistingXrayTests.map(t => t.testName.toLowerCase().trim()));
+        
+        const xrayTestCount = await XrayTest.countDocuments();
+        let createdXrayCount = 0;
+        
+        for (let i = 0; i < body.xrayOrders.length; i++) {
+          const xrayOrder = body.xrayOrders[i];
+          const testName = typeof xrayOrder === 'string' ? xrayOrder : xrayOrder.testName || xrayOrder.name;
+          if (!testName || typeof testName !== 'string') continue;
+          
+          const testNameLower = testName.toLowerCase().trim();
+          
+          const hasActiveTest = allExistingXrayTests.some(t => 
+            t.testName.toLowerCase().trim() === testNameLower && 
+            !['cancelled', 'completed'].includes(t.status)
+          );
+          
+          if (hasActiveTest) {
+            console.log(`Skipping duplicate active X-Ray test: ${testName} for visit ${body.visitId}`);
+            continue;
+          }
+          
+          const testNumber = `XR${String(xrayTestCount + createdXrayCount + 1).padStart(6, '0')}`;
+
+          let serviceChargeId = null;
+          let testCategory = typeof xrayOrder === 'object' ? xrayOrder.category || 'imaging' : 'imaging';
+          let description = '';
+
+          if (typeof xrayOrder === 'object' && xrayOrder.serviceChargeId) {
+            try {
+              const serviceCharge = await ServiceCharge.findById(xrayOrder.serviceChargeId);
+              if (serviceCharge) {
+                serviceChargeId = serviceCharge._id;
+                testCategory = serviceCharge.category || 'imaging';
+                description = serviceCharge.description || '';
+              }
+            } catch (error) {
+              console.error('Error fetching service charge for X-Ray:', error);
+            }
+          }
+
+          await XrayTest.create({
+            testNumber,
+            patient: visit.patient,
+            doctor: session.user.id,
+            visit: body.visitId,
+            branchId: visit.branchId,
+            testName,
+            testCategory,
+            description,
+            serviceCharge: serviceChargeId,
+            status: 'pending',
+            priority: 'routine',
+            requestedBy: session.user.id,
+            requestedAt: new Date()
+          });
+          
+          createdXrayCount++;
+          existingXrayTestNames.add(testNameLower);
         }
       }
 

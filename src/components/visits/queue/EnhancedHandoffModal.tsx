@@ -70,7 +70,7 @@ export default function EnhancedHandoffModal({
         fetchBillingStaff();
       }
     } else {
-      if (currentStage === 'returned_to_front_desk' || selectedStage === 'doctor' || (currentStage === 'nurse' && selectedStage === 'doctor') || (currentStage === 'pharmacy' && selectedStage === 'doctor') || (currentStage === 'lab' && selectedStage === 'doctor')) {
+      if (currentStage === 'returned_to_front_desk' || selectedStage === 'doctor' || (currentStage === 'nurse' && selectedStage === 'doctor') || (currentStage === 'pharmacy' && selectedStage === 'doctor') || (currentStage === 'lab' && selectedStage === 'doctor') || (currentStage === 'xray' && selectedStage === 'doctor')) {
         fetchDoctors();
       }
       if ((currentStage === 'front_desk' && selectedStage === 'nurse') || (currentStage === 'doctor' && selectedStage === 'nurse')) {
@@ -441,6 +441,12 @@ export default function EnhancedHandoffModal({
                       if (stage === 'doctor' && currentStage === 'lab') {
                         return 'Callback patient to doctor for lab test request changes or modifications';
                       }
+                      if (stage === 'doctor' && currentStage === 'xray') {
+                        return 'Send completed X-Ray & Radiology results back to doctor';
+                      }
+                      if (stage === 'xray') {
+                        return 'Send patient to X-Ray / Radiology department';
+                      }
                       return `Send patient to ${getStageLabel(stage).toLowerCase()} queue`;
                     };
                     
@@ -465,6 +471,7 @@ export default function EnhancedHandoffModal({
                                stage === 'nurse' && currentStage === 'doctor' ? 'Send back to Nurse' :
                                stage === 'doctor' && currentStage === 'pharmacy' ? 'Callback to Doctor' :
                                stage === 'doctor' && currentStage === 'lab' ? 'Callback to Doctor' :
+                               stage === 'doctor' && currentStage === 'xray' ? 'Send back to Doctor' :
                                `Transfer to ${getStageLabel(stage)}`}
                             </div>
                             <small className="text-muted">

@@ -4,6 +4,7 @@ import PatientVisit from '@/models/PatientVisit';
 import Appointment from '@/models/Appointment';
 import User from '@/models/User';
 import LabTest from '@/models/LabTest';
+import XrayTest from '@/models/XrayTest';
 import ServiceCharge from '@/models/ServiceCharge';
 import { requireAuth, UserRole } from '@/lib/middleware/auth';
 import { sendBulkNotifications, createInAppNotification } from '@/lib/services/notification';
@@ -21,6 +22,7 @@ const DEFAULT_STAGE_WORKFLOW: Record<string, string> = {
   'nurse': 'returned_to_front_desk',
   'doctor': 'lab',
   'lab': 'pharmacy',
+  'xray': 'doctor',
   'pharmacy': 'billing',
   'billing': 'returned_to_front_desk',
   'returned_to_front_desk': 'doctor'
@@ -31,6 +33,7 @@ const ROLE_TO_STAGE: Record<string, string> = {
   [UserRole.NURSE]: 'nurse',
   [UserRole.DOCTOR]: 'doctor',
   [UserRole.LAB]: 'lab',
+  [UserRole.XRAY]: 'xray',
   [UserRole.PHARMACY]: 'pharmacy',
   [UserRole.BILLING]: 'billing'
 };
@@ -40,6 +43,7 @@ const STAGE_TO_ROLE: Record<string, UserRole> = {
   'nurse': UserRole.NURSE,
   'doctor': UserRole.DOCTOR,
   'lab': UserRole.LAB,
+  'xray': UserRole.XRAY,
   'pharmacy': UserRole.PHARMACY,
   'billing': UserRole.BILLING,
   'returned_to_front_desk': UserRole.FRONT_DESK
@@ -50,10 +54,81 @@ const STAGE_TO_QUEUE_MODULE: Record<string, ModulePermission[]> = {
   'nurse': [ModulePermission.QUEUE_NURSE],
   'doctor': [ModulePermission.QUEUE_DOCTOR],
   'lab': [ModulePermission.QUEUE_LAB],
+  'xray': [ModulePermission.QUEUE_XRAY],
   'pharmacy': [ModulePermission.QUEUE_PHARMACY],
   'billing': [ModulePermission.QUEUE_BILLING],
   'returned_to_front_desk': [ModulePermission.QUEUE_FRONT_DESK]
 };
+
+async function ensureXrayTestsForVisit(visit: any, requestedBy: string): Promise<void> {
+  const xrayOrders = visit.stages?.doctor?.xrayOrders || visit.stages?.doctor?.xrayTests;
+  if (!xrayOrders || !Array.isArray(xrayOrders) || xrayOrders.length === 0) return;
+
+  const existing = await XrayTest.find({
+    visit: visit._id,
+    status: { $in: ['pending', 'in_progress'] },
+  }).select('testName');
+  const existingNames = new Set(
+    existing.map((t) => t.testName.toLowerCase().trim())
+  );
+
+  const xrayTestCount = await XrayTest.countDocuments();
+  let createdCount = 0;
+
+  for (const xrayOrder of xrayOrders) {
+    const testName =
+      typeof xrayOrder === 'string'
+        ? xrayOrder
+        : xrayOrder?.testName || xrayOrder?.name;
+    if (!testName || typeof testName !== 'string') continue;
+
+    const testNameLower = testName.toLowerCase().trim();
+    if (existingNames.has(testNameLower)) continue;
+
+    const testNumber = `XR${String(xrayTestCount + createdCount + 1).padStart(6, '0')}`;
+    let serviceChargeId = null;
+    let testCategory =
+      typeof xrayOrder === 'object' ? xrayOrder.category || 'imaging' : 'imaging';
+    let description = '';
+
+    if (typeof xrayOrder === 'object' && xrayOrder.serviceChargeId) {
+      try {
+        const serviceCharge = await ServiceCharge.findById(xrayOrder.serviceChargeId);
+        if (serviceCharge) {
+          serviceChargeId = serviceCharge._id;
+          testCategory = serviceCharge.category || testCategory;
+          description = serviceCharge.description || '';
+        }
+      } catch {
+        // non-blocking
+      }
+    }
+
+    const doctorId =
+      visit.assignedDoctor?.toString?.() ||
+      visit.stages?.doctor?.clockedInBy?.toString?.() ||
+      requestedBy;
+
+    await XrayTest.create({
+      testNumber,
+      patient: visit.patient,
+      doctor: doctorId,
+      visit: visit._id,
+      branchId: visit.branchId,
+      testName,
+      testCategory,
+      description,
+      serviceCharge: serviceChargeId,
+      status: 'pending',
+      priority: 'routine',
+      requestedBy,
+      requestedAt: new Date(),
+    });
+
+    existingNames.add(testNameLower);
+    createdCount++;
+  }
+}
 
 async function ensureLabTestsForVisit(visit: any, requestedBy: string): Promise<void> {
   const labOrders = visit.stages?.doctor?.labOrders;
@@ -131,6 +206,7 @@ function getStageFieldName(stage: string): string {
     'nurse': 'nurse',
     'doctor': 'doctor',
     'lab': 'lab',
+    'xray': 'xray',
     'pharmacy': 'pharmacy',
     'billing': 'billing',
     'returned_to_front_desk': 'returnedToFrontDesk'
@@ -318,6 +394,10 @@ export async function POST(req: NextRequest) {
         await ensureLabTestsForVisit(visit, session.user.id);
       }
 
+      if (nextStage === 'xray') {
+        await ensureXrayTestsForVisit(visit, session.user.id);
+      }
+
       console.log('Handoff update data:', {
         visitId: body.visitId,
         currentStage: visit.currentStage,
@@ -342,6 +422,8 @@ export async function POST(req: NextRequest) {
         .populate('stages.doctor.clockedOutBy', 'firstName lastName email role')
         .populate('stages.lab.clockedInBy', 'firstName lastName email role')
         .populate('stages.lab.clockedOutBy', 'firstName lastName email role')
+        .populate('stages.xray.clockedInBy', 'firstName lastName email role')
+        .populate('stages.xray.clockedOutBy', 'firstName lastName email role')
         .populate('stages.pharmacy.clockedInBy', 'firstName lastName email role')
         .populate('stages.pharmacy.clockedOutBy', 'firstName lastName email role')
         .populate('stages.billing.clockedInBy', 'firstName lastName email role')

@@ -222,6 +222,49 @@ export async function generateInvoiceFromVisit(
     });
   }
 
+  const XrayTest = (await import('@/models/XrayTest')).default;
+  const xrayTests = await XrayTest.find({ visit: visitId }).populate('serviceCharge');
+  const seenXrayTests = new Set<string>();
+  for (const xrayTest of xrayTests) {
+    const testId = xrayTest._id.toString();
+    const testKey = `${xrayTest.testName?.trim().toLowerCase()}_${xrayTest.testCategory?.trim().toLowerCase()}`;
+    if (seenXrayTests.has(testId) || seenXrayTests.has(testKey)) {
+      continue;
+    }
+    seenXrayTests.add(testId);
+    seenXrayTests.add(testKey);
+
+    let xrayPrice = 15000;
+    if (
+      xrayTest.serviceCharge &&
+      typeof xrayTest.serviceCharge === 'object' &&
+      'price' in xrayTest.serviceCharge &&
+      typeof (xrayTest.serviceCharge as any).price === 'number' &&
+      !isNaN((xrayTest.serviceCharge as any).price)
+    ) {
+      xrayPrice = (xrayTest.serviceCharge as any).price;
+    } else {
+      const fetchedPrice =
+        (await getServicePrice(branchId, 'imaging', xrayTest.testName)) ||
+        (await getServicePrice(branchId, 'radiology', xrayTest.testName)) ||
+        (await getServicePrice(branchId, 'xray', xrayTest.testName)) ||
+        (await getServicePrice(branchId, 'imaging', 'x-ray')) ||
+        (await getServicePrice(branchId, 'imaging', 'xray'));
+      if (typeof fetchedPrice === 'number' && !isNaN(fetchedPrice)) {
+        xrayPrice = fetchedPrice;
+      }
+    }
+
+    const validPrice = Math.max(0, Number(xrayPrice) || 15000);
+
+    items.push({
+      description: `X-Ray / Imaging: ${xrayTest.testName}`,
+      quantity: 1,
+      unitPrice: validPrice,
+      total: validPrice
+    });
+  }
+
   if (items.length === 0) {
     throw new Error('No billable items found for this visit');
   }
