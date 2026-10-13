@@ -191,15 +191,24 @@ const PharmacyComponent = () => {
     <>
       <div className="page-wrapper">
         <div className="content">
-          <div className="d-flex align-items-center justify-content-between gap-2 mb-4 flex-wrap">
+          <div className="d-flex align-items-center justify-content-between gap-2 mb-3 flex-wrap">
             <div className="breadcrumb-arrow">
-              <h4 className="mb-1">Pharmacy</h4>
+              <h4 className="mb-1 d-flex align-items-center gap-2">
+                <i className="ti ti-pill text-primary" />
+                Pharmacy Stock
+                <span className="badge bg-success-subtle text-success fs-7 border border-success-subtle">
+                  Dispensary / Retail
+                </span>
+              </h4>
               <div className="text-end">
                 <ol className="breadcrumb m-0 py-0">
                   <li className="breadcrumb-item">
                     <Link href={all_routes.dashboard}>Home</Link>
                   </li>
-                  <li className="breadcrumb-item active">Pharmacy</li>
+                  <li className="breadcrumb-item">
+                    <Link href={all_routes.pharmacyStock}>Pharmacy</Link>
+                  </li>
+                  <li className="breadcrumb-item active">Stock (Dispensary)</li>
                 </ol>
               </div>
             </div>
@@ -217,6 +226,14 @@ const PharmacyComponent = () => {
                 data-bs-original-title="Refresh"
               >
                 <i className="ti ti-refresh" />
+              </Link>
+              <Link
+                href={all_routes.pharmacyStore}
+                className="btn btn-outline-primary d-flex align-items-center gap-1"
+                title="Transfer packs from bulk store"
+              >
+                <i className="ti ti-building-warehouse" />
+                <span>Restock from Store</span>
               </Link>
               {can('pharmacy:create') && (
                 <Link
@@ -245,6 +262,47 @@ const PharmacyComponent = () => {
                 </Link>
               )}
             </div>
+          </div>
+
+          {/* Module Switcher Tabs */}
+          <div className="card mb-3 border-0 shadow-sm">
+            <div className="card-body p-2 bg-light rounded">
+              <ul className="nav nav-pills nav-fill gap-2">
+                <li className="nav-item">
+                  <Link
+                    href={all_routes.pharmacyStock}
+                    className="nav-link active bg-primary d-flex align-items-center justify-content-center gap-2 py-2 shadow-sm"
+                  >
+                    <i className="ti ti-pill fs-5" />
+                    <strong>Pharmacy Stock (Dispensary)</strong>
+                    <span className="small d-none d-md-inline">— Prescriptions & Patient Disbursements</span>
+                  </Link>
+                </li>
+                <li className="nav-item">
+                  <Link
+                    href={all_routes.pharmacyStore}
+                    className="nav-link text-muted d-flex align-items-center justify-content-center gap-2 py-2"
+                  >
+                    <i className="ti ti-building-warehouse fs-5" />
+                    <strong>Pharmacy Store (Bulk)</strong>
+                    <span className="small text-muted d-none d-md-inline">— Packs, Cartons & Stock Movement</span>
+                  </Link>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Explanatory Alert Banner */}
+          <div className="alert alert-success d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+            <div className="d-flex align-items-center gap-2">
+              <i className="ti ti-check-circle fs-4 flex-shrink-0" />
+              <div>
+                <strong>Dispensary Stock:</strong> Drugs here are tracked in individual dispensing quantities (e.g., tablets, capsules, vials, ml). Doctor prescriptions and direct counter disbursements deduct inventory directly from this stock.
+              </div>
+            </div>
+            <Link href={all_routes.pharmacyStore} className="btn btn-sm btn-outline-success bg-white">
+              Transfer Packs from Store →
+            </Link>
           </div>
 
           <div className="card mb-0">

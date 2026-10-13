@@ -11,6 +11,7 @@ import QueueFilterBar from './QueueFilterBar';
 import QueuePatientCard from './QueuePatientCard';
 import NurseClockInModal from './NurseClockInModal';
 import DoctorConsultationModal from './DoctorConsultationModal';
+import GynaeConsultationModal from './GynaeConsultationModal';
 import LabClockInModal from './LabClockInModal';
 import XrayClockInModal from './XrayClockInModal';
 import PharmacyClockInModal from './PharmacyClockInModal';
@@ -67,6 +68,8 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
   const [selectedVisit, setSelectedVisit] = useState<PatientVisit | null>(null);
   const [showDoctorModal, setShowDoctorModal] = useState(false);
   const [selectedDoctorVisit, setSelectedDoctorVisit] = useState<PatientVisit | null>(null);
+  const [showGynaeModal, setShowGynaeModal] = useState(false);
+  const [selectedGynaeVisit, setSelectedGynaeVisit] = useState<PatientVisit | null>(null);
   const [showLabModal, setShowLabModal] = useState(false);
   const [selectedLabVisit, setSelectedLabVisit] = useState<PatientVisit | null>(null);
   const [showXrayModal, setShowXrayModal] = useState(false);
@@ -276,6 +279,21 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
   const handleDoctorClockInSuccess = () => {
     fetchQueue();
     handleCloseDoctorModal();
+  };
+
+  const handleOpenGynaeModal = (visit: PatientVisit) => {
+    setSelectedGynaeVisit(visit);
+    setShowGynaeModal(true);
+  };
+
+  const handleCloseGynaeModal = () => {
+    setShowGynaeModal(false);
+    setSelectedGynaeVisit(null);
+  };
+
+  const handleGynaeClockInSuccess = () => {
+    fetchQueue();
+    handleCloseGynaeModal();
   };
 
   const handleOpenLabModal = (visit: PatientVisit) => {
@@ -565,6 +583,7 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
 
     const canAccessNurse = hasStageAccess('nurse');
     const canAccessDoctor = hasStageAccess('doctor');
+    const canAccessGynae = hasStageAccess('gynae');
     const canAccessLab = hasStageAccess('lab');
     const canAccessXray = hasStageAccess('xray');
     const canAccessPharmacy = hasStageAccess('pharmacy');
@@ -575,6 +594,8 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
       !!visit.stages.nurse?.clockedInAt && !visit.stages.nurse?.clockedOutAt;
     const hasDoctorClockedIn =
       !!visit.stages.doctor?.clockedInAt && !visit.stages.doctor?.clockedOutAt;
+    const hasGynaeClockedIn =
+      !!visit.stages.gynae?.clockedInAt && !visit.stages.gynae?.clockedOutAt;
     const hasLabClockedIn = !!visit.stages.lab?.clockedInAt && !visit.stages.lab?.clockedOutAt;
     const hasXrayClockedIn = !!visit.stages.xray?.clockedInAt && !visit.stages.xray?.clockedOutAt;
     const hasPharmacyClockedIn =
@@ -597,6 +618,11 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
       hasClocked = hasDoctorClockedIn;
       canHandoff = hasDoctorClockedIn;
       onClockIn = () => handleOpenDoctorModal(visit);
+    } else if (canAccessGynae && visit.currentStage === 'gynae') {
+      canClockIn = !hasGynaeClockedIn;
+      hasClocked = hasGynaeClockedIn;
+      canHandoff = hasGynaeClockedIn;
+      onClockIn = () => handleOpenGynaeModal(visit);
     } else if (canAccessLab && visit.currentStage === 'lab') {
       canClockIn = !hasLabClockedIn;
       hasClocked = hasLabClockedIn;
@@ -774,7 +800,7 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
                               handleOpenEnhancedHandoffModal(visit);
                             }
                           }}
-                          onAdmit={hasClocked && userRole === UserRole.DOCTOR ? () => handleOpenAdmitModal(visit) : undefined}
+                          onAdmit={hasClocked && (userRole === UserRole.DOCTOR || userRole === UserRole.ADMIN) ? () => handleOpenAdmitModal(visit) : undefined}
                           onSelectDoctor={visit.currentStage === 'returned_to_front_desk' ? () => handleOpenEnhancedHandoffModal(visit) : undefined}
                           onUpdateDoctor={handleUpdateDoctor}
                           onReassign={showReassign ? () => handleOpenReassignModal(visit) : undefined}
@@ -801,6 +827,7 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
                   onClockInSuccess={fetchQueue}
                   onOpenClockInModal={handleOpenClockInModal}
                   onOpenDoctorModal={handleOpenDoctorModal}
+                  onOpenGynaeModal={handleOpenGynaeModal}
                   onOpenLabModal={handleOpenLabModal}
                   onOpenPharmacyModal={handleOpenPharmacyModal}
                   onOpenBillingModal={handleOpenBillingModal}
@@ -847,6 +874,21 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
             onSuccess={handleDoctorClockInSuccess}
             show={showDoctorModal}
             onHide={handleCloseDoctorModal}
+          />
+        )}
+
+        {selectedGynaeVisit && (
+          <GynaeConsultationModal
+            visit={selectedGynaeVisit}
+            patientInfo={{
+              name: getPatientName(selectedGynaeVisit.patient),
+              patientId: getPatientId(selectedGynaeVisit.patient),
+              age: typeof selectedGynaeVisit.patient === 'object' ? (selectedGynaeVisit.patient as any)?.age : undefined,
+              gender: typeof selectedGynaeVisit.patient === 'object' ? (selectedGynaeVisit.patient as any)?.gender : undefined,
+            }}
+            onSuccess={handleGynaeClockInSuccess}
+            show={showGynaeModal}
+            onHide={handleCloseGynaeModal}
           />
         )}
 

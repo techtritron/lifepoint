@@ -17,6 +17,7 @@ interface QueueTableProps {
   onClockInSuccess?: () => void;
   onOpenClockInModal?: (visit: PatientVisit) => void;
   onOpenDoctorModal?: (visit: PatientVisit) => void;
+  onOpenGynaeModal?: (visit: PatientVisit) => void;
   onOpenLabModal?: (visit: PatientVisit) => void;
   onOpenPharmacyModal?: (visit: PatientVisit) => void;
   onOpenBillingModal?: (visit: PatientVisit) => void;
@@ -36,6 +37,7 @@ export default function QueueTable({
   onClockInSuccess,
   onOpenClockInModal,
   onOpenDoctorModal,
+  onOpenGynaeModal,
   onOpenLabModal,
   onOpenPharmacyModal,
   onOpenBillingModal,
@@ -103,6 +105,8 @@ export default function QueueTable({
       case 'billing':
         // If billing has clocked in, use that. Otherwise, use when pharmacy handed off (clocked out)
         return visit.stages.billing?.clockedInAt || visit.stages.pharmacy?.clockedOutAt;
+      case 'gynae':
+        return visit.stages.gynae?.clockedInAt || visit.stages.doctor?.clockedOutAt || visit.stages.nurse?.clockedOutAt;
       case 'returned_to_front_desk':
         // Use when billing handed off (clocked out)
         return visit.stages.returnedToFrontDesk?.clockedInAt || visit.stages.billing?.clockedOutAt;
@@ -150,6 +154,7 @@ export default function QueueTable({
     const patient = visit.patient;
     const isNurse = userRole === UserRole.NURSE;
     const isDoctor = userRole === UserRole.DOCTOR;
+    const isGynae = userRole === UserRole.ADMIN;
     const isLab = userRole === UserRole.LAB;
     const isPharmacy = userRole === UserRole.PHARMACY;
     const isBilling = userRole === UserRole.BILLING;
@@ -159,6 +164,8 @@ export default function QueueTable({
       !!visit.stages.nurse?.clockedInAt && !visit.stages.nurse?.clockedOutAt;
     const hasDoctorClockedIn =
       !!visit.stages.doctor?.clockedInAt && !visit.stages.doctor?.clockedOutAt;
+    const hasGynaeClockedIn =
+      !!visit.stages.gynae?.clockedInAt && !visit.stages.gynae?.clockedOutAt;
     const hasLabClockedIn = !!visit.stages.lab?.clockedInAt && !visit.stages.lab?.clockedOutAt;
     const hasPharmacyClockedIn =
       !!visit.stages.pharmacy?.clockedInAt && !visit.stages.pharmacy?.clockedOutAt;
@@ -219,6 +226,30 @@ export default function QueueTable({
           >
             <i className="ti ti-stethoscope me-1"></i>
             Clock In
+          </button>
+        </>
+      );
+    }
+
+    // Gynae queue - super admin can clock in
+    if (isGynae && visit.currentStage === 'gynae' && !hasGynaeClockedIn) {
+      return (
+        <>
+          <button
+            className="btn btn-sm btn-outline-info"
+            onClick={() => onOpenRecordModal?.(visit)}
+            title="View patient record"
+          >
+            <i className="ti ti-file-text me-1"></i>
+            Record
+          </button>
+          <button
+            className="btn btn-sm btn-danger"
+            onClick={() => onOpenGynaeModal?.(visit)}
+            title="Clock in and start gynaecology consultation"
+          >
+            <i className="ti ti-heartbeat me-1"></i>
+            Clock In (Gynae)
           </button>
         </>
       );
@@ -392,6 +423,37 @@ export default function QueueTable({
 
     // After clocking in - show transfer/admit options
     if (isDoctor && visit.currentStage === 'doctor' && hasDoctorClockedIn) {
+      return (
+        <>
+          <button
+            className="btn btn-sm btn-outline-info"
+            onClick={() => onOpenRecordModal?.(visit)}
+            title="View patient record"
+          >
+            <i className="ti ti-file-text me-1"></i>
+            Record
+          </button>
+          <button
+            className="btn btn-sm btn-info"
+            onClick={() => onOpenAdmitModal?.(visit)}
+            title="Admit patient to ward"
+          >
+            <i className="ti ti-bed me-1"></i>
+            Admit
+          </button>
+          <button
+            className="btn btn-sm btn-primary"
+            onClick={() => onOpenHandoffModal?.(visit)}
+            title="Transfer to next stage"
+          >
+            <i className="ti ti-arrow-right me-1"></i>
+            Transfer
+          </button>
+        </>
+      );
+    }
+
+    if (isGynae && visit.currentStage === 'gynae' && hasGynaeClockedIn) {
       return (
         <>
           <button

@@ -1,14 +1,15 @@
 import { ModulePermission, UserRole } from '@/types/emr';
 
 export const ALLOWED_TRANSITIONS: Record<string, string[]> = {
-  front_desk: ['nurse', 'lab', 'xray', 'pharmacy'],
-  nurse: ['doctor', 'lab', 'xray', 'pharmacy', 'billing', 'returned_to_front_desk'],
-  doctor: ['nurse', 'lab', 'xray', 'pharmacy', 'billing', 'returned_to_front_desk'],
-  lab: ['doctor', 'nurse', 'xray', 'pharmacy', 'billing', 'returned_to_front_desk'],
-  xray: ['doctor', 'nurse', 'lab', 'pharmacy', 'billing', 'returned_to_front_desk'],
-  pharmacy: ['doctor', 'nurse', 'lab', 'xray', 'billing', 'returned_to_front_desk'],
-  billing: ['doctor', 'nurse', 'lab', 'xray', 'pharmacy', 'returned_to_front_desk', 'completed'],
-  returned_to_front_desk: ['doctor', 'nurse', 'lab', 'xray', 'pharmacy', 'billing', 'completed'],
+  front_desk: ['nurse', 'doctor', 'gynae', 'lab', 'xray', 'pharmacy'],
+  nurse: ['doctor', 'gynae', 'lab', 'xray', 'pharmacy', 'billing', 'returned_to_front_desk'],
+  doctor: ['gynae', 'nurse', 'lab', 'xray', 'pharmacy', 'billing', 'returned_to_front_desk'],
+  gynae: ['doctor', 'nurse', 'lab', 'xray', 'pharmacy', 'billing', 'returned_to_front_desk', 'completed'],
+  lab: ['doctor', 'gynae', 'nurse', 'xray', 'pharmacy', 'billing', 'returned_to_front_desk'],
+  xray: ['doctor', 'gynae', 'nurse', 'lab', 'pharmacy', 'billing', 'returned_to_front_desk'],
+  pharmacy: ['doctor', 'gynae', 'nurse', 'lab', 'xray', 'billing', 'returned_to_front_desk'],
+  billing: ['doctor', 'gynae', 'nurse', 'lab', 'xray', 'pharmacy', 'returned_to_front_desk', 'completed'],
+  returned_to_front_desk: ['doctor', 'gynae', 'nurse', 'lab', 'xray', 'pharmacy', 'billing', 'completed'],
 };
 
 export type TransitionType = 'forward' | 'callback' | 'reroute' | 'complete';

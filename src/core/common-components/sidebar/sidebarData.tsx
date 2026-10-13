@@ -88,9 +88,20 @@ export const SidebarData = [
         allowedModules: [ModulePermission.DOCTORS],
       },
       {
+        label: "Gynaecology",
+        link: route.gynaeQueue,
+        relatedRoutes: [
+          route.gynaeQueue,
+        ],
+        submenu: false,
+        icon: "heartbeat",
+        submenuItems: [],
+        allowedModules: [ModulePermission.GYNAE],
+      },
+      {
         label: "Appointments",
         link: route.appointments,
-         relatedRoutes: [
+        relatedRoutes: [
           route.appointmentConsultation,
           route.telemedicineQueue,
         ], 
@@ -129,7 +140,7 @@ export const SidebarData = [
       {
         label: "Visits",
         link: route.visits,
-         relatedRoutes: [
+        relatedRoutes: [
           route.startVisits,
          
         ], 
@@ -143,7 +154,7 @@ export const SidebarData = [
         link: "#",
         submenu: true,
         icon: "list-check",
-        allowedModules: [ModulePermission.QUEUE_NURSE, ModulePermission.QUEUE_DOCTOR, ModulePermission.QUEUE_LAB, ModulePermission.QUEUE_XRAY, ModulePermission.QUEUE_PHARMACY, ModulePermission.QUEUE_BILLING],
+        allowedModules: [ModulePermission.QUEUE_NURSE, ModulePermission.QUEUE_DOCTOR, ModulePermission.QUEUE_GYNAE, ModulePermission.QUEUE_LAB, ModulePermission.QUEUE_XRAY, ModulePermission.QUEUE_PHARMACY, ModulePermission.QUEUE_BILLING],
         submenuItems: [
           {
             label: "Nurse Queue",
@@ -158,6 +169,13 @@ export const SidebarData = [
             submenu: false,
             submenuItems: [],
             allowedModules: [ModulePermission.QUEUE_DOCTOR],
+          },
+          {
+            label: "Gynae Queue",
+            link: route.gynaeQueue,
+            submenu: false,
+            submenuItems: [],
+            allowedModules: [ModulePermission.QUEUE_GYNAE],
           },
           {
             label: "Lab Queue",
@@ -222,11 +240,32 @@ export const SidebarData = [
       },
       {
         label: "Pharmacy",
-        link: route.pharmacy,
-        submenu: false,
+        link: "#",
+        submenu: true,
         icon: "prescription",
-        submenuItems: [],
         allowedModules: [ModulePermission.PHARMACY],
+        relatedRoutes: [
+          route.pharmacy,
+          route.pharmacyStock,
+          route.pharmacyStore,
+        ],
+        submenuItems: [
+          {
+            label: "Pharmacy Stock (Dispensary)",
+            link: route.pharmacyStock,
+            relatedRoutes: [route.pharmacy],
+            submenu: false,
+            submenuItems: [],
+            allowedModules: [ModulePermission.PHARMACY],
+          },
+          {
+            label: "Pharmacy Store (Bulk)",
+            link: route.pharmacyStore,
+            submenu: false,
+            submenuItems: [],
+            allowedModules: [ModulePermission.PHARMACY],
+          },
+        ],
       },
       {
         label: "IVF unit",

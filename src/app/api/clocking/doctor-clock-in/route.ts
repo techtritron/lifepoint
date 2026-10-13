@@ -137,6 +137,27 @@ export async function POST(req: NextRequest) {
         updateData['stages.doctor.notes'] = body.notes.trim();
       }
 
+      if (!isAddendumOnly && body.gynaeReferral && body.gynaeReferral.referred) {
+        updateData['stages.doctor.gynaeReferral'] = {
+          referred: true,
+          referredAt: new Date(),
+          reason: body.gynaeReferral.reason || undefined,
+          notes: body.gynaeReferral.notes || undefined,
+          urgency: body.gynaeReferral.urgency || 'routine',
+        };
+        updateData['stages.gynae.referredByDoctor'] = session.user.id;
+        updateData['stages.gynae.referralReason'] = body.gynaeReferral.reason || undefined;
+        updateData['stages.gynae.referralNotes'] = body.gynaeReferral.notes || undefined;
+        updateData['stages.gynae.referralUrgency'] = body.gynaeReferral.urgency || 'routine';
+
+        if (body.transferDirectlyToGynae) {
+          updateData.currentStage = 'gynae';
+          updateData['stages.doctor.clockedOutBy'] = session.user.id;
+          updateData['stages.doctor.clockedOutAt'] = new Date();
+          updateData['stages.doctor.nextAction'] = 'Referred to Gynaecology Clinic';
+        }
+      }
+
       if (isAddendumOnly) {
         const hasAddendumContent = Boolean(
           body.symptomsUpdate?.trim() ||

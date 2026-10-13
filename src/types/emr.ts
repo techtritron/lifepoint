@@ -58,7 +58,9 @@ export enum ModulePermission {
   QUEUE_MONITORING = 'QUEUE_MONITORING',
   NOTIFICATIONS = 'NOTIFICATIONS',
   SETTINGS = 'SETTINGS',
-  IVF = 'IVF'
+  IVF = 'IVF',
+  GYNAE = 'GYNAE',
+  QUEUE_GYNAE = 'QUEUE_GYNAE'
 }
 
 export interface User {
@@ -246,6 +248,7 @@ export interface PatientVisit {
   assignedNurse?: string | Staff | any;
   assignedLab?: string | Staff | any;
   assignedXray?: string | Staff | any;
+  assignedGynae?: string | Doctor | any;
   assignedPharmacy?: string | Staff | any;
   assignedBilling?: string | Staff | any;
   supervisingDoctor?: string | Doctor | any;
@@ -254,7 +257,7 @@ export interface PatientVisit {
   visitType?: 'outpatient' | 'inpatient' | 'emergency' | 'lab_only';
   labOnly?: boolean;
   admissionId?: string;
-  currentStage: 'front_desk' | 'nurse' | 'doctor' | 'lab' | 'xray' | 'pharmacy' | 'billing' | 'returned_to_front_desk' | 'completed';
+  currentStage: 'front_desk' | 'nurse' | 'doctor' | 'gynae' | 'lab' | 'xray' | 'pharmacy' | 'billing' | 'returned_to_front_desk' | 'completed';
   status: 'in_progress' | 'completed' | 'cancelled';
   encounterStatus?: 'open' | 'submitted' | 'completed_locked';
   stages: {
@@ -296,6 +299,77 @@ export interface PatientVisit {
       clockedInAt?: Date;
       clockedOutBy?: string | any;
       clockedOutAt?: Date;
+      chiefComplaint?: string;
+      historyOfPresentIllness?: string;
+      physicalExamination?: string;
+      diagnosis?: string;
+      treatmentPlan?: string;
+      prescriptions?: Array<{
+        medicineName: string;
+        dosage: string;
+        frequency: string;
+        duration: string;
+        instructions?: string;
+      }>;
+      labOrders?: Array<string | {
+        testName: string;
+        serviceChargeId?: string;
+        category?: string;
+        _id?: string;
+      }>;
+      xrayOrders?: Array<string | {
+        testName: string;
+        serviceChargeId?: string;
+        category?: string;
+        _id?: string;
+      }>;
+      gynaeReferral?: {
+        referred: boolean;
+        referredAt?: Date | string;
+        reason?: string;
+        notes?: string;
+        urgency?: 'routine' | 'urgent' | 'emergency';
+      };
+      followUpInstructions?: string;
+      prescription?: string;
+      labTests?: string[];
+      xrayTests?: string[];
+      notes?: string;
+      nextAction?: string;
+    };
+    gynae?: {
+      clockedInBy?: string | any;
+      clockedInAt?: Date;
+      clockedOutBy?: string | any;
+      clockedOutAt?: Date;
+      referredByDoctor?: string | any;
+      referralReason?: string;
+      referralNotes?: string;
+      referralUrgency?: string;
+      lmp?: Date | string;
+      edd?: Date | string;
+      gestationalAgeWeeks?: number;
+      gestationalAgeDays?: number;
+      gravida?: number;
+      para?: number;
+      abortions?: number;
+      livingChildren?: number;
+      menarcheAge?: number;
+      cycleLengthDays?: number;
+      flowDurationDays?: number;
+      flowIntensity?: 'Light' | 'Normal' | 'Heavy';
+      dysmenorrhea?: 'None' | 'Mild' | 'Moderate' | 'Severe';
+      intermenstrualBleeding?: boolean;
+      contraceptiveMethod?: string;
+      contraceptiveNotes?: string;
+      obstetricHistory?: string;
+      gynaecologicalHistory?: string;
+      externalGenitalia?: string;
+      speculumFindings?: string;
+      bimanualFindings?: string;
+      cervixAppearance?: string;
+      vaginalDischarge?: string;
+      pelvicScanFindings?: string;
       chiefComplaint?: string;
       historyOfPresentIllness?: string;
       physicalExamination?: string;
@@ -454,6 +528,68 @@ export interface DispenseSummaryStats {
   currentStock: number;
   uniquePatientsCount: number;
 }
+
+export interface PharmacyStoreItem {
+  _id?: string;
+  productId: string;
+  productName: string;
+  genericName?: string;
+  category?: string;
+  manufacturer?: string;
+  description?: string;
+  costPricePerPack: number;
+  sellingPricePerPack?: number;
+  purchaseDate: Date | string;
+  expiryDate: Date | string;
+  packsInStock: number;
+  packUnit: string;
+  unitsPerPack: number;
+  dispensingUnit: string;
+  minPackLevel?: number;
+  batchNumber?: string;
+  branchId: string | Branch;
+  isActive: boolean;
+  createdBy?: string | any;
+  isExpired?: boolean;
+  isLowStock?: boolean;
+  totalDispensingUnits?: number;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+export interface PharmacyTransferLog {
+  _id?: string;
+  transferNumber: string;
+  storeId: string | PharmacyStoreItem;
+  pharmacyStockId?: string | Pharmacy;
+  storeProductId: string;
+  stockProductId?: string;
+  productName: string;
+  genericName?: string;
+  category?: string;
+  packsTransferred: number;
+  packUnit: string;
+  unitsPerPack: number;
+  totalUnitsAdded: number;
+  dispensingUnit: string;
+  costPricePerPack?: number;
+  unitPrice?: number;
+  batchNumber?: string;
+  expiryDate?: Date | string;
+  branchId: string | Branch;
+  transferredBy: string | any;
+  transferredByName?: string;
+  transferredByRole?: string;
+  storePacksBefore: number;
+  storePacksAfter: number;
+  stockUnitsBefore?: number;
+  stockUnitsAfter?: number;
+  notes?: string;
+  transferredAt: Date | string;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+}
+
 
 
 export interface ServiceCharge {

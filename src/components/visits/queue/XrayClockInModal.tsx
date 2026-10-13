@@ -326,14 +326,14 @@ export default function XrayClockInModal({
               Patient: <strong className="text-dark">{patientInfo.name}</strong> ({patientInfo.patientId})
               {visit.visitNumber && <span className="ms-2 badge bg-secondary">Visit #{visit.visitNumber}</span>}
               <span className="ms-2">
-                <PatientInsuranceBadge patient={visit.patient} size="sm" />
+                <PatientInsuranceBadge patient={visit.patient} compact />
               </span>
             </div>
           </div>
         </Modal.Header>
 
         <Modal.Body style={{ maxHeight: 'calc(100vh - 210px)', overflowY: 'auto' }}>
-          <PatientInsuranceBanner patient={visit.patient} compact className="mb-3" />
+          <PatientInsuranceBanner patient={visit.patient} compact />
 
           {/* Doctor orders notice */}
           {Array.isArray(doctorOrders) && doctorOrders.length > 0 && (

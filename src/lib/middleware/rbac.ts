@@ -36,6 +36,10 @@ export type ResourceAction =
   | 'xray:update'
   | 'xray:delete'
   | 'xray:approve'
+  | 'gynae:read'
+  | 'gynae:create'
+  | 'gynae:update'
+  | 'gynae:delete'
   | 'pharmacy:read'
   | 'pharmacy:create'
   | 'pharmacy:update'
@@ -106,6 +110,10 @@ export const ROLE_PERMISSIONS: Record<UserRole, ResourceAction[]> = {
     'xray:update',
     'xray:delete',
     'xray:approve',
+    'gynae:read',
+    'gynae:create',
+    'gynae:update',
+    'gynae:delete',
     'pharmacy:read',
     'pharmacy:create',
     'pharmacy:update',

@@ -29,6 +29,8 @@ import NursingReport from './NursingReport';
 import InpatientNursingChart from './InpatientNursingChart';
 import Pharmacy from './Pharmacy';
 import PharmacyDispenseLog from './PharmacyDispenseLog';
+import PharmacyStore from './PharmacyStore';
+import PharmacyTransferLog from './PharmacyTransferLog';
 import XrayTest from './XrayTest';
 import FertilityProfile from './FertilityProfile';
 import FertilityProcedureHistory from './FertilityProcedureHistory';
@@ -55,6 +57,8 @@ export {
   Prescription,
   Pharmacy,
   PharmacyDispenseLog,
+  PharmacyStore,
+  PharmacyTransferLog,
   Message,
   WebRTCSignal,
   TelemedicineRtcSignal,

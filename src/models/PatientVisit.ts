@@ -7,13 +7,15 @@ export interface IPatientVisit extends Document {
   assignedDoctor?: mongoose.Types.ObjectId;
   assignedNurse?: mongoose.Types.ObjectId;
   assignedLab?: mongoose.Types.ObjectId;
+  assignedXray?: mongoose.Types.ObjectId;
+  assignedGynae?: mongoose.Types.ObjectId;
   assignedPharmacy?: mongoose.Types.ObjectId;
   assignedBilling?: mongoose.Types.ObjectId;
   branchId: mongoose.Types.ObjectId;
   visitDate: Date;
   visitType?: 'outpatient' | 'inpatient' | 'emergency' | 'lab_only';
   admissionId?: mongoose.Types.ObjectId;
-  currentStage: 'front_desk' | 'nurse' | 'doctor' | 'lab' | 'pharmacy' | 'billing' | 'returned_to_front_desk' | 'completed';
+  currentStage: 'front_desk' | 'nurse' | 'doctor' | 'gynae' | 'lab' | 'xray' | 'pharmacy' | 'billing' | 'returned_to_front_desk' | 'completed';
   status: 'in_progress' | 'completed' | 'cancelled';
   encounterStatus?: 'open' | 'submitted' | 'completed_locked';
   labOnly?: boolean;
@@ -79,6 +81,61 @@ export interface IPatientVisit extends Document {
         diagnosisUpdate?: string;
         note?: string;
       }>;
+      gynaeReferral?: {
+        referred: boolean;
+        referredAt?: Date;
+        reason?: string;
+        notes?: string;
+        urgency?: 'routine' | 'urgent' | 'emergency';
+      };
+      nextAction?: string;
+    };
+    gynae?: {
+      clockedInBy?: mongoose.Types.ObjectId;
+      clockedInAt?: Date;
+      clockedOutBy?: mongoose.Types.ObjectId;
+      clockedOutAt?: Date;
+      referredByDoctor?: mongoose.Types.ObjectId;
+      referralReason?: string;
+      referralNotes?: string;
+      referralUrgency?: string;
+      lmp?: Date;
+      edd?: Date;
+      gestationalAgeWeeks?: number;
+      gestationalAgeDays?: number;
+      gravida?: number;
+      para?: number;
+      abortions?: number;
+      livingChildren?: number;
+      menarcheAge?: number;
+      cycleLengthDays?: number;
+      flowDurationDays?: number;
+      flowIntensity?: 'Light' | 'Normal' | 'Heavy';
+      dysmenorrhea?: 'None' | 'Mild' | 'Moderate' | 'Severe';
+      intermenstrualBleeding?: boolean;
+      contraceptiveMethod?: string;
+      contraceptiveNotes?: string;
+      obstetricHistory?: string;
+      gynaecologicalHistory?: string;
+      externalGenitalia?: string;
+      speculumFindings?: string;
+      bimanualFindings?: string;
+      cervixAppearance?: string;
+      vaginalDischarge?: string;
+      pelvicScanFindings?: string;
+      chiefComplaint?: string;
+      historyOfPresentIllness?: string;
+      physicalExamination?: string;
+      diagnosis?: string;
+      treatmentPlan?: string;
+      prescriptions?: any[];
+      labOrders?: any[];
+      xrayOrders?: any[];
+      followUpInstructions?: string;
+      prescription?: mongoose.Types.ObjectId;
+      labTests?: mongoose.Types.ObjectId[];
+      xrayTests?: mongoose.Types.ObjectId[];
+      notes?: string;
       nextAction?: string;
     };
     lab?: {
@@ -141,6 +198,7 @@ const PatientVisitSchema = new Schema<IPatientVisit>({
   assignedNurse: { type: Schema.Types.ObjectId, ref: 'User' },
   assignedLab: { type: Schema.Types.ObjectId, ref: 'User' },
   assignedXray: { type: Schema.Types.ObjectId, ref: 'User' },
+  assignedGynae: { type: Schema.Types.ObjectId, ref: 'User' },
   assignedPharmacy: { type: Schema.Types.ObjectId, ref: 'User' },
   assignedBilling: { type: Schema.Types.ObjectId, ref: 'User' },
   branchId: { type: Schema.Types.ObjectId, ref: 'Branch', required: true, index: true },
@@ -155,7 +213,7 @@ const PatientVisitSchema = new Schema<IPatientVisit>({
   supervisingDoctor: { type: Schema.Types.ObjectId, ref: 'User' },
   currentStage: {
     type: String,
-    enum: ['front_desk', 'nurse', 'doctor', 'lab', 'xray', 'pharmacy', 'billing', 'returned_to_front_desk', 'completed'],
+    enum: ['front_desk', 'nurse', 'doctor', 'gynae', 'lab', 'xray', 'pharmacy', 'billing', 'returned_to_front_desk', 'completed'],
     default: 'front_desk'
   },
   status: {
@@ -216,6 +274,13 @@ const PatientVisitSchema = new Schema<IPatientVisit>({
         serviceChargeId: { type: String },
         category: { type: String }
       }],
+      gynaeReferral: {
+        referred: { type: Boolean, default: false },
+        referredAt: { type: Date },
+        reason: { type: String },
+        notes: { type: String },
+        urgency: { type: String, enum: ['routine', 'urgent', 'emergency'], default: 'routine' }
+      },
       followUpInstructions: { type: String },
       prescription: { type: Schema.Types.ObjectId, ref: 'Prescription' },
       labTests: [{ type: Schema.Types.ObjectId, ref: 'LabTest' }],
@@ -228,6 +293,62 @@ const PatientVisitSchema = new Schema<IPatientVisit>({
         diagnosisUpdate: { type: String },
         note: { type: String }
       }],
+      nextAction: { type: String }
+    },
+    gynae: {
+      clockedInBy: { type: Schema.Types.ObjectId, ref: 'User' },
+      clockedInAt: { type: Date },
+      clockedOutBy: { type: Schema.Types.ObjectId, ref: 'User' },
+      clockedOutAt: { type: Date },
+      referredByDoctor: { type: Schema.Types.ObjectId, ref: 'User' },
+      referralReason: { type: String },
+      referralNotes: { type: String },
+      referralUrgency: { type: String },
+      lmp: { type: Date },
+      edd: { type: Date },
+      gestationalAgeWeeks: { type: Number },
+      gestationalAgeDays: { type: Number },
+      gravida: { type: Number },
+      para: { type: Number },
+      abortions: { type: Number },
+      livingChildren: { type: Number },
+      menarcheAge: { type: Number },
+      cycleLengthDays: { type: Number },
+      flowDurationDays: { type: Number },
+      flowIntensity: { type: String, enum: ['Light', 'Normal', 'Heavy'] },
+      dysmenorrhea: { type: String, enum: ['None', 'Mild', 'Moderate', 'Severe'] },
+      intermenstrualBleeding: { type: Boolean, default: false },
+      contraceptiveMethod: { type: String },
+      contraceptiveNotes: { type: String },
+      obstetricHistory: { type: String },
+      gynaecologicalHistory: { type: String },
+      externalGenitalia: { type: String },
+      speculumFindings: { type: String },
+      bimanualFindings: { type: String },
+      cervixAppearance: { type: String },
+      vaginalDischarge: { type: String },
+      pelvicScanFindings: { type: String },
+      chiefComplaint: { type: String },
+      historyOfPresentIllness: { type: String },
+      physicalExamination: { type: String },
+      diagnosis: { type: String },
+      treatmentPlan: { type: String },
+      prescriptions: [{ type: Schema.Types.Mixed }],
+      labOrders: [{
+        testName: { type: String },
+        serviceChargeId: { type: String },
+        category: { type: String }
+      }],
+      xrayOrders: [{
+        testName: { type: String },
+        serviceChargeId: { type: String },
+        category: { type: String }
+      }],
+      followUpInstructions: { type: String },
+      prescription: { type: Schema.Types.ObjectId, ref: 'Prescription' },
+      labTests: [{ type: Schema.Types.ObjectId, ref: 'LabTest' }],
+      xrayTests: [{ type: Schema.Types.ObjectId, ref: 'XrayTest' }],
+      notes: { type: String },
       nextAction: { type: String }
     },
     lab: {

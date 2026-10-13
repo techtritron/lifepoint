@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import Invoice, { InvoiceStatus } from '@/models/Invoice';
 import Patient from '@/models/Patient';
+import Insurance from '@/models/Insurance';
 import { requireAuth, checkRole, UserRole } from '@/lib/middleware/auth';
 import { 
   applyBranchFilter, 
@@ -62,7 +63,7 @@ export async function POST(req: NextRequest) {
           let insDoc: any = patient.insurance.insuranceId;
           if (insDoc && typeof insDoc !== 'object') {
             try {
-              insDoc = await mongoose.model('Insurance').findById(insDoc).lean();
+              insDoc = await Insurance.findById(insDoc).lean();
             } catch {}
           }
           const providerName = body.insuranceClaim?.provider || insDoc?.name || (patient.insurance as any)?.provider || 'HMO / Insurance';

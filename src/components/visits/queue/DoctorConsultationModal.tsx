@@ -104,6 +104,13 @@ export default function DoctorConsultationModal({
     diagnosisUpdate: '',
     addendumNote: '',
   });
+  const [referToGynae, setReferToGynae] = useState(false);
+  const [transferDirectlyToGynae, setTransferDirectlyToGynae] = useState(false);
+  const [gynaeReferralData, setGynaeReferralData] = useState({
+    reason: '',
+    urgency: 'routine',
+    notes: '',
+  });
 
   const vitalSigns = visit.stages?.nurse?.vitalSigns;
   const encounterStatus = visit.encounterStatus || 'open';
@@ -278,6 +285,15 @@ export default function DoctorConsultationModal({
           console.error('Failed to load existing X-Ray tests:', error);
         }
       }
+
+      if (visit.stages.doctor.gynaeReferral) {
+        setReferToGynae(Boolean(visit.stages.doctor.gynaeReferral.referred));
+        setGynaeReferralData({
+          reason: visit.stages.doctor.gynaeReferral.reason || '',
+          urgency: visit.stages.doctor.gynaeReferral.urgency || 'routine',
+          notes: visit.stages.doctor.gynaeReferral.notes || '',
+        });
+      }
     }
   };
 
@@ -447,6 +463,15 @@ export default function DoctorConsultationModal({
           xrayOrders: xrayOrdersArray.length > 0 ? xrayOrdersArray : undefined,
           followUpInstructions: formData.followUpInstructions || undefined,
           notes: formData.notes || undefined,
+          gynaeReferral: referToGynae
+            ? {
+                referred: true,
+                reason: gynaeReferralData.reason || 'Specialist Gynaecological Assessment',
+                urgency: gynaeReferralData.urgency || 'routine',
+                notes: gynaeReferralData.notes || undefined,
+              }
+            : undefined,
+          transferDirectlyToGynae: referToGynae && transferDirectlyToGynae,
           symptomsUpdate: addendumData.symptomsUpdate || undefined,
           diagnosisUpdate: addendumData.diagnosisUpdate || undefined,
           addendumNote: addendumData.addendumNote || undefined,
@@ -454,6 +479,8 @@ export default function DoctorConsultationModal({
         {
           successMessage: isEncounterLocked
             ? 'Encounter addendum recorded successfully'
+            : referToGynae && transferDirectlyToGynae
+            ? 'Consultation saved and patient transferred to Gynaecology Queue'
             : 'Consultation recorded and clocked in successfully'
         }
       );
@@ -486,6 +513,13 @@ export default function DoctorConsultationModal({
     setXrayOrders([
       { testName: '', serviceChargeId: '' }
     ]);
+    setReferToGynae(false);
+    setTransferDirectlyToGynae(false);
+    setGynaeReferralData({
+      reason: '',
+      urgency: 'routine',
+      notes: '',
+    });
     setErrors({});
     setAddendumData({
       symptomsUpdate: '',
@@ -1121,6 +1155,106 @@ export default function DoctorConsultationModal({
               disabled={loading}
             />
           </div>
+          )}
+
+          {/* Gynaecology Specialist Referral Section */}
+          {!isEncounterLocked && (
+            <div className="card mb-3" style={{ borderColor: '#f472b6', backgroundColor: '#fdf2f8' }}>
+              <div className="card-body p-3">
+                <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                  <div className="d-flex align-items-center gap-2">
+                    <i className="ti ti-heartbeat fs-4 text-danger" />
+                    <div>
+                      <h6 className="mb-0 fw-bold text-dark">Refer to Gynaecology Specialist</h6>
+                      <small className="text-muted">
+                        Refer patient to Super Admin / Gynaecologist for specialized assessment (LMP, pelvic evaluation, obstetrics)
+                      </small>
+                    </div>
+                  </div>
+                  <div className="form-check form-switch m-0">
+                    <input
+                      className="form-check-input"
+                      type="checkbox"
+                      id="referToGynaeSwitch"
+                      checked={referToGynae}
+                      onChange={(e) => setReferToGynae(e.target.checked)}
+                      disabled={loading}
+                    />
+                    <label className="form-check-label fw-bold text-primary" htmlFor="referToGynaeSwitch">
+                      {referToGynae ? 'Referral Active' : 'Enable Referral'}
+                    </label>
+                  </div>
+                </div>
+
+                {referToGynae && (
+                  <div className="row g-2 mt-2 pt-2 border-top">
+                    <div className="col-md-7">
+                      <label className="form-label small fw-bold">Clinical Indication / Reason for Referral</label>
+                      <select
+                        className="form-select form-select-sm"
+                        value={gynaeReferralData.reason}
+                        onChange={(e) => setGynaeReferralData(prev => ({ ...prev, reason: e.target.value }))}
+                        disabled={loading}
+                      >
+                        <option value="">-- Select Gynecological Reason --</option>
+                        <option value="Abnormal Uterine Bleeding (AUB) / Menorrhagia">Abnormal Uterine Bleeding (AUB) / Menorrhagia</option>
+                        <option value="Suspected Uterine Fibroids / Adenomyosis">Suspected Uterine Fibroids / Adenomyosis</option>
+                        <option value="Chronic Pelvic Pain / Endometriosis Evaluation">Chronic Pelvic Pain / Endometriosis Evaluation</option>
+                        <option value="Pregnancy / Antenatal Care Booking">Pregnancy / Antenatal Care Booking</option>
+                        <option value="Ovarian Cyst / Adnexal Mass Evaluation">Ovarian Cyst / Adnexal Mass Evaluation</option>
+                        <option value="Infertility / Pre-conception Workup">Infertility / Pre-conception Workup</option>
+                        <option value="Pelvic Organ Prolapse / Urinary Incontinence">Pelvic Organ Prolapse / Urinary Incontinence</option>
+                        <option value="Cervical / Pap Smear Abnormality">Cervical / Pap Smear Abnormality</option>
+                        <option value="Postmenopausal Bleeding">Postmenopausal Bleeding</option>
+                        <option value="General Gynecological Evaluation">General Gynecological Evaluation</option>
+                      </select>
+                    </div>
+
+                    <div className="col-md-5">
+                      <label className="form-label small fw-bold">Referral Priority / Urgency</label>
+                      <select
+                        className="form-select form-select-sm"
+                        value={gynaeReferralData.urgency}
+                        onChange={(e) => setGynaeReferralData(prev => ({ ...prev, urgency: e.target.value }))}
+                        disabled={loading}
+                      >
+                        <option value="routine">Routine</option>
+                        <option value="urgent">Urgent</option>
+                        <option value="emergency">Emergency</option>
+                      </select>
+                    </div>
+
+                    <div className="col-12">
+                      <label className="form-label small">Doctor's Referral Notes for Gynaecologist</label>
+                      <textarea
+                        className="form-control form-control-sm"
+                        rows={2}
+                        placeholder="Detailed clinical findings, history, or specific questions for the specialist..."
+                        value={gynaeReferralData.notes}
+                        onChange={(e) => setGynaeReferralData(prev => ({ ...prev, notes: e.target.value }))}
+                        disabled={loading}
+                      />
+                    </div>
+
+                    <div className="col-12 mt-2">
+                      <div className="form-check">
+                        <input
+                          className="form-check-input"
+                          type="checkbox"
+                          id="transferDirectlyToGynaeCheck"
+                          checked={transferDirectlyToGynae}
+                          onChange={(e) => setTransferDirectlyToGynae(e.target.checked)}
+                          disabled={loading}
+                        />
+                        <label className="form-check-label small fw-bold text-dark" htmlFor="transferDirectlyToGynaeCheck">
+                          Transfer directly to Gynaecology Queue immediately upon saving this consultation
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
           )}
 
           {isEncounterLocked && (

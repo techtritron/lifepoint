@@ -21,6 +21,7 @@ const DEFAULT_STAGE_WORKFLOW: Record<string, string> = {
   'front_desk': 'nurse',
   'nurse': 'returned_to_front_desk',
   'doctor': 'lab',
+  'gynae': 'lab',
   'lab': 'pharmacy',
   'xray': 'doctor',
   'pharmacy': 'billing',
@@ -42,6 +43,7 @@ const STAGE_TO_ROLE: Record<string, UserRole> = {
   'front_desk': UserRole.FRONT_DESK,
   'nurse': UserRole.NURSE,
   'doctor': UserRole.DOCTOR,
+  'gynae': UserRole.ADMIN,
   'lab': UserRole.LAB,
   'xray': UserRole.XRAY,
   'pharmacy': UserRole.PHARMACY,
@@ -53,6 +55,7 @@ const STAGE_TO_QUEUE_MODULE: Record<string, ModulePermission[]> = {
   'front_desk': [ModulePermission.QUEUE_FRONT_DESK],
   'nurse': [ModulePermission.QUEUE_NURSE],
   'doctor': [ModulePermission.QUEUE_DOCTOR],
+  'gynae': [ModulePermission.QUEUE_GYNAE],
   'lab': [ModulePermission.QUEUE_LAB],
   'xray': [ModulePermission.QUEUE_XRAY],
   'pharmacy': [ModulePermission.QUEUE_PHARMACY],
@@ -420,6 +423,9 @@ export async function POST(req: NextRequest) {
         .populate('stages.nurse.clockedOutBy', 'firstName lastName email role')
         .populate('stages.doctor.clockedInBy', 'firstName lastName email role')
         .populate('stages.doctor.clockedOutBy', 'firstName lastName email role')
+        .populate('stages.gynae.clockedInBy', 'firstName lastName email role')
+        .populate('stages.gynae.clockedOutBy', 'firstName lastName email role')
+        .populate('stages.gynae.referredByDoctor', 'firstName lastName email role')
         .populate('stages.lab.clockedInBy', 'firstName lastName email role')
         .populate('stages.lab.clockedOutBy', 'firstName lastName email role')
         .populate('stages.xray.clockedInBy', 'firstName lastName email role')

@@ -193,6 +193,7 @@ const StaffsComponent = () => {
       [UserRole.NURSE]: "Nurse",
       [UserRole.DOCTOR]: "Doctor",
       [UserRole.LAB]: LAB_ROLE_LABEL,
+      [UserRole.XRAY]: "X-Ray / Radiology",
       [UserRole.PHARMACY]: "Pharmacy",
       [UserRole.BILLING]: "Billing",
       [UserRole.ACCOUNTING]: "Accounting",
