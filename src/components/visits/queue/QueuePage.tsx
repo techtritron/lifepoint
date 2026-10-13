@@ -789,7 +789,7 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
                           waitingMinutes={waitingMinutes}
                           userRole={userRole}
                           onViewRecord={() => handleOpenRecordModal(visit)}
-                          onClockIn={onClockIn}
+                          onClockIn={visit.currentStage === 'gynae' ? () => handleOpenGynaeModal(visit) : onClockIn}
                           onHandoff={() => {
                             if (
                               userRole === UserRole.DOCTOR &&
@@ -806,7 +806,7 @@ export default function QueuePage({ requiredRole, pageTitle, stageName }: QueueP
                           onReassign={showReassign ? () => handleOpenReassignModal(visit) : undefined}
                           onOpenPrintModal={() => handleOpenPrintModal(visit)}
                           hasClocked={hasClocked}
-                          canClockIn={canClockIn}
+                          canClockIn={visit.currentStage === 'gynae' ? true : canClockIn}
                           canHandoff={canHandoff}
                         />
                       </div>

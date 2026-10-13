@@ -103,6 +103,8 @@ export const DEFAULT_ROLE_MODULES: Record<UserRole, ModulePermission[]> = {
     ModulePermission.NURSING_REPORTS,
     ModulePermission.VISITS,
     ModulePermission.QUEUE_DOCTOR,
+    ModulePermission.QUEUE_GYNAE,
+    ModulePermission.GYNAE,
     ModulePermission.QUEUE_LAB,
     ModulePermission.QUEUE_XRAY,
     ModulePermission.QUEUE_PHARMACY,

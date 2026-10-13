@@ -22,12 +22,7 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      if (!body.diagnosis || !body.diagnosis.trim()) {
-        return NextResponse.json(
-          { error: 'Gynaecology diagnosis is required' },
-          { status: 400 }
-        );
-      }
+      const finalDiagnosis = (body.diagnosis && body.diagnosis.trim()) || body.chiefComplaint || body.notes || 'Gynaecological Assessment / Clinical Review';
 
       const userRole = session.user.role as UserRole;
       const effectiveModules = (session.user.effectiveModules || []) as ModulePermission[];
@@ -35,10 +30,10 @@ export async function POST(req: NextRequest) {
         effectiveModules.includes(ModulePermission.QUEUE_GYNAE) ||
         effectiveModules.includes(ModulePermission.GYNAE);
 
-      // Strict Super Admin Access
-      if (userRole !== UserRole.ADMIN && !hasGynaePermission) {
+      // Super Admin and Doctors have access
+      if (userRole !== UserRole.ADMIN && userRole !== UserRole.DOCTOR && !hasGynaePermission) {
         return NextResponse.json(
-          { error: 'Only Super Admin / Gynaecology Specialists have access to this consultation module' },
+          { error: 'Only Doctors and Super Admins have access to this consultation module' },
           { status: 403 }
         );
       }
@@ -94,7 +89,7 @@ export async function POST(req: NextRequest) {
         'stages.gynae.clockedInBy': session.user.id,
         'stages.gynae.clockedInAt': new Date(),
         assignedGynae: session.user.id,
-        'stages.gynae.diagnosis': body.diagnosis.trim(),
+        'stages.gynae.diagnosis': finalDiagnosis,
       };
 
       if (lmpDate) updateData['stages.gynae.lmp'] = lmpDate;

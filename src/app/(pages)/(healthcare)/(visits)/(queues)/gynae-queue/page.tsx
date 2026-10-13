@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 export default function GynaeQueuePage() {
   return (
     <QueuePage
-      requiredRole="ADMIN"
+      requiredRole="DOCTOR"
       pageTitle="Gynaecology Queue"
       stageName="gynae"
     />

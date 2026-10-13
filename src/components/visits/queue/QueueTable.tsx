@@ -154,7 +154,7 @@ export default function QueueTable({
     const patient = visit.patient;
     const isNurse = userRole === UserRole.NURSE;
     const isDoctor = userRole === UserRole.DOCTOR;
-    const isGynae = userRole === UserRole.ADMIN;
+    const isGynae = userRole === UserRole.ADMIN || userRole === UserRole.DOCTOR;
     const isLab = userRole === UserRole.LAB;
     const isPharmacy = userRole === UserRole.PHARMACY;
     const isBilling = userRole === UserRole.BILLING;
@@ -231,7 +231,7 @@ export default function QueueTable({
       );
     }
 
-    // Gynae queue - super admin can clock in
+    // Gynae queue - doctor and super admin can clock in and include notes
     if (isGynae && visit.currentStage === 'gynae' && !hasGynaeClockedIn) {
       return (
         <>
@@ -246,10 +246,10 @@ export default function QueueTable({
           <button
             className="btn btn-sm btn-danger"
             onClick={() => onOpenGynaeModal?.(visit)}
-            title="Clock in and start gynaecology consultation"
+            title="Clock in, start consultation and include doctor notes"
           >
-            <i className="ti ti-heartbeat me-1"></i>
-            Clock In (Gynae)
+            <i className="ti ti-notes me-1"></i>
+            Consult / Include Note
           </button>
         </>
       );
@@ -463,6 +463,14 @@ export default function QueueTable({
           >
             <i className="ti ti-file-text me-1"></i>
             Record
+          </button>
+          <button
+            className="btn btn-sm btn-outline-danger"
+            onClick={() => onOpenGynaeModal?.(visit)}
+            title="View or update consultation and doctor notes"
+          >
+            <i className="ti ti-notes me-1"></i>
+            Notes &amp; Consult
           </button>
           <button
             className="btn btn-sm btn-info"

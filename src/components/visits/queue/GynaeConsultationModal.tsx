@@ -220,7 +220,15 @@ export default function GynaeConsultationModal({
       if (gynaeStage.diagnosis) setDiagnosis(gynaeStage.diagnosis);
       if (gynaeStage.treatmentPlan) setTreatmentPlan(gynaeStage.treatmentPlan);
       if (gynaeStage.followUpInstructions) setFollowUpInstructions(gynaeStage.followUpInstructions);
-      if (gynaeStage.notes) setNotes(gynaeStage.notes);
+      if (gynaeStage.notes) {
+        setNotes(gynaeStage.notes);
+      } else if (doctorStage?.notes) {
+        setNotes(doctorStage.notes);
+      } else if (gynaeStage.referralNotes) {
+        setNotes(gynaeStage.referralNotes);
+      } else if (doctorStage?.gynaeReferral?.notes) {
+        setNotes(doctorStage.gynaeReferral.notes);
+      }
 
       if (gynaeStage.prescriptions && Array.isArray(gynaeStage.prescriptions) && gynaeStage.prescriptions.length > 0) {
         setPrescriptions(gynaeStage.prescriptions);
@@ -245,6 +253,9 @@ export default function GynaeConsultationModal({
       if (doctorStage.historyOfPresentIllness) setHistoryOfPresentIllness(doctorStage.historyOfPresentIllness);
       if (doctorStage.physicalExamination) setPhysicalExamination(doctorStage.physicalExamination);
       if (doctorStage.diagnosis) setDiagnosis(doctorStage.diagnosis);
+      if (doctorStage.treatmentPlan) setTreatmentPlan(doctorStage.treatmentPlan);
+      if (doctorStage.notes) setNotes(doctorStage.notes);
+      else if (doctorStage.gynaeReferral?.notes) setNotes(doctorStage.gynaeReferral.notes);
     }
   };
 
@@ -431,7 +442,7 @@ export default function GynaeConsultationModal({
           <i className="ti ti-heartbeat fs-3 text-danger" />
           <div>
             <span className="fw-bold">Gynaecology Specialist Consultation</span>
-            <span className="badge bg-danger ms-2">Super Admin Only</span>
+            <span className="badge bg-danger ms-2">Specialist &amp; Doctor</span>
           </div>
         </Modal.Title>
       </Modal.Header>
@@ -990,29 +1001,55 @@ export default function GynaeConsultationModal({
             </div>
           </div>
 
-          {/* Follow-up & Notes */}
-          <div className="row g-2 mb-3">
-            <div className="col-md-6">
-              <label className="form-label small">Follow-up Instructions</label>
-              <input
-                type="text"
-                className="form-control form-control-sm"
-                placeholder="e.g. Return in 2 weeks with repeat pelvic scan..."
-                value={followUpInstructions}
-                onChange={(e) => setFollowUpInstructions(e.target.value)}
-                disabled={loading}
-              />
+          {/* SECTION 7: Doctor / Specialist Clinical Consultation Notes */}
+          <div className="card mb-3 border-danger-subtle shadow-sm" style={{ backgroundColor: '#fffbfb' }}>
+            <div className="card-header bg-danger-subtle py-2 d-flex justify-content-between align-items-center">
+              <div className="d-flex align-items-center gap-2">
+                <i className="ti ti-notes fs-5 text-danger" />
+                <h6 className="mb-0 fw-bold text-danger">Doctor / Specialist Clinical Consultation Notes</h6>
+              </div>
+              <span className="badge bg-danger">Clinical Assessment</span>
             </div>
-            <div className="col-md-6">
-              <label className="form-label small">Confidential Specialist Notes</label>
-              <input
-                type="text"
-                className="form-control form-control-sm"
-                placeholder="Internal Gynae clinic notes..."
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                disabled={loading}
-              />
+            <div className="card-body">
+              <div className="mb-3">
+                <label className="form-label fw-bold small text-dark d-flex justify-content-between">
+                  <span>Doctor's Clinical Notes &amp; Assessment Summary</span>
+                  <span className="text-muted fw-normal">Include patient history, clinical findings, examination notes</span>
+                </label>
+                <textarea
+                  className="form-control"
+                  rows={4}
+                  placeholder="Enter comprehensive clinical findings, patient symptoms, doctor's assessment, differential diagnoses, or progress notes for this visit..."
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  disabled={loading}
+                />
+              </div>
+
+              <div className="row g-2">
+                <div className="col-md-6">
+                  <label className="form-label small fw-semibold">Treatment Plan &amp; Management</label>
+                  <textarea
+                    className="form-control form-control-sm"
+                    rows={2}
+                    placeholder="e.g. Prescribed medication, scheduled follow-up scan, dietary counseling..."
+                    value={treatmentPlan}
+                    onChange={(e) => setTreatmentPlan(e.target.value)}
+                    disabled={loading}
+                  />
+                </div>
+                <div className="col-md-6">
+                  <label className="form-label small fw-semibold">Follow-up Instructions for Patient</label>
+                  <textarea
+                    className="form-control form-control-sm"
+                    rows={2}
+                    placeholder="e.g. Return in 2 weeks or report to emergency immediately if severe bleeding occurs..."
+                    value={followUpInstructions}
+                    onChange={(e) => setFollowUpInstructions(e.target.value)}
+                    disabled={loading}
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </Modal.Body>

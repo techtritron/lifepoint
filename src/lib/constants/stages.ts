@@ -53,7 +53,7 @@ export const STAGE_PERMISSIONS: Record<string, string[]> = {
   'returned_to_front_desk': ['FRONT_DESK', 'ADMIN'],
   'nurse': ['NURSE', 'ADMIN'],
   'doctor': ['DOCTOR', 'ADMIN'],
-  'gynae': ['ADMIN'],
+  'gynae': ['ADMIN', 'DOCTOR'],
   'lab': ['LAB', 'ADMIN'],
   'xray': ['XRAY', 'ADMIN'],
   'pharmacy': ['PHARMACY', 'ADMIN'],
