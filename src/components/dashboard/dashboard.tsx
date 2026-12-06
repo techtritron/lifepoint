@@ -109,8 +109,9 @@ const DashboardComponent = () => {
     fetchDashboardStats();
 
     const refreshInterval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       fetchDashboardStats(true);
-    }, 30000);
+    }, 300000);
 
     return () => clearInterval(refreshInterval);
   }, []);

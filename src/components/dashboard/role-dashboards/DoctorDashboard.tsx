@@ -133,10 +133,10 @@ const DoctorDashboard = ({ departmentSwitcher }: DoctorDashboardProps) => {
     }
     
     intervalRef.current = setInterval(() => {
-      if (mountedRef.current) {
+      if (mountedRef.current && (typeof document === 'undefined' || !document.hidden)) {
         fetchDashboardStats(true);
       }
-    }, 30000);
+    }, 300000);
 
     return () => {
       mountedRef.current = false;

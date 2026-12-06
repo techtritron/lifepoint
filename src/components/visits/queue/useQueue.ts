@@ -34,7 +34,7 @@ export function useQueue(options: UseQueueOptions = {}) {
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(false);
-  const [countdown, setCountdown] = useState(30);
+  const [countdown, setCountdown] = useState(60);
   
   const autoRefreshIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const countdownIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -107,17 +107,18 @@ export function useQueue(options: UseQueueOptions = {}) {
       }
       return newValue;
     });
-    setCountdown(30);
+    setCountdown(60);
   };
 
   useEffect(() => {
     if (autoRefreshEnabled && !searchTerm) {
-      setCountdown(30);
+      setCountdown(60);
       
       countdownIntervalRef.current = setInterval(() => {
+        if (typeof document !== 'undefined' && document.hidden) return;
         setCountdown(prev => {
           if (prev <= 1) {
-            return 30;
+            return 60;
           }
           return prev - 1;
         });
@@ -126,7 +127,7 @@ export function useQueue(options: UseQueueOptions = {}) {
       autoRefreshIntervalRef.current = setInterval(() => {
         if (typeof document !== 'undefined' && document.hidden) return;
         fetchQueue();
-      }, 30000);
+      }, 60000);
 
       return () => {
         if (countdownIntervalRef.current) {
@@ -143,7 +144,7 @@ export function useQueue(options: UseQueueOptions = {}) {
       if (autoRefreshIntervalRef.current) {
         clearInterval(autoRefreshIntervalRef.current);
       }
-      setCountdown(30);
+      setCountdown(60);
     }
   }, [autoRefreshEnabled, searchTerm, fetchQueue]);
 

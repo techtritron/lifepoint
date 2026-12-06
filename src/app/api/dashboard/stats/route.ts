@@ -22,11 +22,20 @@ const MODULE_TO_DASHBOARD_TYPE: Record<string, string> = {
   [ModulePermission.ACCOUNTING]: 'ACCOUNTING',
 };
 
+const DASHBOARD_STATS_CACHE_TTL_MS = 45_000;
+const DASHBOARD_STATS_CACHE_MAX = 200;
+const dashboardStatsCache = new Map<string, { data: unknown; expiresAt: number }>();
+
+const BRANCH_SCOPED_DASHBOARDS = new Set<string>([
+  UserRole.ADMIN,
+  UserRole.BILLING,
+  UserRole.ACCOUNTING,
+  UserRole.FRONT_DESK,
+]);
+
 export async function GET(req: NextRequest) {
   return requireAuth(req, async (req: NextRequest, session: any) => {
     try {
-      await dbConnect();
-
       const userRole = session.user.role as UserRole;
       const userId = session.user.id;
       const userBranchId = session.user.branch?._id || session.user.branch;
@@ -41,6 +50,7 @@ export async function GET(req: NextRequest) {
 
       const { searchParams } = new URL(req.url);
       const activeModule = searchParams.get('activeModule');
+      const bypassCache = searchParams.get('refresh') === 'true' || searchParams.get('force') === 'true';
 
       let dashboardType = userRole;
 
@@ -55,6 +65,24 @@ export async function GET(req: NextRequest) {
         }
       }
 
+      const scopeKey = BRANCH_SCOPED_DASHBOARDS.has(dashboardType) ? 'branch' : String(userId);
+      const cacheKey = `${String(userBranchId)}:${dashboardType}:${scopeKey}`;
+      const now = Date.now();
+
+      if (!bypassCache) {
+        const cached = dashboardStatsCache.get(cacheKey);
+        if (cached && cached.expiresAt > now) {
+          return NextResponse.json(cached.data, {
+            headers: {
+              'Cache-Control': 'private, max-age=30, stale-while-revalidate=60',
+              'X-Dashboard-Cache': 'HIT',
+            },
+          });
+        }
+      }
+
+      await dbConnect();
+
       const branchFilter = { branchId: userBranchId };
       const today = new Date();
       today.setHours(0, 0, 0, 0);
@@ -67,32 +95,57 @@ export async function GET(req: NextRequest) {
         return Math.round(((current - previous) / previous) * 100);
       };
 
+      let response: NextResponse;
       switch (dashboardType) {
         case UserRole.DOCTOR:
-          return await getDoctorDashboardStats(userId, branchFilter, today, lastMonth, calculatePercentageChange);
+          response = await getDoctorDashboardStats(userId, branchFilter, today, lastMonth, calculatePercentageChange);
+          break;
         
         case UserRole.NURSE:
-          return await getNurseDashboardStats(userId, branchFilter, today, lastMonth, calculatePercentageChange);
+          response = await getNurseDashboardStats(userId, branchFilter, today, lastMonth, calculatePercentageChange);
+          break;
         
         case UserRole.LAB:
-          return await getLabDashboardStats(userId, branchFilter, today, lastMonth, calculatePercentageChange);
+          response = await getLabDashboardStats(userId, branchFilter, today, lastMonth, calculatePercentageChange);
+          break;
         
         case UserRole.PHARMACY:
-          return await getPharmacyDashboardStats(userId, branchFilter, today, lastMonth, calculatePercentageChange);
+          response = await getPharmacyDashboardStats(userId, branchFilter, today, lastMonth, calculatePercentageChange);
+          break;
         
         case UserRole.BILLING:
-          return await getBillingDashboardStats(userId, branchFilter, today, lastMonth, calculatePercentageChange);
+          response = await getBillingDashboardStats(userId, branchFilter, today, lastMonth, calculatePercentageChange);
+          break;
         
         case UserRole.ACCOUNTING:
-          return await getAccountingDashboardStats(userId, branchFilter, today, lastMonth, calculatePercentageChange);
+          response = await getAccountingDashboardStats(userId, branchFilter, today, lastMonth, calculatePercentageChange);
+          break;
         
         case UserRole.FRONT_DESK:
-          return await getFrontDeskDashboardStats(userId, branchFilter, today, lastMonth, calculatePercentageChange);
+          response = await getFrontDeskDashboardStats(userId, branchFilter, today, lastMonth, calculatePercentageChange);
+          break;
         
         case UserRole.ADMIN:
         default:
-          return await getAdminDashboardStats(branchFilter, today, lastMonth, calculatePercentageChange);
+          response = await getAdminDashboardStats(branchFilter, today, lastMonth, calculatePercentageChange);
+          break;
       }
+
+      if (response.ok) {
+        const payload = await response.clone().json();
+        if (dashboardStatsCache.size >= DASHBOARD_STATS_CACHE_MAX) {
+          const oldestKey = dashboardStatsCache.keys().next().value;
+          if (oldestKey) dashboardStatsCache.delete(oldestKey);
+        }
+        dashboardStatsCache.set(cacheKey, {
+          data: payload,
+          expiresAt: Date.now() + DASHBOARD_STATS_CACHE_TTL_MS,
+        });
+        response.headers.set('Cache-Control', 'private, max-age=30, stale-while-revalidate=60');
+        response.headers.set('X-Dashboard-Cache', 'MISS');
+      }
+
+      return response;
 
     } catch (error: any) {
       console.error('Get dashboard stats error:', error);

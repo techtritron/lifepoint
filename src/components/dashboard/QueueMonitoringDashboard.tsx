@@ -63,14 +63,15 @@ const DEPARTMENTS = [
   { key: 'billing', label: 'Billing', icon: 'ti-receipt', color: 'info', route: '/billing-queue' },
 ];
 
-const AUTO_REFRESH_INTERVAL = 30000;
+const AUTO_REFRESH_INTERVAL = 120000;
+const AUTO_REFRESH_SECONDS = 120;
 
 export default function QueueMonitoringDashboard() {
   const [data, setData] = useState<QueueMonitoringData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [autoRefresh, setAutoRefresh] = useState(true);
-  const [countdown, setCountdown] = useState(30);
+  const [autoRefresh, setAutoRefresh] = useState(false);
+  const [countdown, setCountdown] = useState(AUTO_REFRESH_SECONDS);
 
   const fetchQueueData = useCallback(async () => {
     try {
@@ -81,7 +82,7 @@ export default function QueueMonitoringDashboard() {
         { showErrorToast: false }
       );
       setData(response.data);
-      setCountdown(30);
+      setCountdown(AUTO_REFRESH_SECONDS);
     } catch (err: any) {
       setError(err.message || 'Failed to load queue monitoring data');
     } finally {
@@ -97,15 +98,17 @@ export default function QueueMonitoringDashboard() {
     if (!autoRefresh) return;
 
     const countdownInterval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       setCountdown((prev) => {
         if (prev <= 1) {
-          return 30;
+          return AUTO_REFRESH_SECONDS;
         }
         return prev - 1;
       });
     }, 1000);
 
     const refreshInterval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       fetchQueueData();
     }, AUTO_REFRESH_INTERVAL);
 

@@ -218,7 +218,7 @@ const Header = () => {
   }, []);
 
   const fetchNotifications = useCallback(async () => {
-    if (!session?.user) return;
+    if (!session?.user?.id) return;
 
     try {
       const params = new URLSearchParams({
@@ -243,7 +243,7 @@ const Header = () => {
     } finally {
       setNotificationsLoading(false);
     }
-  }, [session?.user, isAdmin]);
+  }, [session?.user?.id, isAdmin]);
 
   const handleMarkAsRead = useCallback(async (id: string) => {
     try {
@@ -487,27 +487,27 @@ const Header = () => {
   }, [isMobileView]);
 
   useEffect(() => {
-    if (session?.user) {
+    if (session?.user?.id) {
       fetchNotifications();
     }
-  }, [session?.user, fetchNotifications]);
+  }, [session?.user?.id, fetchNotifications]);
 
   useEffect(() => {
-    if (session?.user) {
+    if (session?.user?.id) {
       fetchTodayAttendance();
     }
-  }, [session?.user, fetchTodayAttendance]);
+  }, [session?.user?.id, fetchTodayAttendance]);
 
   useEffect(() => {
-    if (!session?.user) return;
+    if (!session?.user?.id) return;
 
     const intervalId = setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return;
       fetchTodayAttendance();
-    }, 300000);
+    }, 1800000); // 30 minutes (clock-in/out actions update immediately)
 
     return () => clearInterval(intervalId);
-  }, [session?.user, fetchTodayAttendance]);
+  }, [session?.user?.id, fetchTodayAttendance]);
 
   useEffect(() => {
     setIsMounted(true);

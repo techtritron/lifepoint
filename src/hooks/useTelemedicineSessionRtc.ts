@@ -58,7 +58,7 @@ export function useTelemedicinePatientRtc(joinToken: string | undefined) {
     if (t && !markedAttendedRef.current) {
       markedAttendedRef.current = true;
       void fetch(`/api/telemedicine/join/${encodeURIComponent(t)}/mark-attended`, { method: 'POST' }).catch(
-        () => {}
+        () => { }
       );
     }
   }, []);
@@ -177,7 +177,7 @@ export function useTelemedicinePatientRtc(joinToken: string | undefined) {
           setRemoteStream,
           onLive: markLive,
           onIceCandidate: (c) => {
-            void postPatient({ action: 'candidate', candidate: c.toJSON() }).catch(() => {});
+            void postPatient({ action: 'candidate', candidate: c.toJSON() }).catch(() => { });
           },
         });
 
@@ -191,14 +191,21 @@ export function useTelemedicinePatientRtc(joinToken: string | undefined) {
         stopPoll();
         const tick = () => {
           if (typeof document !== 'undefined' && document.hidden) return;
-          void syncSession().catch(() => {});
+          const state = pcRef.current;
+          if (
+            state &&
+            (state.connectionState === 'connected' || state.iceConnectionState === 'completed')
+          ) {
+            return;
+          }
+          void syncSession().catch(() => { });
         };
         tick();
-        pollRef.current = setInterval(tick, 2000);
+        pollRef.current = setInterval(tick, 3000);
 
-        for (let i = 0; i < 120 && !answerAppliedRef.current; i++) {
-          await new Promise((r) => setTimeout(r, 250));
-          await syncSession().catch(() => {});
+        for (let i = 0; i < 20 && !answerAppliedRef.current; i++) {
+          await new Promise((r) => setTimeout(r, 1500));
+          await syncSession().catch(() => { });
         }
         if (!answerAppliedRef.current) {
           setError('Clinician has not joined. Ask them to open Telemedicine Queue → same booking → Join meeting.');
@@ -247,8 +254,8 @@ export function useTelemedicinePatientRtc(joinToken: string | undefined) {
     isVideoMuted,
     chatMessages,
     reactionBurst,
-    sendChat: async () => {},
-    sendReaction: async () => {},
+    sendChat: async () => { },
+    sendReaction: async () => { },
   };
 }
 
@@ -354,7 +361,7 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
         setRemoteStream,
         onLive: markLive,
         onIceCandidate: (c) => {
-          void postStaff({ action: 'candidate', candidate: c.toJSON() }).catch(() => {});
+          void postStaff({ action: 'candidate', candidate: c.toJSON() }).catch(() => { });
         },
       });
       await answerPatientOffer(freshPc, offerSdp, session.patientCandidates);
@@ -405,7 +412,7 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
         void fetch(`/api/telemedicine/bookings/${encodeURIComponent(bid)}/conclude-visit`, {
           method: 'POST',
           credentials: 'include',
-        }).catch(() => {});
+        }).catch(() => { });
       }
     },
     [stopPoll]
@@ -439,13 +446,20 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
           setRemoteStream,
           onLive: markLive,
           onIceCandidate: (c) => {
-            void postStaff({ action: 'candidate', candidate: c.toJSON() }).catch(() => {});
+            void postStaff({ action: 'candidate', candidate: c.toJSON() }).catch(() => { });
           },
         });
 
         stopPoll();
         const tick = () => {
           if (typeof document !== 'undefined' && document.hidden) return;
+          const state = pcRef.current;
+          if (
+            state &&
+            (state.connectionState === 'connected' || state.iceConnectionState === 'completed')
+          ) {
+            return;
+          }
           void syncSession().catch((e: unknown) => {
             const msg = e instanceof Error ? e.message : 'Signaling failed';
             if (/401|403|forbidden|unauthorized/i.test(msg)) {
@@ -455,11 +469,11 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
           });
         };
         tick();
-        pollRef.current = setInterval(tick, 2000);
+        pollRef.current = setInterval(tick, 3000);
 
-        for (let i = 0; i < 120 && !offerAppliedRef.current; i++) {
-          await new Promise((r) => setTimeout(r, 250));
-          await syncSession().catch(() => {});
+        for (let i = 0; i < 20 && !offerAppliedRef.current; i++) {
+          await new Promise((r) => setTimeout(r, 1500));
+          await syncSession().catch(() => { });
         }
         if (!offerAppliedRef.current) {
           setError('Patient has not joined yet. Ask them to open their email link and tap Join now first.');
@@ -508,7 +522,7 @@ export function useTelemedicineStaffRtc(bookingId: string | undefined) {
     isVideoMuted,
     chatMessages,
     reactionBurst,
-    sendChat: async () => {},
-    sendReaction: async () => {},
+    sendChat: async () => { },
+    sendReaction: async () => { },
   };
 }

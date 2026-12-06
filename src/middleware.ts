@@ -38,9 +38,7 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // API — CORS headers
+    // Only run CORS middleware on API routes — never on pages or static public assets
     '/api/:path*',
-    // App HTML / RSC only — never match `/_next/*` (chunks, Turbopack HMR) or dev devolves into endless loading
-    '/((?!_next/|api/).*)',
   ],
 };

@@ -35,12 +35,13 @@ interface NotificationsResponse {
 
 const SHOWN_NOTIFICATIONS_KEY = "shown_notifications";
 const LAST_CLEANUP_KEY = "last_notifications_cleanup";
-const POLL_INTERVAL = 60000;
+const POLL_INTERVAL = 300000; // 5 minutes to stay well within serverless invocation budgets
 const CLEANUP_INTERVAL = 24 * 60 * 60 * 1000;
 const NOTIFICATION_SOUND_PATH = "/notification-sound.mp3";
 
 const NotificationListener = () => {
   const { data: session, status } = useSession();
+  const sessionUserId = session?.user?.id;
   const router = useRouter();
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -329,7 +330,7 @@ const NotificationListener = () => {
   );
 
   const pollNotifications = useCallback(async () => {
-    if (!session?.user) return;
+    if (!sessionUserId) return;
     if (typeof document !== "undefined" && document.hidden) return;
 
     try {
@@ -358,7 +359,7 @@ const NotificationListener = () => {
     } catch (error) {
       console.error("Error polling notifications:", error);
     }
-  }, [session?.user, getShownNotifications, setShownNotifications, showNotificationToast]);
+  }, [sessionUserId, getShownNotifications, setShownNotifications, showNotificationToast]);
 
   useEffect(() => {
     if (!isMounted) return;
@@ -368,7 +369,7 @@ const NotificationListener = () => {
   useEffect(() => {
     if (!isMounted || status === "loading") return;
 
-    if (status === "authenticated" && session?.user) {
+    if (status === "authenticated" && sessionUserId) {
       pollNotifications();
 
       pollingIntervalRef.current = setInterval(() => {
@@ -387,7 +388,7 @@ const NotificationListener = () => {
         pollingIntervalRef.current = null;
       }
     };
-  }, [isMounted, status, session?.user, pollNotifications]);
+  }, [isMounted, status, sessionUserId, pollNotifications]);
 
   return null;
 };

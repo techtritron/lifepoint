@@ -56,7 +56,7 @@ export default function ClientProviders({
   return (
     <StrictMode>
       <I18nextProvider i18n={i18n}>
-        <SessionProvider>
+        <SessionProvider refetchOnWindowFocus={false} refetchInterval={0}>
           <ClientStoreProvider>
             <ThemeSettingsSync />
             <GlobalTooltipInit />
